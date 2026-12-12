@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Gift } from "lucide-react";
+import { SponsorBadge } from "@/components/missions/SponsorBadge";
 import { usePass, type Order } from "@/components/pass/pass-store";
 import { Card } from "@/components/ui/card";
+import { sponsorOf } from "@/data/missions";
 import { dayTime, num } from "@/lib/format";
 import { OrderQrDialog } from "./OrderQrDialog";
 
@@ -23,15 +26,25 @@ export function OrdersScreen() {
           onClick={() => setActiveOrder(order)}
           className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors ui-hover:bg-muted outline-none ui-focus:ring-2 ui-focus:ring-ring"
         >
+          {order.kind === "voucher" && order.sponsorId && (
+            <SponsorBadge sponsor={sponsorOf(order.sponsorId)} size="sm" />
+          )}
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{order.name}</p>
             <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
               {dayTime(order.at)} · {order.code}
             </p>
           </div>
-          <span className="shrink-0 text-sm font-semibold tabular-nums">
-            −{num(order.price)} Beach, Coins!
-          </span>
+          {order.kind === "voucher" ? (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-foreground">
+              <Gift className="size-3.5" aria-hidden />
+              Voucher
+            </span>
+          ) : (
+            <span className="shrink-0 text-sm font-semibold tabular-nums">
+              −{num(order.price)} Beach, Coins!
+            </span>
+          )}
         </button>
       ))}
     </Card>

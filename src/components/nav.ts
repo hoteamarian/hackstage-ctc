@@ -1,4 +1,4 @@
-import { Award, Compass, ListOrdered, Map, Receipt, ShoppingBag, Target, Users, type LucideIcon } from "lucide-react";
+import { Award, Compass, Map, Receipt, ShoppingBag, Target, type LucideIcon } from "lucide-react";
 
 export type Dest = { href: string; label: string; icon: LucideIcon; match: (p: string) => boolean };
 
@@ -15,7 +15,5 @@ export const MAIN_NAV: Dest[] = [
 /** Secondary destinations: account menu. */
 export const MORE_NAV: Dest[] = [
   { href: "/hunts", label: "Treasure hunt", icon: Compass, match: starts("/hunts") },
-  { href: "/squads", label: "Squad-uri", icon: Users, match: starts("/squads") },
-  { href: "/leaderboard", label: "Clasament", icon: ListOrdered, match: starts("/leaderboard") },
   { href: "/shop/orders", label: "Comenzile mele", icon: Receipt, match: starts("/shop/orders") },
 ];

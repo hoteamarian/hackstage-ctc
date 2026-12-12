@@ -16,6 +16,7 @@ export const HUNT: {
   sponsorId: string;
   coins: number;
   hintCost: number;
+  voucher: string;
   steps: HuntStep[];
 } = {
   id: "comoara-planetelor",
@@ -23,6 +24,7 @@ export const HUNT: {
   sponsorId: "lunar",
   coins: 200,
   hintCost: 20,
+  voucher: "Husă de telefon Lunar Mobile",
   steps: [
     {
       clue: "Planetele nu se învârt aici în jurul Soarelui, ci în jurul tău. Caut-o pe cea cu inele.",
@@ -46,8 +48,8 @@ export const HUNT: {
       offsetM: { dx: -50, dy: 55 },
     },
     {
-      clue: "Comoara e acolo unde se râde. Caută scena de stand-up.",
-      placeId: "the-fool",
+      clue: "Comoara e la cei care țin festivalul conectat.",
+      placeId: "sponsor-3",
       validation: "qr",
       radiusM: 90,
       offsetM: { dx: 40, dy: -35 },

@@ -25,6 +25,7 @@ import { GPS_RADIUS_M, VALIDATION_LABEL, sponsorOf } from "@/data/missions";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MissionValidation } from "./MissionValidation";
+import { SponsorBadge } from "./SponsorBadge";
 
 interface HuntPanelProps {
   hunt: HuntProgress;
@@ -36,7 +37,7 @@ interface HuntPanelProps {
     stop: () => void;
   };
   onFound?: () => void;
-  onFinished: (coins: number) => void;
+  onFinished: (coins: number, voucher: string | null) => void;
 }
 
 export function HuntPanel({
@@ -72,7 +73,7 @@ export function HuntPanel({
     setValidating(false);
 
     if (res.finished) {
-      onFinished(res.coins);
+      onFinished(res.coins, res.voucher);
     } else {
       setFoundDialog({
         placeName,
@@ -83,20 +84,28 @@ export function HuntPanel({
 
   return (
     <div className="flex max-h-[38dvh] flex-col gap-3 overflow-y-auto overscroll-contain pr-0.5">
+      <div
+        className={cn(
+          "flex shrink-0 items-center gap-3 rounded-lg p-3",
+          sponsor.colorClass,
+          sponsor.fgClass,
+        )}
+      >
+        <SponsorBadge sponsor={sponsor} size="lg" className="ring-2 ring-white/60" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">
+            Treasure hunt oferit de {sponsor.name}
+          </p>
+          <p className="truncate text-xs opacity-85">{sponsor.tagline}</p>
+        </div>
+      </div>
+
       {!hunt.started ? (
         <div className="flex flex-col gap-2.5">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-            <span className={cn("rounded-full px-2.5 py-0.5 text-white", sponsor.colorClass)}>
-              Sponsorizat de {sponsor.name}
-            </span>
-            <span className="rounded-full bg-surface px-2.5 py-0.5 text-foreground">
-              {HUNT.steps.length} pași
-            </span>
-          </div>
           <div>
             <h2 className="text-h3">{HUNT.title}</h2>
             <p className="mt-1 text-small text-muted-foreground">
-              Fiecare indiciu arată o zonă, nu locul exact. Premiu: {num(HUNT.coins)} Beach, Coins!.
+              Fiecare indiciu arată o zonă, nu locul exact. Premiu: {num(HUNT.coins)} Beach, Coins! și {HUNT.voucher}.
             </p>
           </div>
           <Button type="button" variant="default" className="w-full" onClick={startHunt}>
@@ -115,6 +124,7 @@ export function HuntPanel({
                 Indiciul {hunt.step + 1} din {HUNT.steps.length}
               </p>
               <p className="mt-1 text-sm font-medium leading-snug">„{currentStep.clue}”</p>
+              <p className="mt-2 text-xs opacity-70">Indiciu oferit de {sponsor.name}</p>
             </div>
 
             <HotColdMeter distanceM={distanceM} />

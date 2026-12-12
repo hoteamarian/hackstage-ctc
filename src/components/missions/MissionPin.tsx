@@ -45,7 +45,7 @@ export function MissionPin({
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute size-8 animate-ping rounded-full opacity-40 motion-reduce:animate-none",
+            "pointer-events-none absolute size-8 animate-ping rounded-lg opacity-40 motion-reduce:animate-none",
             sponsor.colorClass,
           )}
         />
@@ -53,8 +53,10 @@ export function MissionPin({
 
       <span
         className={cn(
-          "relative flex size-8 items-center justify-center rounded-full border-2 border-background text-xs font-bold shadow-sm transition-transform duration-150",
-          done || locked ? "bg-muted text-muted-foreground" : `${sponsor.colorClass} text-white`,
+          "relative flex size-8 items-center justify-center rounded-lg border-2 border-background text-xs font-bold shadow-sm transition-transform duration-150",
+          done || locked
+            ? "bg-muted text-muted-foreground"
+            : `${sponsor.colorClass} ${sponsor.fgClass}`,
           done && "opacity-75",
           locked && "text-[10px]",
           selected && "scale-110 ring-4 ring-brand-gold",

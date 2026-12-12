@@ -1,8 +1,9 @@
 "use client";
 
-import { Award } from "lucide-react";
+import Link from "next/link";
+import { Award, Gift } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,8 +12,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import type { Sponsor } from "@/data/missions";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { SponsorBadge } from "./SponsorBadge";
 
 const CONFETTI_COLORS = [
   "bg-primary",
@@ -33,10 +36,12 @@ const CONFETTI_PIECES = Array.from({ length: 24 }, (_, idx) => ({
 
 interface RewardDialogProps {
   reward: { title: string; coins: number } | null;
+  sponsor: Sponsor | null;
+  voucher: string | null;
   onClose: () => void;
 }
 
-export function RewardDialog({ reward, onClose }: RewardDialogProps) {
+export function RewardDialog({ reward, sponsor, voucher, onClose }: RewardDialogProps) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -80,16 +85,38 @@ export function RewardDialog({ reward, onClose }: RewardDialogProps) {
             <Award className="size-6" aria-hidden />
           </div>
           <DialogTitle className="text-h3">{reward?.title ?? ""}</DialogTitle>
-          <DialogDescription>Misiune validată.</DialogDescription>
+          {sponsor ? (
+            <DialogDescription className="flex items-center justify-center gap-1.5">
+              <SponsorBadge sponsor={sponsor} size="sm" />
+              <span>Oferit de {sponsor.name}</span>
+            </DialogDescription>
+          ) : (
+            <DialogDescription>Misiune validată.</DialogDescription>
+          )}
         </DialogHeader>
 
         {reward && (
-          <p className="relative text-center text-h2 tabular-nums">
-            +{num(reward.coins)} Beach, Coins!
-          </p>
+          <div className="relative flex flex-col items-center gap-2 text-center">
+            <p className="text-h2 tabular-nums">+{num(reward.coins)} Beach, Coins!</p>
+            {voucher && (
+              <p className="inline-flex items-center gap-1.5 rounded-lg bg-surface px-3 py-2 text-sm font-semibold">
+                <Gift className="size-4 shrink-0" aria-hidden />
+                <span>Voucher nou: {voucher}</span>
+              </p>
+            )}
+          </div>
         )}
 
-        <DialogFooter className="relative sm:justify-center">
+        <DialogFooter className="relative flex-col gap-2 sm:flex-col">
+          {voucher && (
+            <Link
+              href="/shop/orders"
+              onClick={onClose}
+              className={cn(buttonVariants({ variant: "secondary", size: "default" }), "w-full")}
+            >
+              Vezi voucherul
+            </Link>
+          )}
           <Button type="button" variant="default" size="default" className="w-full" onClick={onClose}>
             Super
           </Button>

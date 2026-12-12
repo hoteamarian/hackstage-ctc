@@ -1,8 +1,10 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Gift } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { SponsorBadge } from "@/components/missions/SponsorBadge";
 import { markPicked, usePass, type Order } from "@/components/pass/pass-store";
+import { sponsorOf } from "@/data/missions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -57,6 +59,17 @@ export function OrderQrDialog({ order, onClose }: OrderQrDialogProps) {
             </div>
 
             <div>
+              {liveOrder.kind === "voucher" && (
+                <div className="mb-1.5 flex items-center justify-center gap-1.5">
+                  {liveOrder.sponsorId && (
+                    <SponsorBadge sponsor={sponsorOf(liveOrder.sponsorId)} size="sm" />
+                  )}
+                  <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-foreground">
+                    <Gift className="size-3.5" aria-hidden />
+                    Voucher
+                  </span>
+                </div>
+              )}
               <p className="text-h2 tracking-widest tabular-nums">{liveOrder.code}</p>
               <p className="mt-1 font-semibold">{liveOrder.name}</p>
               <p className="text-small text-muted-foreground">Ridici la: {liveOrder.pickup}</p>

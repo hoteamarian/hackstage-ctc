@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Gift } from "lucide-react";
 import { getLocation } from "@/components/map/locations";
 import { findPath, pathWalkMinutes } from "@/components/map/pathfinding";
 import type { MapPoint } from "@/components/map/use-simulated-walk";
@@ -10,10 +10,11 @@ import {
   type MissionStatus,
 } from "@/components/pass/pass-store";
 import { Button } from "@/components/ui/button";
-import { VALIDATION_LABEL, sponsorOf, type Mission } from "@/data/missions";
+import { VALIDATION_LABEL, sponsorOf, type Mission, type Sponsor } from "@/data/missions";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MissionValidation } from "./MissionValidation";
+import { SponsorBadge } from "./SponsorBadge";
 
 interface MissionDetailProps {
   mission: Mission;
@@ -26,7 +27,12 @@ interface MissionDetailProps {
   distanceM: number;
   status: MissionStatus | "available" | "locked";
   onBack: () => void;
-  onReward: (reward: { title: string; coins: number }) => void;
+  onReward: (reward: {
+    title: string;
+    coins: number;
+    sponsor: Sponsor | null;
+    voucher: string | null;
+  }) => void;
 }
 
 export function MissionDetail({
@@ -40,6 +46,8 @@ export function MissionDetail({
 }: MissionDetailProps) {
   const sponsor = sponsorOf(mission.sponsorId);
   const loc = getLocation(mission.placeId);
+  const standLoc = sponsor.standPlaceId ? getLocation(sponsor.standPlaceId) : null;
+  const standName = standLoc?.name ?? loc?.name ?? sponsor.name;
   const path = loc ? findPath(from, loc) : null;
   const distM = path ? Math.round(path.lengthM) : Math.round(distanceM);
   const minutes = path ? pathWalkMinutes(path.lengthM) : 1;
@@ -54,10 +62,21 @@ export function MissionDetail({
         ← Toate misiunile
       </button>
 
+      <div
+        className={cn(
+          "flex items-center gap-3 rounded-lg p-3",
+          sponsor.colorClass,
+          sponsor.fgClass,
+        )}
+      >
+        <SponsorBadge sponsor={sponsor} size="lg" className="ring-2 ring-white/60" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">Misiune oferită de {sponsor.name}</p>
+          <p className="truncate text-xs opacity-85">{sponsor.tagline}</p>
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-        <span className={cn("rounded-full px-2.5 py-0.5 text-white", sponsor.colorClass)}>
-          {sponsor.name}
-        </span>
         <span className="rounded-full bg-surface px-2.5 py-0.5 text-foreground">
           {VALIDATION_LABEL[mission.validation]}
         </span>
@@ -75,6 +94,14 @@ export function MissionDetail({
         <p className="mt-1.5 text-sm font-semibold tabular-nums">
           +{num(mission.coins)} Beach, Coins!
         </p>
+        {mission.voucher && (
+          <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold">
+            <Gift className="size-4 shrink-0" aria-hidden />
+            <span>
+              {mission.voucher} · ridici de la {standName}
+            </span>
+          </p>
+        )}
       </div>
 
       {status === "locked" ? (
@@ -111,9 +138,14 @@ export function MissionDetail({
             validation={mission.validation}
             distanceM={distanceM}
             onDone={() => {
-              const earned = completeMission(mission.id);
-              if (earned > 0) {
-                onReward({ title: mission.title, coins: earned });
+              const res = completeMission(mission.id);
+              if (res.coins > 0) {
+                onReward({
+                  title: mission.title,
+                  coins: res.coins,
+                  sponsor,
+                  voucher: res.voucher,
+                });
               }
             }}
           />

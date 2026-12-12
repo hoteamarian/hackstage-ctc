@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { HUNT, huntZone } from "@/data/hunt";
 import { distanceM } from "@/data/map";
-import { MISSIONS } from "@/data/missions";
+import { MISSIONS, sponsorOf, type Sponsor } from "@/data/missions";
 import { getLocation } from "@/components/map/locations";
 import { RouteMap, type RouteTarget } from "@/components/map/RouteMap";
 import { useChaseWalk } from "@/components/map/use-chase-walk";
@@ -42,7 +42,12 @@ export function MissionsScreen({
   const [mode, setMode] = useState<ScreenMode>(initialMode);
   const [start, setStart] = useState<MapPoint>(initialStart);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [reward, setReward] = useState<{ title: string; coins: number } | null>(null);
+  const [reward, setReward] = useState<{
+    title: string;
+    coins: number;
+    sponsor: Sponsor | null;
+    voucher: string | null;
+  } | null>(null);
   const [focusState, setFocusState] = useState<{
     seq: number;
     req: { key: number; x: number; y: number; radiusM?: number } | null;
@@ -231,7 +236,14 @@ export function MissionsScreen({
         coins={coins}
         distanceM={huntDistM}
         walk={{ walking: walk.walking, begin: walk.begin, stop: walk.stop }}
-        onFinished={(earned) => setReward({ title: HUNT.title, coins: earned })}
+        onFinished={(earned, voucher) =>
+          setReward({
+            title: HUNT.title,
+            coins: earned,
+            sponsor: sponsorOf(HUNT.sponsorId),
+            voucher,
+          })
+        }
       />
     ) : selectedMission && detailStatus ? (
       <MissionDetail
@@ -250,6 +262,10 @@ export function MissionsScreen({
         adult={adult}
         from={walk.pos}
         onSelect={selectMission}
+        onFocusStand={(placeId) => {
+          const loc = getLocation(placeId);
+          if (loc) focusOn(loc);
+        }}
         onAdultChange={setAdult}
       />
     );
@@ -293,7 +309,12 @@ export function MissionsScreen({
         }}
       />
 
-      <RewardDialog reward={reward} onClose={() => setReward(null)} />
+      <RewardDialog
+        reward={reward ? { title: reward.title, coins: reward.coins } : null}
+        sponsor={reward?.sponsor ?? null}
+        voucher={reward?.voucher ?? null}
+        onClose={() => setReward(null)}
+      />
     </div>
   );
 }
