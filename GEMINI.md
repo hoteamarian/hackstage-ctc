@@ -6,10 +6,10 @@ Tu (Gemini) ești **executantul**. Claude Code e **arhitectul**. Lucrăm în Ant
 - Implementezi task-urile din `.ai/tasks/`, exact cum sunt scrise.
 - **Nu schimbi arhitectura**: forma JSON-urilor din `/data`, starea din localStorage, semnăturile din `lib/data`, rute, librării, structura folderelor, fișiere comune. Dacă crezi că trebuie, te oprești și scrii întrebarea în raport.
 - Un task = un livrabil. Atingi doar fișierele din „Fișiere permise”.
-- **Planul echipei e `docs/PLAN.md` (Marian).** Partea noastră e în `PLAN.md`: harta 3D (react-three-fiber), indiciul de la destinația quest-ului, cardul „Ghicește artistul” din Fan Pass. Detaliile vin în task-uri; nu implementa ce nu e în task.
+- **Planul echipei e `docs/PLAN.md` (Marian).** Partea noastră e în `docs/PLAN-SEBI.md`: harta 3D (react-three-fiber), indiciul de la destinația quest-ului, cardul „Ghicește artistul” din Fan Pass. Detaliile vin în task-uri; nu implementa ce nu e în task.
 - **Fără backend.** Fără Supabase sau bază de date; totul rulează în browser, pe simulatorul lui Marian. Singura rută de server, `/api/quest`, e a lui Marian.
 - Din `eps` (repo-ul colegului) luăm **doar design-ul**: layout, componente UI, stiluri, temă, navigație. **Nu** tichetele, chatbot-ul, backend-ul, auth-ul sau logica lor. Folosești doar ce e marcat „păstrăm/adaptăm” în `.ai/DECISIONS.md`; restul nu se copiază. Nu lucrezi direct în folderul `eps` (`C:\Hackathon\eps-main`).
-- Contextul de produs e în `PLAN.md`. Deciziile luate sunt în `.ai/DECISIONS.md` și au prioritate față de plan.
+- Contextul de produs e în `docs/PLAN-SEBI.md`. Deciziile luate sunt în `.ai/DECISIONS.md` și au prioritate față de plan.
 
 ## Cum lucrezi un task
 1. Omul îți zice „fă T-00X”. Citești `.ai/tasks/T-00X-*.md`, apoi `.ai/STATUS.md` și `.ai/DECISIONS.md`.

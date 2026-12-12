@@ -2,7 +2,7 @@
 Prioritate: P0
 Scop: pe `/dev/map-editor`, Sebi vede harta oficială NIBIRU decupată și o listă cu 24 de locații; le trage pe hartă, le mută, le scoate, apoi apasă „Exportă” și primește `map-pins.json` cu x, y în procente.
 
-Context: planul echipei e `docs/PLAN.md`, partea noastră `PLAN.md`. **Lucrăm întâi în 2D.** x, y (0–100, procente din decupaj) sunt aceleași coordonate ca în contractul lui Marian (`Zone.x`, `Zone.y`); Marian folosește **aceeași imagine și același decupaj** (`src/data/map.ts`). Heatmap-ul e al lui Marian: în task-ul ăsta nu există heatmap.
+Context: planul echipei e `docs/PLAN.md`, partea noastră `docs/PLAN-SEBI.md`. **Lucrăm întâi în 2D.** x, y (0–100, procente din decupaj) sunt aceleași coordonate ca în contractul lui Marian (`Zone.x`, `Zone.y`); Marian folosește **aceeași imagine și același decupaj** (`src/data/map.ts`). Heatmap-ul e al lui Marian: în task-ul ăsta nu există heatmap.
 
 Imaginea e deja în repo: `public/map/nibiru-2026.webp` (3840 × 2016 px).
 

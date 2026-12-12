@@ -64,7 +64,6 @@ export function PinList({ pins, selectedId, onSelect, onRemove, className }: Pin
         {items.map((item) => {
           const isPlaced = item.id in pins;
           const isSelected = selectedId === item.id;
-          const badge = item.code ?? CATEGORY_LABEL[item.category].slice(0, 1);
 
           return (
             <div
@@ -91,11 +90,11 @@ export function PinList({ pins, selectedId, onSelect, onRemove, className }: Pin
             >
               <span
                 className={cn(
-                  "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold leading-none",
+                  "inline-flex h-7 min-w-8 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-bold leading-none",
                   CATEGORY_CLASS[item.category],
                 )}
               >
-                {badge}
+                {item.label}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{item.name}</p>

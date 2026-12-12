@@ -46,18 +46,22 @@ La final de noapte, același motor organizează plecarea. Fanul se pune la coada
 
 | Marian | Sebi |
 |---|---|
-| Schelet, `zones.ts`, store-ul comun | Harta 3D |
-| Simulatorul și estimarea din plăți | Indiciul de la destinația quest-ului |
-| Heatmap-ul 2D și timpii de așteptare | Cardul cu jocul de indicii din Fan Pass |
-| Motorul de quest-uri și ruta către Claude | |
-| Fan Pass-ul minimal | |
+| Schelet, `zones.ts`, store-ul comun | Harta oficială: imaginea, decupajul, pinii locațiilor (`src/data/map.ts`, editorul de pini) |
+| Simulatorul și estimarea din plăți | Drumul până la destinație în telefon (țintă quest sau stația de autobuz, distanță, minute) |
+| Heatmap-ul 2D și timpii de așteptare | Indiciul de la destinația quest-ului |
+| Motorul de quest-uri și ruta către Claude | Cardul cu jocul de indicii din Fan Pass (Ghicește artistul) |
+| Fan Pass-ul minimal | Harta 3D (faza 6) |
 | Coada virtuală la autobuz | |
+
+**Planurile.** Acesta e planul principal, comun: firul, fazele, cine ce face și contractul. Se schimbă doar prin pull request, cu acordul amândurora. Detaliile de implementare stau în `docs/PLAN-MARIAN.md` și `docs/PLAN-SEBI.md`, fiecare scris doar de autorul lui.
+
 ## Arhitectura
 
 - **O singură aplicație Next.js**, fără bază de date: Next.js 16.4.6, React 19.3, Tailwind 4.3, shadcn/ui, Zustand 5, `motion`, `lucide-react`, cu pnpm. Folosim versiuni apărute de cel puțin două săptămâni, ca să nu pierdem timp cu bug-uri din versiunile noi.
 - **Simulatorul e TypeScript simplu, fără React.** Rulează în browser, cu un seed fix (un generator de 10 rânduri, fără bibliotecă), și cu un pas de timp fix, ca scenariul să iasă identic de fiecare dată. La fiecare secundă reală trece un minut de festival.
 - **Store-ul (Zustand) primește un rezumat de două ori pe secundă:** aglomerarea zonelor, cozile, quest-urile. Desenul hărții citește direct din simulator, la fiecare cadru, ca React să nu se redeseneze de 60 de ori pe secundă.
-- **Heatmap-ul e un canvas** desenat cu `simpleheat` (2 KB, autorul Leaflet) din pozițiile oamenilor simulați. Sebi pune **același canvas ca textură pe solul hărții 3D**, deci heatmap-ul e unul singur, pe ambele hărți.
+- **Harta e harta oficială NIBIRU 2026** (`public/map/nibiru-2026.webp`), decupată pe zona festivalului, aceeași pe 2D, 3D și în telefon (`src/data/map.ts`).
+- **Heatmap-ul e un canvas** desenat cu `simpleheat` (2 KB, autorul Leaflet) din pozițiile oamenilor simulați, peste harta oficială. Sebi pune **același canvas ca textură pe solul hărții 3D**, deci heatmap-ul e unul singur, pe ambele hărți.
 - **O singură rută pe server, `/api/quest`**, apelează Claude, ca cheia să nu ajungă în browser. Ruta nu păstrează nimic între apeluri.
 - **Ecranul organizatorului și telefonul fanului** stau pe aceeași pagină, cu telefonul desenat în dreapta. Opțional, `/fan` se deschide în alt tab și primește aceleași date prin `BroadcastChannel`.
 
@@ -68,13 +72,18 @@ src/store/festival.ts        starea comună (Zustand)
 src/quests/planner.ts        alege mutările posibile, în cod
 src/exit/                    coada virtuală la autobuz
 src/app/api/quest/route.ts   Claude alege una și scrie quest-ul
-src/components/map2d/        harta 2D și heatmap-ul (Marian)
+src/components/map2d/        harta 2D și heatmap-ul (Marian), peste MapBase
+src/data/map.ts              imaginea, decupajul, scara, distanțe (contract, Sebi)
+src/data/map-catalog.ts      locațiile de pe hartă, cu id-urile din zones.ts (contract, Sebi)
+src/data/map-pins.json       pozițiile locațiilor, din editorul de pini (Sebi)
+src/components/map/          MapBase, pinii, drumul până la destinație, editorul (Sebi)
+src/components/clues/        indiciul de la destinație, Ghicește artistul (Sebi)
 src/components/map3d/        harta 3D (Sebi)
 src/app/page.tsx             ecranul organizatorului, cu telefonul alături
 src/app/fan-pass/            Fan Pass
 ```
 
-Fiecare lucrează în folderele lui. Singurul fișier comun e `zones.ts`, care se schimbă doar prin pull request.
+Fiecare lucrează în folderele lui. Fișierele comune (`zones.ts`, `map.ts`, `map-catalog.ts`, `map-pins.json`) se schimbă doar prin pull request.
 
 ## Contractul cu Sebi
 
@@ -97,7 +106,15 @@ Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1
 - canvas-ul heatmap-ului, pe care Sebi îl pune ca textură;
 - `addPoints(source, amount, label)`, prin care quest-urile și indiciile adaugă puncte în Fan Pass.
 
-**Zonele demo** (în jur de 12, după harta oficială): NIBIRU Arena, NIBIRU Central Stage, Berăria, The Fool (stand-up), Food Corner, Promenada și Fashion Street, Parcul de distracții, Muzeul Planetelor, trei standuri de sponsori, intrarea.
+**Harta (de la Sebi):**
+- `MAP_IMAGE`, `MAP_CROP`: imaginea oficială și decupajul. `Zone.x`, `Zone.y` = procente (0–100) din decupaj, stânga-sus = 0, 0. `MapBase` desenează harta; harta 2D a lui Marian și cea a fanului stau peste ea.
+- `map-pins.json`: x, y pentru fiecare locație, puse de Sebi în editor. `zones.ts` ia x, y de aici.
+- `distanceM(a, b)`, `walkMinutes(a, b)`: pentru drumuri și pentru mesajul de plecare spre stația de autobuz. Scara (`MAP_WIDTH_M`) e estimată.
+
+**Locațiile de pe hartă: 25** (`map-catalog.ts`), din care **17 sunt zone simulate** (în `zones.ts`, cu oameni, aglomerare și cozi) și **8 sunt doar puncte pe hartă**:
+- **Zone simulate (17):** NIBIRU Arena, NIBIRU Central Stage, Berăria, The Fool (stand-up), Food Corner, Promenada și Fashion Street, Parcul de distracții, Muzeul Planetelor, trei standuri de sponsori, patru baruri, Intrare nord, Intrare sud.
+- **Doar pe hartă (8):** Hype Play, Roata panoramică, Stație autobuz, două toalete, Punct medical, Help desk, Top-up.
+- Id-urile sunt aceleași în `map-catalog.ts` și `zones.ts`. Sponsorii și barurile au nume inventate.
 
 ## Simulatorul
 
@@ -167,7 +184,7 @@ Fiecare fază se termină cu ceva ce se poate arăta. La finalul ei, facem commi
 | **1. Simulator și heatmap 2D** | 12:30–15:30 | Marian | Simulatorul, harta 2D cu zonele, heatmap-ul, timpii de așteptare, controalele de timp, butonul „Se termină concertul de la Arena” | Testul scenariului trece pentru vârf: la apăsarea butonului, Food Corner se înroșește și cozile cresc, la fel de fiecare dată |
 | **2. Estimarea din semnale** | 15:30–16:00 | Marian | Calculul din plăți și un ecran simplu pentru declarațiile barmanilor și ale echipelor de la scene | Ce apare pe hartă vine din plăți și declarații, nu direct din simulator |
 | **3. Motorul de quest-uri** | 16:00–19:30 | Marian | Planificatorul, ruta către Claude, textul-șablon, reacția oamenilor, oprirea automată, panoul organizatorului | Scenariul merge cap-coadă (vârf, quest, mutare, echilibrare), și cu Claude, și fără internet, iar testul trece și pentru cifrele de după quest |
-| **4. Fan Pass minimal** | 19:30–21:30 | Marian, Sebi | Cardul quest-ului, indiciul, punctele, nivelul; restul Fan Pass-ului cu date fixe | În telefon se vede quest-ul de la primire până la puncte, iar restul Fan Pass-ului arată complet |
+| **4. Fan Pass minimal** | 19:30–21:30 | Marian, Sebi | Cardul quest-ului cu drumul până la destinație (Sebi), indiciul (Sebi), punctele, nivelul; Ghicește artistul (Sebi); restul Fan Pass-ului cu date fixe | În telefon se vede quest-ul de la primire până la puncte, iar restul Fan Pass-ului arată complet |
 | **5. Coada virtuală la autobuz** | 21:30–23:30 | Marian | Plecarea în simulator, coada virtuală, estimarea orei, mesajul de plecare, îmbarcarea, ofertele ca fanul să mai rămână, cardul de autobuz din Fan Pass | La 02:50, fanul se pune la coadă, vede ora autobuzului, primește mesajul și urcă, iar testul arată coada de la stație sub 15 minute |
 | **6. Harta 3D** | 23:30–01:30 | Sebi, Marian | Harta lui Sebi citește zonele și primește heatmap-ul ca textură; un buton trece între 2D și 3D | Același scenariu merge pe harta 3D |
 | **7. Scenariul demo** | 01:30–03:30 | amândoi | Scenariul pornit dintr-un buton, resetarea, verificarea pe ecran de telefon, viteza, textele, deploy pe Vercel | Scenariul rulează de 3 ori la rând fără intervenție |
@@ -176,7 +193,7 @@ Fiecare fază se termină cu ceva ce se poate arăta. La finalul ei, facem commi
 
 Dacă la 21:30 suntem în urmă, faza 5 se reduce la cardul de autobuz cu date fixe, iar plecarea rămâne o replică în pitch.
 
-**Ce face Sebi în paralel, până la faza 6:** scena 3D, zonele din `zones.ts` puse pe hartă, camera, componenta de indiciu de la destinație și cardul cu jocul de indicii din Fan Pass. Ne sincronizăm la finalul fazelor 0, 3 și 6.
+**Ce face Sebi în paralel, până la faza 6:** pinii pe harta oficială (gata, pentru `zones.ts`), drumul până la destinație în telefon, componenta de indiciu de la destinație, cardul cu jocul de indicii din Fan Pass, apoi scena 3D. Ne sincronizăm la finalul fazelor 0, 3 și 6.
 
 **În timpul construcției trece o echipă care alege până la 11 finaliști.** De aceea heatmap-ul trebuie să se miște pe hartă pe la 14:30, chiar dacă reglarea scenariului mai durează până la 15:30.
 
@@ -191,7 +208,8 @@ Dacă la 21:30 suntem în urmă, faza 5 se reduce la cardul de autobuz cu date f
 
 ## De lămurit azi
 
-- **Cu Sebi:** dacă face harta în react-three-fiber (9.8) sau direct în Three.js și dacă preia `zones.ts` așa cum e.
+- **Cu Sebi (lămurit):** harta 3D în react-three-fiber 9 + drei; preia `zones.ts` așa cum e. Pozițiile zonelor vin din pinii lui Sebi (`map-pins.json`), pe harta oficială.
+- **Cu Sebi (deschis):** numele porților (pentru mesajul de autobuz: „poarta B” sau Intrare nord / sud) și calibrarea scării hărții.
 - **Cheia pentru Claude:** `ant` nu e instalat pe laptop, deci punem `ANTHROPIC_API_KEY` în `.env.local` (care nu intră în git) și în setările proiectului de pe Vercel.
 
 ## Surse

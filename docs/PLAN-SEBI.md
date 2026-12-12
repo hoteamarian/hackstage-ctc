@@ -1,6 +1,6 @@
-# PLAN.md — partea lui Sebi (HACKSTAGE 2026, NIBIRU)
+# PLAN-SEBI.md — planul de implementare al lui Sebi (HACKSTAGE 2026, NIBIRU)
 
-**Planul echipei e `docs/PLAN.md` (Marian) și are prioritate.** Fișierul ăsta descrie doar partea lui Sebi din el, cu detaliile de implementare. Rolurile și workflow-ul Claude/Gemini sunt în CLAUDE.md și GEMINI.md.
+**Planul principal e `docs/PLAN.md` (comun, se schimbă doar prin PR) și are prioritate.** Detaliile lui Marian: `docs/PLAN-MARIAN.md` (branch-ul lui). Fișierul ăsta descrie doar partea lui Sebi din el, cu detaliile de implementare. Rolurile și workflow-ul Claude/Gemini sunt în CLAUDE.md și GEMINI.md.
 
 ## Firul proiectului (din planul echipei)
 Festivalul vede unde e lumea (plăți, declarații, cozi) și o trimite, prin quest-uri în Fan Pass, acolo unde **și când** e nevoie de ea. Marian face simulatorul, harta 2D cu heatmap-ul, motorul de quest-uri cu Claude, panoul organizatorului, Fan Pass-ul minimal și **coada virtuală la autobuz** (la 03:00 lumea pleacă; fanul stă la coadă virtual, rămâne în festival și primește mesaj când să pornească spre stație).

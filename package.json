@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "map:build": "node scripts/build-map.mjs",
+    "map:migrate": "node scripts/migrate-pins-v2.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
