@@ -252,7 +252,7 @@ Cifrele vin din ce s-a întâmplat în cele două seri simulate, nu din estimare
 
 **Comparația** (`test/interventions.test.ts`), pe seed-ul demo-ului și pe seed-urile 1–5, în modul șablon, cu și fără intervenții:
 - seara e aceeași până la prima intervenție;
-- vârful de la Central Stage, între 23:05 și 23:40, crește cu cel puțin 10 puncte procentuale și trece de 30%;
+- vârful de la Central Stage, între 23:05 și 23:40, crește cu cel puțin 10 puncte procentuale și trece de 25%;
 - între 23:00 și 23:40 se pierd mai puține vânzări;
 - punctele rămân în buget.
 
@@ -260,16 +260,18 @@ Cifrele vin din ce s-a întâmplat în cele două seri simulate, nu din estimare
 
 | | fără intervenții | cu intervenții |
 |---|---|---|
-| Central Stage, vârful între 23:05 și 23:40 | 13–17% | 30–36% |
-| Vânzări pierdute între 23:00 și 23:40 | | 0–3% mai puține |
-| Coada la vârf, pe seed-ul demo-ului: Food Corner / Berăria / Bar Arena | 31 / 34 / 11 min | 31 / 34 / 11 min |
+| Central Stage, vârful între 23:05 și 23:40 | 13–17% | 28–33% |
+| Vânzări pierdute între 23:00 și 23:40 (vizitatori) | 6.630–7.120 | 6.460–6.950, adică 1–3% mai puține |
+| Coada la vârf, Food Corner | 30–32 min, la 23:08–23:09 | la fel |
 
-Cifrele sunt pe pinii reali ai lui Sebi (harta v2). Cu pozițiile provizorii de dinainte, Central Stage ajungea la 32–37%, iar vânzările pierdute scădeau cu 2–5%: barurile erau atunci lângă Arena, iar ponturile între baruri aveau mai mult de mutat.
+Cifrele sunt pe pinii reali ai lui Sebi (harta v2), cu oamenii mergând pe alei (`src/sim/walkways.ts`).
+- **Cu pozițiile provizorii de dinainte,** Central Stage ajungea la 32–37%, iar vânzările pierdute scădeau cu 2–5%. Barurile erau atunci lângă Arena, iar ponturile între baruri aveau mai mult de mutat.
+- **Pe pinii reali, în linie dreaptă,** ajungea la 30–36%. Pe alei, drumul până la scenă e mai lung, așa că mai puțini sunt acolo în același timp.
 
 Pragurile testelor sunt puse sub cifrele măsurate pe toate cele 6 seed-uri, nu peste ele.
 
 **Ce nu atingem:**
-- **Central Stage peste 40%** (ținta din planul inițial) se atinge doar dacă un quest e acceptat de 20% dintre cei care îl primesc, nu de 12%. Vezi sensibilitatea, mai jos.
+- **Central Stage peste 40%** (ținta din planul inițial) nu se atinge nici dacă un quest e acceptat de 20% dintre cei care îl primesc (35–42%), iar la 12% ajunge la 28–33%. Vezi sensibilitatea, mai jos.
 - **Cozile abia se scurtează.** La vârf, cei mai mulți flămânzi sunt deja la coadă la Food Corner și la Berăria, care se umplu în același timp. Barurile sunt în nord, departe de Arena, deci mulțimea de la headliner nu le umple pe toate odată, iar ponturile între ele au puțin de mutat.
 - **Sponsorii nu au mai multe plăți,** pentru că în catalog nu e încă nicio ofertă de sponsor. Vine cu lista lui Sebi.
 
@@ -287,11 +289,11 @@ Pragurile testelor sunt puse sub cifrele măsurate pe toate cele 6 seed-uri, nu 
 
 | Acceptarea unui quest | Central Stage, vârful, fără | cu | Au ajuns la quest | Vânzări pierdute, mai puține cu |
 |---|---|---|---|---|
-| 5% | 13–17% | 22–27% | 300–470 | −1–2% |
-| 12% (de bază) | 13–17% | 30–36% | 620–890 | 0–3% |
-| 20% | 13–17% | 39–44% | 1.010–1.200 | 1–4% |
+| 5% | 13–17% | 22–25% | 300–460 | 1–3% |
+| 12% (de bază) | 13–17% | 28–33% | 570–800 | 1–3% |
+| 20% | 13–17% | 35–42% | 990–1.200 | 2–4% |
 
-La 5%, pe un seed se pierd cu 1% mai multe vânzări decât fără intervenții. Cauza n-am cercetat-o încă; la rata de bază (12%), toate cele 6 seed-uri pierd mai puțin, iar testul o verifică.
+Pe alei, la toate cele trei rate, toate cele 6 seed-uri pierd mai puține vânzări decât fără intervenții.
 
 Efectul pe scenă crește aproape proporțional cu rata, iar efectul pe cozi abia se mișcă. Juriului îi spunem deci: „cu o rată prudentă de 12%, scena goală se umple de două ori mai mult; dacă oamenii acceptă mai des, efectul crește”.
 

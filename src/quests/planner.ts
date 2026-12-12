@@ -7,6 +7,7 @@ import { CATALOG, type CatalogEntry } from "@/data/quests";
 import { SCHEDULE, ZONE_BY_ID, ZONES, type Product, type ZoneId } from "@/data/zones";
 import { count, festivalClock } from "@/lib/format";
 import { distM, walkMin } from "@/sim/geometry";
+import { routeMeters } from "@/sim/walkways";
 import type { FestivalSnapshot, InterventionKind } from "@/store/festival";
 import * as R from "./rules";
 
@@ -62,7 +63,10 @@ const sellsOf = (id: ZoneId): Product[] => {
   return z.pos ? [...new Set(z.pos.flatMap((p) => p.sells))] : [];
 };
 const hasCamera = (id: ZoneId) => BY_ID[id].kind === "bar" || BY_ID[id].kind === "food";
-const metersBetween = (a: ZoneId, b: ZoneId) => distM(BY_ID[a].x, BY_ID[a].y, BY_ID[b].x, BY_ID[b].y);
+/** Meters walked between two zones, along the walkways (src/sim/walkways.ts), as the simulated people walk them. */
+const metersBetween = (a: ZoneId, b: ZoneId) => routeMeters(BY_ID[a].x, BY_ID[a].y, BY_ID[b].x, BY_ID[b].y);
+/** Straight-line meters: how far a quest's message reaches (QUEST_RADIUS_M is an area, not a walk). */
+const straightBetween = (a: ZoneId, b: ZoneId) => distM(BY_ID[a].x, BY_ID[a].y, BY_ID[b].x, BY_ID[b].y);
 const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v));
 const min = (m: number) => `${Math.round(m)} min`;
 const pct = (load: number) => `${Math.round(load * 100)}%`;
@@ -213,7 +217,7 @@ function quests(input: PlanInput): Variant[] {
     let nearby = strolling * 0.3;
     for (const other of ZONES) {
       if (other.id === to || (other.kind !== "experience" && other.kind !== "stage" && other.kind !== "entrance")) continue;
-      if (metersBetween(to, other.id as ZoneId) <= 350) nearby += view.zones[other.id as ZoneId].people;
+      if (straightBetween(to, other.id as ZoneId) <= 350) nearby += view.zones[other.id as ZoneId].people;
     }
     const maxAccepted = Math.floor(Math.max(0, (R.QUEST_STOP_LOAD - t.load) * z.capacity));
     const expectedAccepted = Math.min(maxAccepted, nearby * 0.12 * 0.7 * share);

@@ -11,6 +11,7 @@
  */
 import { SCHEDULE, ZONES, type Product, type ZoneId, type ZoneKind } from "@/data/zones";
 import { distM, scatter, walkMin, zoneRadiusM } from "./geometry";
+import { nextNode, nodeX, nodeY, planRoute, routeMeters } from "./walkways";
 import * as P from "./params";
 import { createRng, type Rng } from "./random";
 
@@ -248,6 +249,9 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
   const y = new Float64Array(n);
   const tx = new Float64Array(n);
   const ty = new Float64Array(n);
+  /** Walking along the walkways: the next node to reach, and the last one before the destination (-1: straight). */
+  const wp = new Int16Array(n).fill(-1);
+  const wpLast = new Int16Array(n).fill(-1);
   const zone = new Int8Array(n).fill(-1);
   const target = new Int8Array(n).fill(-1);
   const state = new Uint8Array(n);
@@ -400,6 +404,14 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
     scatter(curRng, zx[z], zy[z], g === LEISURE || g === QUEST ? radius[z] : Math.min(4, radius[z]), pt);
     tx[i] = pt.x;
     ty[i] = pt.y;
+    beginWalk(i);
+  }
+
+  /** Starts walking to (tx, ty): along the walkways when they lead there, otherwise straight. */
+  function beginWalk(i: number) {
+    const route = planRoute(x[i], y[i], tx[i], ty[i]);
+    wp[i] = route ? route.first : -1;
+    wpLast[i] = route ? route.last : -1;
     place(i, -1, WALK);
   }
 
@@ -412,7 +424,7 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
     goal[i] = STROLL;
     tx[i] = pt.x;
     ty[i] = pt.y;
-    place(i, -1, WALK);
+    beginWalk(i);
   }
 
   /** Spends time somewhere: walks to zone z, or strolls when z is Z. */
@@ -489,12 +501,29 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
     settle(i, z, P.DWELL_MIN);
   }
 
+  /**
+   * One step of walking: node after node along the walkways, then to the destination. What is left of the step at a
+   * node is walked on toward the next, so turns do not slow anyone down.
+   */
   function walk(i: number) {
-    const d = distM(x[i], y[i], tx[i], ty[i]);
-    if (d <= P.WALK_M_PER_STEP) return arrive(i);
-    const f = P.WALK_M_PER_STEP / d;
-    x[i] += (tx[i] - x[i]) * f;
-    y[i] += (ty[i] - y[i]) * f;
+    let budget = P.WALK_M_PER_STEP;
+    for (;;) {
+      const onWay = wp[i] >= 0;
+      const gx = onWay ? nodeX(wp[i]) : tx[i];
+      const gy = onWay ? nodeY(wp[i]) : ty[i];
+      const d = distM(x[i], y[i], gx, gy);
+      if (d > budget) {
+        const f = budget / d;
+        x[i] += (gx - x[i]) * f;
+        y[i] += (gy - y[i]) * f;
+        return;
+      }
+      if (!onWay) return arrive(i);
+      x[i] = gx;
+      y[i] = gy;
+      budget -= d;
+      wp[i] = wp[i] === wpLast[i] ? -1 : nextNode(wp[i], wpLast[i]);
+    }
   }
 
   function serveTills(z: number) {
@@ -598,10 +627,10 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
     const s = launchFrom[k];
     const t = launchTo[k];
     if (want[i] === NONE || !(sells[t] & WANT_BIT[want[i]])) return false;
-    const gain = ownWaitMin(i, s, L.fromWaitMin) - (walkMin(distM(x[i], y[i], zx[t], zy[t])) + L.toWaitMin);
+    const gain = ownWaitMin(i, s, L.fromWaitMin) - (walkMin(routeMeters(x[i], y[i], zx[t], zy[t])) + L.toWaitMin);
     lastGain = gain;
     if (gain < P.PONT_MIN_GAIN_MIN || rr(i) >= P.PONT_ACCEPT * groupsReached(i)) return false;
-    const walking = walkMin(distM(x[i], y[i], zx[t], zy[t]));
+    const walking = walkMin(routeMeters(x[i], y[i], zx[t], zy[t]));
     if (state[i] === QUEUE) leaveQueue(i, s);
     walkTo(i, t, NEED);
     follows[i] = k;
