@@ -1,69 +1,53 @@
 # Dashboard-ul organizatorului: planul
 
-**Scop.** Un panou pe care o echipă de operațiuni l-ar folosi la un festival real:
-- ce zone sunt pline;
-- unde se stă la coadă, cât și încotro merge coada;
-- ce face NIBIRU în privința asta.
-
-Fiecare cifră vine dintr-un semnal care există la un festival: scanări la porți, plăți la case, camere deasupra cozilor, locații din aplicație, declarații ale echipelor. Fiecare cifră spune de unde vine și cât e de proaspătă.
-
-În demo, seara e un scenariu cu început și sfârșit. Îl pornești, îl oprești și îl dai înainte minut cu minut, ca să-l poți explica.
+**Scop.** Un panou pe care o echipă de operațiuni l-ar folosi la un festival real: ce zone sunt pline, unde se stă la coadă și cât, ce face NIBIRU în privința asta. Fiecare cifră vine dintr-un semnal care există la un festival (scanări la porți, plăți la case, camere deasupra cozilor, locații din aplicație, declarații ale echipelor) și spune de unde vine și cât e de proaspătă. În demo, seara e un scenariu cu început și sfârșit, pe care îl pornești, îl oprești și îl dai înainte minut cu minut. La final, „cu și fără NIBIRU” arată în cifre și grafice ce a schimbat motorul.
 
 ## 1. Ce am aflat
 
-- **Ghidul oficial (HSE, Marea Britanie).** Monitorizarea mulțimii înseamnă:
-  - numărul total de oameni față de capacitatea sigură;
-  - cum sunt răspândiți pe sit;
-  - punctele strâmte, inclusiv cozile.
+- **Ghidul oficial (HSE, Marea Britanie):** monitorizarea mulțimii înseamnă numărul total față de capacitatea sigură, cum sunt răspândiți oamenii pe sit și punctele strâmte, inclusiv cozile. Scopul e să vezi supraaglomerarea devreme și să reacționezi.
+- **Siguranța mulțimilor** (Keith Still, coautor al capitolului despre mulțimi din Purple Guide): densitatea se exprimă în persoane pe m²; debitul crește până pe la 2–3 persoane pe m², iar peste ~5 riscul e mare. Pragurile se stabilesc din evaluarea riscului fiecărui eveniment.
+- **Analiza cozilor** (Qminder, Qwaiting, V-Count, Microsoft Connected Spaces): timpul de așteptare (cu percentila 90 în analizele de după), lungimea cozii, câți sunt serviți pe oră, câți renunță.
+- **Dashboard-uri de festival** (Ticket Fairy, NEC Birmingham; surse de vânzători, ilustrative): un singur ecran care leagă porțile, plățile și camerele; praguri care declanșează o acțiune; un ecran pentru acum și unul pentru ce s-a întâmplat.
 
-  Scopul e să vezi supraaglomerarea devreme și să reacționezi la timp.
-- **Siguranța mulțimilor** (Keith Still, coautor al capitolului despre mulțimi din Purple Guide). Densitatea se exprimă în persoane pe m². Debitul de oameni crește cu densitatea până pe la 2–3 persoane pe m²; peste ~5 pe m², riscul devine mare. Pragurile se fixează din evaluarea riscului fiecărui eveniment, nu dintr-o regulă generală.
-- **Analiza cozilor** (Qminder, Qwaiting, V-Count, Microsoft Connected Spaces). Măsurile de bază sunt:
-  - timpul de așteptare, cu percentila 90 alături de medie: o medie de 12 minute poate ascunde oameni care au stat 35;
-  - lungimea cozii;
-  - câți sunt serviți pe oră;
-  - câți renunță înainte să fie serviți.
-- **Dashboard-uri de festival** (Ticket Fairy și NEC Birmingham, surse de vânzători, deci doar ilustrative):
-  - un singur ecran care leagă porțile, senzorii, plățile și camerele;
-  - praguri care declanșează o acțiune, ca încă o casă deschisă sau oameni trimiși la o poartă;
-  - un ecran pentru acum și unul pentru analiza de după.
-
-**Pentru noi:** organizatorul are nevoie de patru lucruri. Cât de plină e fiecare zonă față de capacitatea ei. Cât se stă la coadă și încotro merge coada. Alerte care spun ce e de făcut. După seară, ce s-a întâmplat. Bani estimați nu.
+**Pentru noi:** cât de plină e fiecare zonă față de capacitatea ei; cât se stă la coadă și încotro merge; alerte cu o acțiune; după seară, ce s-a întâmplat. Nu bani estimați.
 
 ## 2. Principii
 
-- **Doar cifre măsurabile la un festival real.** Lângă fiecare scrie sursa (aplicație, cameră, case, declarat) și cât e de proaspătă.
-- **Puține cifre, fiecare cu o decizie în spate.** Dacă nu schimbă ce face cineva, nu stă pe ecran.
-- **Un singur loc arată ce nu se poate măsura în realitate:** comparația „cu și fără NIBIRU”. Acolo scrie că e o simulare și cu ce ipoteze.
+- **Doar cifre măsurabile la un festival real,** fiecare cu sursa ei (aplicație, cameră, case, declarat) și cât e de proaspătă („acum 1 min”).
+- **Puține cifre, fiecare cu o decizie în spate.**
+- **Precizia estimării se spune:** am măsurat-o în faza 2 (aglomerarea la 15% din capacitate și coada la 5 minute de cea reală, în cel puțin 90% din momente, pe 6 seri).
+- **Un singur loc arată ce nu se poate măsura în realitate:** „cu și fără NIBIRU”, care spune că e o simulare și cu ce ipoteze.
 
-## 3. Ce măsurăm și de unde
+## 3. Ce arătăm și de unde
 
 | Măsura | Cum o calculăm | Semnalul real | Unde apare |
 |---|---|---|---|
 | Oameni în festival | scanările la intrare | porțile | Live |
-| Aglomerarea zonei, % din capacitate | oamenii văzuți în aplicație ÷ ponderea celor cu aplicația ÷ capacitate; la scene, și declarația echipei | aplicația, echipele | Live, Zone |
-| Vârful zonei în seara asta, cu ora | maximul aglomerării, minut cu minut | la fel | Zone, Raport |
-| Minute peste 85% | câte minute a stat zona peste prag | la fel | Zone, Raport |
-| Coada acum, în minute | oamenii la coadă (camera) ÷ plățile pe minut (case) | camera și casele | Live, Zone |
-| Coada maximă în seara asta, cu ora | maximul cozii, minut cu minut | la fel | Zone, Raport |
-| Încotro merge coada | ultimele 5 citiri ale camerei: crește, scade, când trece sub 10 minute | camera | Zone, alerte |
-| Serviți pe minut | plățile pe minut | casele | Zone, în detaliul zonei |
-| Timpul total stat la coadă | oamenii la coadă × minutele, adunate pe seară | camerele | Raport |
+| Aglomerarea zonei, % din capacitate | oamenii din aplicație ÷ ponderea aplicației ÷ capacitate; la scene, și declarația echipei | aplicația, echipele | Live, Zone |
+| Vârful zonei în seara asta, cu ora | maximul aglomerării, minut cu minut | la fel | Zone, Rezultate |
+| Minute peste 85% | câte minute a stat zona peste prag | la fel | Zone, Rezultate |
+| Coada acum, în minute | oameni la coadă (camera) ÷ plăți pe minut (case) | camera și casele | Live, Zone |
+| Coada maximă în seara asta, cu ora | maximul cozii, minut cu minut | la fel | Zone, Rezultate |
+| Încotro merge coada | ultimele citiri ale camerei: crește, scade | camera | Zone, alerte |
 
-**Capacitățile** sunt estimate de noi. La un festival real le stabilește organizatorul, din autorizație și din evaluarea riscului.
+**Lăsate deliberat afară:**
+- percentila 90 a cozii (cere timpii fiecărui om, nu doar lungimea cozii);
+- densitatea pe m² (cere suprafețele zonelor);
+- serviți pe minut (util managerului de bar, nu pe ecranul general);
+- banii.
 
-**Densitatea pe m²** ar cere suprafața fiecărei zone. Nu o avem, deci rămâne pentru când avem planurile reale.
+**Capacitățile** sunt estimate de noi; la un festival real le dă organizatorul, din autorizație și din evaluarea riscului. Pagina o spune o singură dată, discret.
 
-## 4. Scenariul: pornire, oprire, pas cu pas
+## 4. Scenariul
 
-**Seara are un nume, un început și un sfârșit:** „Vârful de după headliner”, de la 22:40 la 23:40. Pagina se deschide pe pauză, la 22:40.
+**Seara:** „Vârful de după headliner”, de la 22:40 la 23:40. Pagina se deschide pe pauză, la 22:40.
 
-**Bara de scenariu** stă sus, pe toate paginile organizatorului:
-- „Pornește” / „Pauză”;
-- „+1 min”, care pe pauză avansează exact un minut de festival;
-- viteza (1×, 2×, 5×);
-- linia timpului, cu capitolele;
-- „Ia-o de la capăt”;
+**Bara de scenariu** (sus, pe toate paginile organizatorului):
+- „Pornește” / „Pauză” (butonul principal, roz);
+- „+1 min”: pe pauză, avansează exact un minut de festival, cu deciziile lui;
+- viteza: 1×, 2×, 5×;
+- linia timpului, cu capitolele; un capitol încă neajuns se poate apăsa și seara rulează până acolo;
+- „Ia-o de la capăt”: înapoi la 22:40, pe pauză, aceeași seară;
 - NIBIRU AI / Șablon.
 
 **Capitolele:**
@@ -76,113 +60,192 @@ Fiecare cifră vine dintr-un semnal care există la un festival: scanări la por
 | 23:30 | Cozile scad |
 | 23:40 | Finalul |
 
-**Saltul la un capitol:**
-- **Înainte:** rulează minutele până acolo, cu deciziile pe drum, cum face acum „Se termină concertul”.
-- **Înapoi:** ia seara de la capăt și o rulează până la capitol cu aceleași decizii. Deciziile luate o dată sunt reținute, deci Claude nu e întrebat din nou și seara iese identic.
+**La 23:40,** seara se oprește singură, iar o bandă scurtă duce la Rezultate.
 
-**La 23:40,** seara se oprește singură și arată Raportul.
+**Nu facem** salt înapoi la un capitol: „Ia-o de la capăt” și apoi capitolul dau aceeași seară în modul Șablon. Cu Claude, alegerile pot diferi de la o rulare la alta, iar asta se spune.
+
+**Aplicația fanului** deschisă singură (pe telefonul unui jurat) pornește seara fără pauză, ca să fie vie.
 
 ## 5. Paginile
 
+**Navigația:** Live · Zone · Rezultate. Vechiul `/interventii` duce la `/rezultate`.
+
 ### Live (`/`)
 
-**Rândul de sus, patru cifre:**
-- În festival, cu schimbarea din ultimele 10 minute;
-- Zone pline: câte și care;
-- Cea mai lungă coadă: zona, minutele și dacă urcă sau coboară;
-- Intervenții active.
+- **Rândul de sus, patru cifre:**
+  - În festival (cu schimbarea din ultimele 10 minute);
+  - Zone pline (câte și care);
+  - Cea mai lungă coadă (zona, minutele, urcă sau coboară);
+  - Intervenții active.
+- **Harta**, ca acum, cu săgețile intervențiilor.
+- **Coloana din dreapta:**
+  - **Alertele**, cel mult patru, cele mai noi sus;
+  - **intervențiile active.**
 
-**Harta,** ca acum. Alături, coloana cu:
-- **Alerte,** cel mult patru, cele mai noi sus. Fiecare spune ce se întâmplă și ce face NIBIRU:
-  - „Food Corner peste 85% de 6 min”;
-  - „Coada la Berăria crește: de la 12 la 25 min în 4 min”;
-  - „Central Stage la 9% cât cântă artistul nou”, o ocazie, nu o problemă;
-  - „Bar Arena fără coadă, la 40 m de Berăria”, cu pontul activ sau propus.
-- **Intervențiile active.**
+**Regulile alertelor** (fiecare cu prag și durată, ca să nu pâlpâie):
+
+| Alerta | Când apare | Când dispare |
+|---|---|---|
+| „Food Corner plină de 6 min” | zona peste 85% cel puțin 5 minute la rând | sub 85% |
+| „Coada la Berăria crește: 12 → 25 min” | coada peste 15 minute și în creștere 3 citiri la rând | nu mai crește sau sub 15 minute |
+| „Central Stage la 9% cât cântă Artist nou” | o scenă sub 20% cât are un set | peste 20% sau setul s-a terminat |
+
+Sub fiecare alertă: ce face NIBIRU („pont spre Bar Arena”, „quest activ”) sau „nicio intervenție”.
 
 ### Zone (`/zone`)
 
-**Tabelul, un rând pe zonă:**
-- zona;
-- acum: o bară și procentul;
-- vârful: procentul și ora;
-- minute peste 85%;
-- coada acum;
-- coada maximă și ora;
-- ultimele 30 de minute: o linie mică;
-- sursa: aplicație, cameră sau declarat, „acum 1 min”.
+**Tabelul**, un rând pe zonă:
+- Zonă;
+- Acum (bară și procent);
+- Vârf (procent și ora);
+- Minute peste 85%;
+- Coadă acum;
+- Coadă maximă (minute și ora);
+- Ultimele 30 de minute (o linie mică a aglomerării);
+- Sursa și când („cameră, acum 1 min”).
 
-**Un rând deschis** arată:
-- două grafice pe seară, separate (nu pe două axe): aglomerarea, cu pragul de 85% desenat, și coada în minute. Momentele intervențiilor sunt marcate pe ambele;
-- la zonele fără cameră, butoanele de declarație, care azi stau într-o secțiune separată.
+Sub tabel rămân declarațiile, pentru zonele fără cameră.
 
-### Intervenții (`/interventii`)
+### Rezultate (`/rezultate`)
 
-Lista de acum. Pentru fiecare intervenție se adaugă:
-- coada la sursă și la destinație, când a pornit și acum;
-- aglomerarea țintei, înainte și după.
+În ordine:
+1. **„Cu și fără NIBIRU”** (secțiunea 6);
+2. **Rezumatul serii:** primele 5 zone după minutele peste 85%, cu vârfurile; coada maximă la fiecare loc cu cameră;
+3. **Intervențiile:** lista de acum.
 
-### Raportul serii (`/raport`)
+Pagina se completează minut cu minut și e întreagă la 23:40.
 
-E disponibil oricând și complet la 23:40.
-- **Zonele:** vârfurile și minutele în roșu, primele 5.
-- **Cozile:** coada maximă pe fiecare loc și timpul total stat la coadă.
-- **Intervențiile:** câte au fost; câți au primit, au acceptat și au ajuns; punctele date.
-- **„Cu și fără NIBIRU”** (secțiunea 6).
+## 6. „Cu și fără NIBIRU”: cifre și grafice
 
-## 6. „Cu și fără NIBIRU”, explicat
+**Deasupra, o propoziție:** „Aceeași seară simulată, rulată de două ori cu aceiași oameni: o dată cu NIBIRU, o dată fără. Până la prima intervenție, cele două seri sunt identice.”
 
-**O propoziție, deasupra cifrelor:** „Aceeași seară simulată, rulată de două ori cu aceiași oameni: o dată cu NIBIRU, o dată fără. Diferența e ce a schimbat NIBIRU în simulare.”
+**Patru cifre mari, de la prima intervenție încoace**, fiecare cu valoarea „cu NIBIRU”, dedesubt „fără: …” și diferența în cuvinte și procente („−18%”). Culoarea nu poartă singură sensul.
 
-**Cum se calculează,** pentru cine întreabă: fiecare om simulat are numerele lui aleatoare. Așa, cele două seri sunt identice până la prima intervenție, iar un om pe care nu-l atinge nimic face aceleași alegeri în amândouă. Tehnica se numește „numere aleatoare comune” și e standard când compari două variante ale aceleiași simulări.
+| Cifra | Ce numără |
+|---|---|
+| Minute în roșu | suma, pe toate zonele, a minutelor peste 85% |
+| Ore la coadă | toți fanii, adunat: oameni la coadă × minute |
+| Au renunțat la coadă | câți au văzut coada și au plecat fără să cumpere |
+| Central Stage, vârful | aglomerarea maximă a scenei goale |
 
-**Cifrele, fiecare cu și fără:**
-- minute-zonă peste 85%;
-- coada maximă la Food Corner și la Berăria;
-- ore stat la coadă de toți fanii;
-- câți au renunțat la coadă;
-- Central Stage la vârf;
-- puncte date.
+Un rând mic dedesubt: punctele date (ce a costat).
 
-**Ipotezele, la vedere:**
+**Două grafice în timp**, de la 22:40 la ora curentă. Fiecare are o singură măsură, deci nicio axă dublă:
+- **Central Stage, % din capacitate**;
+- **Oameni la coadă, în tot festivalul.**
+
+Pe fiecare:
+- două linii: „cu NIBIRU” (culoarea textului) și „fără” (gri);
+- numele scrise la capătul liniilor;
+- o linie verticală punctată la prima intervenție;
+- la trecerea mouse-ului, valorile amândurora la minutul acela.
+
+Liniile merg suprapuse până la prima intervenție, apoi se despart. Asta e dovada vizuală că diferența vine din intervenții.
+
+**Un grafic pe zone, „Minute în roșu”:** pentru zonele care au trecut de 85%, câte un rând cu două puncte (fără, gri; cu, culoarea textului) unite de o linie, ordonate după diferență.
+
+**Ipotezele, la vedere** (o casetă mică):
 - 40% dintre fani au aplicația cu locația pornită;
 - un pont e acceptat de 70% dintre cei care câștigă cel puțin 10 minute;
-- un quest e acceptat de ~12% dintre cei care se plimbă, mai rar de cei flămânzi;
-- fanii se mută în grupuri de câte 3.
+- un quest e acceptat de ~12% dintre cei care se plimbă;
+- fanii se mută în grupuri de 3.
 
-Sensibilitatea (5%, 12%, 20% la quest-uri) arată cât depinde rezultatul de ipoteza cea mai incertă.
+Un rând leagă la sensibilitatea măsurată (secțiunea 9 din `docs/FAZA-3.md`).
+
+**Cifrele vin din ce s-a întâmplat exact în cele două seri simulate** (nu din estimare), pentru că asta e comparația. Restul dashboard-ului arată estimarea, ca la un festival real.
 
 ## 7. Ce scoatem
 
-- „Pierdut la cozi … lei” și „Plăți la sponsori”: nu sunt cifre pe care un organizator le-ar urmări așa.
-- Seara care merge la nesfârșit, după festival.
+- „Pierdut la cozi … lei” și „Plăți la sponsori”;
+- butonul „Se termină concertul de la Arena” (devine capitolul de la 23:00);
+- seara care merge la nesfârșit;
+- secțiunea „Efectul” de acum (înlocuită de secțiunea 6).
 
-## 8. Testele
+## 8. Planul de implementare
 
-- **Scenariul:**
+Fiecare pas se termină cu typecheck, lint, teste și un commit.
+
+### Pasul 1. Scenariul și bara de control
+
+- **`src/sim/scenario.ts`** (nou): `SCENARIO = { title, start: 22:40, end: 23:40, chapters: [{ at, title }] }`.
+- **`src/sim/runner.ts`:**
+  - seara pornește pe pauză;
+  - `stepMinute()` folosește mecanismul de acum de „rulează până la minutul X”, cu deciziile pe drum;
+  - `jumpTo(minute)` merge doar înainte;
+  - seara se oprește singură la `SCENARIO.end`;
+  - `restart()` lasă seara pe pauză;
+  - `endArenaSet` dispare.
+- **`src/store/sim-controls.ts`:** `playing` pornește `false`. Aplicația fanului deschisă singură îl pune `true`.
+- **`src/components/organizer/scenario-bar.tsx`** înlocuiește `time-controls.tsx`: butoanele, viteza, linia timpului cu capitolele (cele trecute marcate, cele viitoare apăsabile), modul.
+- **Teste** (`test/runner.test.ts`):
   - pornește pe pauză la 22:40;
   - „+1 min” avansează exact un minut;
-  - se oprește la 23:40;
-  - un salt înapoi refăcut cu aceleași decizii dă aceeași seară.
-- **Istoricul pe minute** al fiecărei zone e egal cu estimarea din minutul acela.
-- **Raportul:** vârfurile și minutele peste 85% ies din istoric.
-- **Alertele** apar și dispar după regulile lor: pragul și cât timp e depășit.
-- **Comparația,** pe cele 6 seed-uri: pragurile se fixează după ce măsurăm și se notează aici, cu cifrele.
+  - saltul la 23:00 trece prin deciziile de pe drum;
+  - seara se oprește la 23:40;
+  - după „Ia-o de la capăt”, aceeași seară în modul Șablon.
 
-## 9. Ordinea
+### Pasul 2. Istoricul serii
 
-1. **Scenariul și bara de control:** pauză la pornire, „+1 min”, capitolele, oprirea la 23:40, saltul înapoi cu aceleași decizii.
-2. **Istoricul pe minute** al estimării, pentru fiecare zonă. E baza tuturor graficelor și a raportului.
-3. **Pagina Zone:** tabelul, rândurile care se deschid, graficele.
-4. **Live:** cele patru cifre de sus și alertele.
-5. **Raportul și comparația explicată,** fără bani.
-6. **Testele,** verificarea în browser, documentele.
+- **Motorul** (`src/sim/engine.ts`): adevărul fiecărei zone primește `queued`, câți oameni stau la coadă.
+- **`src/night/history.ts`** (nou, fără React). Câte un rând pe minut:
+  - estimarea fiecărei zone: aglomerare, coadă, sursă;
+  - adevărul celor două seri, cu și fără: aglomerare și coadă pe zonă, oameni la coadă, câți au renunțat.
+
+  Runner-ul îl scrie la fiecare minut nou, iar seara fără intervenții avansează în pas cu el.
+- **`src/night/metrics.ts`** (nou, funcții pure): vârful și ora lui, minute peste prag, tendința cozii, ore la coadă, diferențele cu/fără.
+- **`src/store/night.ts`** (nou): istoricul pentru pagini. Se golește la „Ia-o de la capăt”.
+- **Scoatem** `src/quests/effect.ts`, `src/store/effect.ts` și `night-effect.tsx`.
+- **Teste** (`test/night.test.ts`):
+  - rândul fiecărui minut e egal cu estimarea din minutul acela;
+  - până la prima intervenție, cele două seri au istoricul identic;
+  - metricile pe un istoric scris de mână.
+
+### Pasul 3. Graficele
+
+**`src/components/charts/`** (nou, SVG simplu, fără bibliotecă):
+- `sparkline.tsx`: linia mică din tabel;
+- `line-chart.tsx`: două serii, axă de timp, prag, marcaj vertical, hover cu valorile;
+- `dumbbell.tsx`: rândurile cu două puncte.
+
+**Paleta:** culoarea textului și gri, verificate cu validatorul din ghidul de vizualizare, pe fundalul deschis. Fiecare grafic are și un tabel ascuns pentru cititoarele de ecran.
+
+### Pasul 4. Pagina Zone
+
+**`src/components/organizer/zone-table.tsx`** înlocuiește `zone-list.tsx`: coloanele din secțiunea 5, linia mică, sursa și când. Pe telefon, rândul se strânge în două linii.
+
+### Pasul 5. Live
+
+- **`kpi-row.tsx`** înlocuiește `festival-stats.tsx`.
+- **`src/night/alerts.ts`** (nou, funcție pură): regulile din secțiunea 5, din istoric și din intervenții.
+- **`alerts.tsx`:** în coloana din dreapta, deasupra intervențiilor active.
+- **Teste** (`test/alerts.test.ts`): fiecare regulă apare și dispare la prag și după durată, iar alertele sunt cel mult patru.
+
+### Pasul 6. Rezultate
+
+- **`src/app/(organizer)/rezultate/page.tsx`**, cu `/interventii` redirecționat aici.
+- **`comparison.tsx`:** cifrele, cele două grafice, graficul pe zone, ipotezele.
+- **Rezumatul serii** și lista de intervenții.
+- **La 23:40,** banda „Seara s-a încheiat”, cu legătura spre Rezultate.
+
+### Pasul 7. Verificare și documente
+
+- **Browser:** Live, Zone și Rezultate la 1440 × 900 și pe telefon; seara rulată de la 22:40 la 23:40, cu „+1 min” și capitolele.
+- **Măsurătoarea:** cifrele „cu și fără” pe cele 6 seri, trecute aici.
+- **Documentele:** `docs/PLAN.md` (rutele, scenariul) și `docs/FAZA-3.md` (comparația).
+
+## 9. Pentru mai târziu
+
+- graficele mari pe fiecare zonă, cu intervențiile marcate;
+- coada înainte și după, pentru fiecare intervenție;
+- „aceeași comparație pe 6 seri”, rulată la cerere în pagină;
+- al doilea scenariu, plecarea cu autobuzul (02:50–03:30), în faza 7.
 
 ## 10. De decis
 
-- **Pragul „plină”:** 85% la toate zonele sau praguri pe feluri de zone? O scenă plină e altceva decât un bar plin.
-- **Finalul scenariului:** 23:40 sau mai târziu? Coada virtuală la autobuz, din faza 7, va fi al doilea scenariu (02:50–03:30).
-- **Sursa capacităților** pentru demo: le lăsăm estimate de noi, spunând asta?
+Implicit, dacă nu hotărâm altfel:
+- **Pragul „plină”:** 85% la toate zonele. Pragurile pe feluri de zone (scene, baruri) vin dacă organizatorul le cere.
+- **Finalul:** 23:40.
+- **Capacitățile:** estimate de noi, spus o dată pe pagina Zone.
 
 ## Surse
 
