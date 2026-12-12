@@ -12,13 +12,14 @@
 import type { ZoneId } from "@/data/zones";
 import { askClaude } from "@/quests/ask";
 import { isPlanningMinute } from "@/quests/director";
-import { nightEffect, totals, type Totals } from "@/quests/effect";
+import { rowOf } from "@/night/history";
 import type { Variant } from "@/quests/planner";
 import { templateDecision } from "@/quests/templates";
-import { useNightEffect } from "@/store/effect";
+import { startingNight, useNight } from "@/store/night";
 import { createPublisher } from "@/sync/festival-channel";
 import { useFestival } from "@/store/festival";
 import { useSimControls } from "@/store/sim-controls";
+import { estimate } from "./estimate";
 import { getDirector, getNightWithout, getSim, organizerView, resetSim } from "./instance";
 import { STEP_S } from "./params";
 import { SCENARIO } from "./scenario";
@@ -43,8 +44,8 @@ let loop = false;
 let ranHere = false;
 /** On the organizer's page: the channel the fan's windows listen to. */
 let channel: ReturnType<typeof createPublisher> | null = null;
-/** The totals at the first pont or quest, and its minute: until then the two nights are the same. */
-let first: { totals: Totals; minute: number } | null = null;
+/** The minute of the first pont or quest: until then the night without them is the same night, not run apart. */
+let first: number | null = null;
 
 function tick(now: number) {
   const dt = Math.min(MAX_FRAME_MS, now - last);
@@ -74,15 +75,27 @@ function tick(now: number) {
   frame = requestAnimationFrame(tick);
 }
 
-/** One step; on reaching a planning minute, the director's review, and a decision when something is worth sending. */
+/**
+ * One step; on reaching a new minute, its row in the night's history; on a planning minute, the director's review,
+ * and a decision when something is worth sending.
+ */
 function stepOnce() {
   const sim = getSim();
   const before = Math.floor(sim.minute());
   sim.step();
   const minute = Math.floor(sim.minute());
-  if (minute === before || !isPlanningMinute(minute)) return;
+  if (minute === before) return;
+  record(minute);
+  if (!isPlanningMinute(minute)) return;
   const variants = getDirector().review();
   if (variants.length > 0) void decide(variants);
+}
+
+/** The row of this minute: what the organizer sees, and the two nights (the one without, once they have parted). */
+function record(minute: number) {
+  const sim = getSim();
+  const row = rowOf(minute, estimate(sim.signals()), sim, first !== null ? getNightWithout() : null);
+  useNight.setState((s) => ({ rows: [...s.rows, row] }));
 }
 
 /** The clock waits while Claude (or the template) chooses; the choice starts at the same festival minute. */
@@ -94,21 +107,20 @@ async function decide(variants: Variant[]) {
   const decision = controls.mode === "ai" && !templateOnly ? await askClaude(director.request(variants)) : templateDecision(variants);
   if (startedFor !== night) return;
   const chosen = variants.find((v) => v.id === decision.choice.variantId) ?? variants[0];
-  first ??= { totals: totals(director.sim), minute: Math.floor(director.sim.minute()) };
+  if (first === null) {
+    first = Math.floor(director.sim.minute());
+    useNight.setState({ firstIntervention: first });
+  }
   director.launch(chosen, decision.choice, decision.author);
   useSimControls.getState().setDeciding(false);
   publish();
 }
 
-/**
- * The store gets what the organizer sees: the estimate from the signals, not the simulator's truth. "Efectul" gets
- * the comparison with the same night without ponts and quests, once there is something to compare.
- */
+/** The store gets what the organizer sees: the estimate from the signals, not the simulator's truth. */
 export function publish() {
   const snapshot = organizerView();
   useFestival.getState().setSnapshot(snapshot);
   channel?.publish(snapshot);
-  useNightEffect.setState({ effect: first ? nightEffect(getSim(), getNightWithout(), first.totals, first.minute) : null });
 }
 
 /** The organizer declares a zone's level in place of its team (docs/FAZA-2.md, "Declarațiile echipelor"). */
@@ -177,6 +189,7 @@ export function restart() {
   night += 1;
   first = null;
   resetSim();
+  useNight.setState(startingNight());
   pending = 0;
   target = null;
   useSimControls.getState().setDeciding(false);

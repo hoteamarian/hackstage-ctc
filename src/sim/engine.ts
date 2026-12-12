@@ -63,7 +63,8 @@ export interface Truth {
   minute: number;
   /** Everyone inside the festival, in visitors. */
   people: number;
-  zones: Record<ZoneId, { people: number; load: number; waitMin: number | null }>;
+  /** queued: visitors standing in the zone's queue (0 where there are no tills). */
+  zones: Record<ZoneId, { people: number; load: number; waitMin: number | null; queued: number }>;
 }
 
 /** A level declared by a zone's team (0, 0.25, 0.5, 0.75 or 1), when, and by whom. */
@@ -776,7 +777,12 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
       const zones = {} as Truth["zones"];
       for (let z = 0; z < Z; z++) {
         const people = present[z] * P.WEIGHT;
-        zones[zoneIds[z]] = { people, load: Math.min(1, people / capacity[z]), waitMin: sensorZone[z] ? trueWaitMin(z) : null };
+        zones[zoneIds[z]] = {
+          people,
+          load: Math.min(1, people / capacity[z]),
+          waitMin: sensorZone[z] ? trueWaitMin(z) : null,
+          queued: queue[z].length * P.WEIGHT,
+        };
       }
       return { minute: Math.floor(minuteNow()), people: inside * P.WEIGHT, zones };
     },

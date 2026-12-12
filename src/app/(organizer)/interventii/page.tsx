@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { Interventions, InterventionsAside } from "@/components/organizer/interventions";
-import { NightEffect } from "@/components/organizer/night-effect";
-import { SectionTitle } from "@/components/organizer/ui";
 
 export const metadata: Metadata = { title: "Intervenții · NIBIRU" };
 
-/** Every pont and quest of the night, and what they changed against the same night without them. */
+/** Every pont and quest of the night. */
 export default function InterventionsPage() {
   return (
     <>
@@ -16,13 +14,6 @@ export default function InterventionsPage() {
         </div>
       </div>
       <Interventions />
-
-      <section aria-labelledby="efectul" className="mt-12">
-        <SectionTitle id="efectul" aside="Față de aceeași seară simulată, fără intervenții">
-          Efectul
-        </SectionTitle>
-        <NightEffect />
-      </section>
     </>
   );
 }
