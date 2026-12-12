@@ -125,6 +125,8 @@
 :root {
   --background: #fff;
   --foreground: #303030;
+  /* Charts (docs/DASHBOARD.md): the series that is the story in the text color, its context in gray. */
+  --chart-context: #8f8f8f;
   --card: #fff;
   --card-foreground: #000;
   --popover: #fff;
@@ -192,6 +194,7 @@
 .dark {
   --background: #000;
   --foreground: #fff;
+  --chart-context: #7a7a7a;
   --card: #111;
   --card-foreground: #fff;
   --popover: #000;
