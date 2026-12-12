@@ -1,0 +1,206 @@
+{
+  "hero": {
+    "45": {
+      "src": "/img/events/hero-45.webp",
+      "width": 1080,
+      "height": 1350,
+      "source": "Nibiru_Mobile_Sunset.webp"
+    },
+    "169": {
+      "src": "/img/events/hero-169.webp",
+      "width": 2400,
+      "height": 1350,
+      "source": "Nibiru_Desktop_Sunset.webp"
+    }
+  },
+  "galaxia-2027": {
+    "45": {
+      "src": "/img/events/galaxia-2027-45.webp",
+      "width": 854,
+      "height": 1068,
+      "source": "galaxia__galaxia-02.webp"
+    },
+    "169": {
+      "src": "/img/events/galaxia-2027-169.webp",
+      "width": 1600,
+      "height": 900,
+      "source": "galaxia__galaxia-02.webp"
+    }
+  },
+  "nebula-x-2027": {
+    "45": {
+      "src": "/img/events/nebula-x-2027-45.webp",
+      "width": 853,
+      "height": 1066,
+      "source": "nebulax__nebulax-01.webp"
+    },
+    "169": {
+      "src": "/img/events/nebula-x-2027-169.webp",
+      "width": 1600,
+      "height": 900,
+      "source": "nebulax__nebulax-01.webp"
+    }
+  },
+  "rock-days-2027": {
+    "45": {
+      "src": "/img/events/rock-days-2027-45.webp",
+      "width": 958,
+      "height": 1198,
+      "source": "rockdays__rockdays-04.webp"
+    },
+    "169": {
+      "src": "/img/events/rock-days-2027-169.webp",
+      "width": 1600,
+      "height": 900,
+      "source": "rockdays__rockdays-04.webp"
+    }
+  },
+  "k-pop-days-2027": {
+    "45": {
+      "src": "/img/events/k-pop-days-2027-45.webp",
+      "width": 1067,
+      "height": 1334,
+      "source": "kpop__kpop-04.webp"
+    },
+    "169": {
+      "src": "/img/events/k-pop-days-2027-169.webp",
+      "width": 1067,
+      "height": 600,
+      "source": "kpop__kpop-04.webp"
+    }
+  },
+  "stardust-2027": {
+    "45": {
+      "src": "/img/events/stardust-2027-45.webp",
+      "width": 958,
+      "height": 1198,
+      "source": "stardust__stardust-01.webp"
+    },
+    "169": {
+      "src": "/img/events/stardust-2027-169.webp",
+      "width": 1600,
+      "height": 900,
+      "source": "stardust__stardust-01.webp"
+    }
+  },
+  "retrograde-2027": {
+    "45": {
+      "src": "/img/events/retrograde-2027-45.webp",
+      "width": 671,
+      "height": 839,
+      "source": "retrograde__retrograde-04.webp"
+    },
+    "169": {
+      "src": "/img/events/retrograde-2027-169.webp",
+      "width": 1492,
+      "height": 839,
+      "source": "retrograde__retrograde-04.webp"
+    }
+  },
+  "promenada-2027": {
+    "45": {
+      "src": "/img/events/promenada-2027-45.webp",
+      "width": 1066,
+      "height": 1333,
+      "source": "bestof-2026__planets-dusk-crowd.webp"
+    },
+    "169": {
+      "src": "/img/events/promenada-2027-169.webp",
+      "width": 1600,
+      "height": 900,
+      "source": "bestof-2026__planets-dusk-crowd.webp"
+    }
+  },
+  "beraria-bdlp-2027-08-13": {
+    "45": {
+      "src": "/img/events/beraria-bdlp-2027-08-13-45.webp",
+      "width": 854,
+      "height": 1068,
+      "source": "beer-garden__beer-garden-08.webp"
+    },
+    "169": {
+      "src": "/img/events/beraria-bdlp-2027-08-13-169.webp",
+      "width": 1600,
+      "height": 900,
+      "source": "beer-garden__beer-garden-08.webp"
+    }
+  },
+  "the-fool-2027-08-14": {
+    "45": {
+      "src": "/img/events/the-fool-2027-08-14-45.webp",
+      "width": 960,
+      "height": 1200,
+      "source": "the-fool__3.webp"
+    },
+    "169": {
+      "src": "/img/events/the-fool-2027-08-14-169.webp",
+      "width": 1600,
+      "height": 900,
+      "source": "the-fool__3.webp"
+    }
+  },
+  "hype-play-2027": {
+    "45": {
+      "src": "/img/events/hype-play-2027-45.webp",
+      "width": 1080,
+      "height": 1350,
+      "source": "hype-play__hype-play-04.webp"
+    },
+    "169": {
+      "src": "/img/events/hype-play-2027-169.webp",
+      "width": 1200,
+      "height": 675,
+      "source": "hype-play__hype-play-04.webp"
+    }
+  },
+  "drop-1-leu-2027": {
+    "45": {
+      "src": "/img/events/drop-1-leu-2027-45.webp",
+      "width": 1080,
+      "height": 1350,
+      "source": "generated:drop-1-leu.webp"
+    },
+    "169": {
+      "src": "/img/events/drop-1-leu-2027-169.webp",
+      "width": 1600,
+      "height": 900,
+      "source": "generated:drop-1-leu.webp"
+    }
+  },
+  "mina-2027": {
+    "45": {
+      "src": "/img/events/mina-2027-45.webp",
+      "width": 1080,
+      "height": 1350,
+      "source": "generated:mina.webp"
+    },
+    "169": {
+      "src": "/img/events/mina-2027-169.webp",
+      "width": 1600,
+      "height": 900,
+      "source": "generated:mina.webp"
+    }
+  },
+  "resort-planets": {
+    "45": {
+      "src": "/img/events/resort-planets-45.webp",
+      "width": 1080,
+      "height": 1350,
+      "source": "hero__hero-planets-2026.webp"
+    },
+    "169": {
+      "src": "/img/events/resort-planets-169.webp",
+      "width": 1600,
+      "height": 900,
+      "source": "hero__hero-planets-2026.webp"
+    }
+  },
+  "resort-night": {
+    "169": {
+      "src": "/img/events/resort-night-169.webp",
+      "width": 1600,
+      "height": 900,
+      "source": "about-us__hero.webp"
+    }
+  }
+}
