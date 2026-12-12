@@ -10,6 +10,7 @@ const empty = (z: (typeof ZONES)[number]): ZoneSignals => ({
   queue: z.kind === "bar" || z.kind === "food" ? [0] : null,
   app: 0,
   declared: null,
+  clues: 0,
 });
 
 function signals(minute: number, entered: number, appInside: number, zones: Partial<Record<ZoneId, Partial<ZoneSignals>>>): Signals {

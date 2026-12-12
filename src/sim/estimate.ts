@@ -44,7 +44,8 @@ function zoneEstimate(id: ZoneId, capacity: number, s: ZoneSignals, minute: numb
   if (manual && s.declared) {
     return { people: Math.round(s.declared.level * capacity), load: s.declared.level, waitMin, source: "manual", updatedAt: s.declared.at, declared: s.declared };
   }
-  const people = Math.round(s.app / share);
+  // Those who solved a quest's clue here are certainly here: never fewer than them.
+  const people = Math.max(Math.round(s.app / share), s.clues);
   return { people, load: Math.min(1, people / capacity), waitMin, source: "app", updatedAt: minute, declared: s.declared };
 }
 

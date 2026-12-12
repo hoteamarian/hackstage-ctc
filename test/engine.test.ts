@@ -122,7 +122,7 @@ describe("simulator engine", () => {
     expect(sim.signals().appInside).toBe(withApp);
   });
 
-  it("has the teams declare only whole levels, at most every 5 minutes, at least every 10", () => {
+  it("has the teams declare only whole levels, at most every 5 minutes unless the zone jumped, at least every 10", () => {
     const sim = createSim();
     const declared = ZONES.filter((z) => !("pos" in z) && z.kind !== "entrance");
     const seen = new Map<string, number[]>();
@@ -138,7 +138,7 @@ describe("simulator engine", () => {
     }
     for (const [id, times] of seen) {
       for (let k = 1; k < times.length; k++) {
-        expect(times[k] - times[k - 1], id).toBeGreaterThanOrEqual(5);
+        expect(times[k] - times[k - 1], id).toBeGreaterThanOrEqual(1);
         expect(times[k] - times[k - 1], id).toBeLessThanOrEqual(10);
       }
     }

@@ -40,8 +40,9 @@ export const PEOPLE_WINDOW_MIN = 5;
 export const APP_SHARE = 0.4;
 
 /**
- * Team declarations at zones without tills: a new level once it changed and the last one is 5 minutes old,
- * anyway every 10 minutes; a tenth of declarations misjudge by a level. A declaration by the organizer holds 10 minutes.
+ * Team declarations at zones without tills: a new level once it changed and the last one is 5 minutes old, at once
+ * when it jumped by two levels, anyway every 10 minutes; a tenth of declarations misjudge by a level. A declaration
+ * by the organizer holds 10 minutes.
  */
 export const DECLARATION_MIN_GAP_MIN = 5;
 export const DECLARATION_EVERY_MIN = 10;
@@ -115,14 +116,45 @@ export const ATTRACTION_BY_SET: Record<string, number> = {
   "Artist nou": 0.6,
 };
 
-/** Where hungry or thirsty people prefer to go, before distance. */
+/** Where hungry or thirsty people prefer to go, before distance. A sponsor's stand is not where most think of a drink. */
 export const NEED_PREFERENCE: Partial<Record<ZoneId, number>> = {
   "food-corner": 1.3,
   beraria: 1.2,
+  "sponsor-1": 0.4,
 };
 export const NEED_PREFERENCE_DEFAULT = 1;
-/** Right after a set, people want a meal more than a drink: Food Corner's preference is multiplied by this. */
-export const AFTER_SET_FOOD_BOOST = 2;
+/** When hunger or thirst comes, the share who want food rather than a drink; right after a set, more want a meal. */
+export const WANT_FOOD = 0.5;
+export const WANT_FOOD_AFTER_SET = 0.65;
+
+/**
+ * Ponts and quests (docs/FAZA-3.md). A message reaches the visitors with the app in the targeted area, at most one
+ * every MESSAGE_COOLDOWN_MIN. A group of WEIGHT visitors moves if it is convinced, so the chances below are scaled
+ * by the share of the group that has the app.
+ */
+export const MESSAGE_COOLDOWN_MIN = 30;
+/** A pont reaches the crowded zone and this far around it. */
+export const PONT_RADIUS_M = 60;
+/** A pont is taken when walking there plus the queue there saves at least this much; then by this share. */
+export const PONT_MIN_GAIN_MIN = 10;
+export const PONT_ACCEPT = 0.7;
+/** To count as arrived, the visitor pays at the new tills within this time. */
+export const PONT_ARRIVE_WITHIN_MIN = 20;
+/** A pont "the queue drops later": taken by this share of those not very hungry, who come back later. */
+export const PONT_LATER_ACCEPT = 0.3;
+export const PONT_LATER_MAX_NEED = 1.3;
+export const PONT_LATER_NEED = 0.85;
+/** A quest reaches the open space and the leisure zones this far around its target. */
+export const QUEST_RADIUS_M = 350;
+/** A quest is taken by QUEST_ACCEPT × (points ÷ QUEST_POINTS_REF) ÷ (1 + distance ÷ QUEST_DIST_M), at most QUEST_ACCEPT_MAX; hungry people almost never. */
+export const QUEST_ACCEPT = 0.12;
+export const QUEST_POINTS_REF = 150;
+export const QUEST_DIST_M = 300;
+export const QUEST_ACCEPT_MAX = 0.3;
+export const QUEST_ACCEPT_HUNGRY = 0.02;
+/** Those who came for a quest stay longer; most solve the clue at the destination. */
+export const QUEST_STAY_MIN: readonly [number, number] = [15, 30];
+export const CLUE_SOLVED = 0.95;
 
 /** Average spend per visitor, in lei. */
 export const PRICE_LEI: Partial<Record<ZoneKind, number>> = { bar: 25, food: 40, sponsor: 15 };

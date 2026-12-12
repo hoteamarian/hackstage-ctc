@@ -14,6 +14,11 @@ export function distM(ax: number, ay: number, bx: number, by: number): number {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
+/** Minutes on foot: 1,2 m/s, × 1,3 for alleys that do not go in a straight line (as walkMinutes in src/data/map.ts). */
+export function walkMin(meters: number): number {
+  return (meters * 1.3) / 72;
+}
+
 /** How far people spread around a zone's center, from its capacity: 8 m at a bar, up to 60 m at the Arena. */
 export function zoneRadiusM(capacity: number): number {
   return Math.min(60, Math.max(8, Math.sqrt(capacity) * 0.5));

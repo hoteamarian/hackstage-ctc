@@ -8,6 +8,9 @@ import type { MapPinsFile } from "./map";
 
 export type ZoneKind = "stage" | "bar" | "food" | "sponsor" | "experience" | "entrance";
 
+/** What a till sells that a hungry or thirsty visitor looks for. A sponsor's stand may sell neither (an activation). */
+export type Product = "food" | "drink";
+
 export interface Zone {
   id: string; // "arena"
   name: string; // "NIBIRU Arena"
@@ -15,7 +18,7 @@ export interface Zone {
   x: number; // position on the map, 0–100 (%)
   y: number;
   capacity: number; // how many people fit
-  pos?: { id: string; name: string; tills: number }[]; // the tills in the zone
+  pos?: { id: string; name: string; tills: number; sells: Product[] }[]; // the tills in the zone, and what they sell
 }
 
 /**
@@ -51,24 +54,26 @@ function at(id: string): { x: number; y: number } {
   return pin ? { x: pin.x, y: pin.y } : PROVISIONAL[id];
 }
 
-const tills = (id: string, name: string, n: number) => [{ id: `${id}-pos`, name, tills: n }];
+const tills = (id: string, name: string, n: number, sells: Product[]) => [{ id: `${id}-pos`, name, tills: n, sells }];
+const FOOD_AND_DRINK: Product[] = ["food", "drink"];
+const DRINK: Product[] = ["drink"];
 
 export const ZONES = [
   { id: "arena", name: "NIBIRU Arena", kind: "stage", ...at("arena"), capacity: 12_000 },
   { id: "central-stage", name: "NIBIRU Central Stage", kind: "stage", ...at("central-stage"), capacity: 4_000 },
-  { id: "beraria", name: "Berăria NIBIRU", kind: "bar", ...at("beraria"), capacity: 1_500, pos: tills("beraria", "Berăria", 16) },
+  { id: "beraria", name: "Berăria NIBIRU", kind: "bar", ...at("beraria"), capacity: 1_500, pos: tills("beraria", "Berăria", 16, FOOD_AND_DRINK) },
   { id: "the-fool", name: "The Fool, stand-up", kind: "experience", ...at("the-fool"), capacity: 600 },
-  { id: "food-corner", name: "Food Corner", kind: "food", ...at("food-corner"), capacity: 1_200, pos: tills("food-corner", "Food Corner", 40) },
+  { id: "food-corner", name: "Food Corner", kind: "food", ...at("food-corner"), capacity: 1_200, pos: tills("food-corner", "Food Corner", 40, FOOD_AND_DRINK) },
   { id: "promenada", name: "Promenada și Fashion Street", kind: "experience", ...at("promenada"), capacity: 3_000 },
   { id: "parc-distractii", name: "Parcul de distracții", kind: "experience", ...at("parc-distractii"), capacity: 1_500 },
   { id: "muzeul-planetelor", name: "Muzeul Planetelor", kind: "experience", ...at("muzeul-planetelor"), capacity: 400 },
-  { id: "sponsor-1", name: "Stand Orbit Cola", kind: "sponsor", ...at("sponsor-1"), capacity: 300, pos: tills("sponsor-1", "Orbit Cola", 3) },
-  { id: "sponsor-2", name: "Stand Nova Bank", kind: "sponsor", ...at("sponsor-2"), capacity: 300, pos: tills("sponsor-2", "Nova Bank", 2) },
-  { id: "sponsor-3", name: "Stand Lunar Mobile", kind: "sponsor", ...at("sponsor-3"), capacity: 300, pos: tills("sponsor-3", "Lunar Mobile", 2) },
-  { id: "bar-1", name: "Bar Arena", kind: "bar", ...at("bar-1"), capacity: 400, pos: tills("bar-1", "Bar Arena", 10) },
-  { id: "bar-2", name: "Bar Central", kind: "bar", ...at("bar-2"), capacity: 400, pos: tills("bar-2", "Bar Central", 10) },
-  { id: "bar-3", name: "Bar Promenadă", kind: "bar", ...at("bar-3"), capacity: 400, pos: tills("bar-3", "Bar Promenadă", 10) },
-  { id: "bar-4", name: "Bar Intrare", kind: "bar", ...at("bar-4"), capacity: 400, pos: tills("bar-4", "Bar Intrare", 10) },
+  { id: "sponsor-1", name: "Stand Orbit Cola", kind: "sponsor", ...at("sponsor-1"), capacity: 300, pos: tills("sponsor-1", "Orbit Cola", 3, DRINK) },
+  { id: "sponsor-2", name: "Stand Nova Bank", kind: "sponsor", ...at("sponsor-2"), capacity: 300, pos: tills("sponsor-2", "Nova Bank", 2, []) },
+  { id: "sponsor-3", name: "Stand Lunar Mobile", kind: "sponsor", ...at("sponsor-3"), capacity: 300, pos: tills("sponsor-3", "Lunar Mobile", 2, []) },
+  { id: "bar-1", name: "Bar Arena", kind: "bar", ...at("bar-1"), capacity: 400, pos: tills("bar-1", "Bar Arena", 10, DRINK) },
+  { id: "bar-2", name: "Bar Central", kind: "bar", ...at("bar-2"), capacity: 400, pos: tills("bar-2", "Bar Central", 10, DRINK) },
+  { id: "bar-3", name: "Bar Promenadă", kind: "bar", ...at("bar-3"), capacity: 400, pos: tills("bar-3", "Bar Promenadă", 10, DRINK) },
+  { id: "bar-4", name: "Bar Intrare", kind: "bar", ...at("bar-4"), capacity: 400, pos: tills("bar-4", "Bar Intrare", 10, DRINK) },
   { id: "intrare-nord", name: "Intrare nord", kind: "entrance", ...at("intrare-nord"), capacity: 1_500 },
   { id: "intrare-sud", name: "Intrare sud", kind: "entrance", ...at("intrare-sud"), capacity: 1_500 },
 ] as const satisfies readonly Zone[];
