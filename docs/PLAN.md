@@ -74,6 +74,7 @@ Telefonul din panou și `/app` folosesc aceleași componente. Juriul poate desch
 | Marian | Sebi |
 |---|---|
 | Schelet, `zones.ts`, store-ul comun | Indiciul de la destinația quest-ului |
+| Forma catalogului de quest-uri | Catalogul de quest-uri și oferte de la standuri (`src/data/quests.ts`) |
 | Simulatorul și estimarea din plăți | Cardul cu jocul de indicii din Fan Pass |
 | Harta 2D, heatmap-ul și timpii de așteptare | |
 | Motorul de ponturi și quest-uri și ruta către Claude | |
@@ -93,6 +94,7 @@ Telefonul din panou și `/app` folosesc aceleași componente. Juriul poate desch
 src/data/zones.ts            zonele, casele de marcat, programul scenelor (contractul cu Sebi)
 src/sim/                     simulatorul și estimarea din plăți, fără React
 src/store/festival.ts        starea comună (Zustand)
+src/data/quests.ts           catalogul de quest-uri și oferte de la scene și standuri (conținutul e al lui Sebi)
 src/quests/planner.ts        găsește ponturile și quest-urile posibile, în cod
 src/exit/                    coada virtuală la autobuz
 src/app/api/quest/route.ts   Claude alege una și scrie textul
@@ -103,7 +105,7 @@ src/app/app/                 ecranele fanului: Hartă, Wallet, Fan Pass
 src/components/fan/          componentele ecranelor fanului, folosite și în telefonul din panou
 ```
 
-Fiecare lucrează în folderele lui. Singurul fișier comun e `zones.ts`, care se schimbă doar prin pull request.
+Fiecare lucrează în folderele lui. Fișierele comune sunt `zones.ts` și `quests.ts` (catalogul de quest-uri și oferte), care se schimbă doar prin pull request.
 
 ## Contractul cu Sebi
 
@@ -192,7 +194,7 @@ Reguli pentru mesaje:
 **Pașii:**
 1. **Codul găsește intervențiile posibile.**
    - Pentru fiecare zonă cu casă de marcat și coadă lungă, caută zone de același fel unde drumul plus coada e cu cel puțin 10 minute mai scurt. Dacă găsește, propune un pont spre ele. Dacă nu, propune un pont despre când scade coada.
-   - Pentru fiecare scenă cu un set în desfășurare și fiecare sponsor sub 30%, propune un quest pentru zonele liniștite din jur și pentru ieșirea de la un set.
+   - Pentru fiecare quest din catalogul `src/data/quests.ts` a cărui țintă e sub 30% și al cărui moment a venit, îl propune pentru zonele liniștite din jur și pentru ieșirea de la un set. Un stand care vinde mâncare sau băutură e țintă de pont, cu oferta lui din catalog, dacă are una.
    - Păstrează doar variantele care respectă limitele: un buget de puncte pe oră, un număr maxim de intervenții active, loc suficient la țintă.
    - Tot codul calculează cui ajunge fiecare variantă, câți ar accepta și câte puncte se dau. Rămân 3–5 variante.
 2. **Claude alege și scrie.** Primește zonele, variantele și contextul: cine cântă acum, ce oferă sponsorul, ora. Răspunde cu JSON validat după o schemă:
@@ -270,7 +272,7 @@ Fiecare fază se termină cu ceva ce se poate arăta. La finalul ei, facem commi
 
 Dacă faza 3 întârzie, faza 4 se reduce la cardurile pontului și quest-ului și la puncte, fără indiciu, ca predarea anticipată să nu se mute. Dacă la 22:00 suntem în urmă, faza 7 se reduce la cardul de autobuz cu date fixe, iar plecarea rămâne o replică în pitch.
 
-**Ce face Sebi în paralel:** componenta de indiciu de la destinație, gata la 19:00 pentru faza 4, apoi cardul cu jocul de indicii din Fan Pass. Ecranele lui intră în `/app`, în același repository: indiciul se deschide din cardul quest-ului de pe hartă, iar jocul de indicii e o secțiune din pagina Fan Pass. Ne sincronizăm la finalul fazelor 0, 3 și 6.
+**Ce face Sebi în paralel:** componenta de indiciu de la destinație, gata la 19:00 pentru faza 4, catalogul de quest-uri și oferte de la standuri (acum e un singur quest, de test), apoi cardul cu jocul de indicii din Fan Pass. Ecranele lui intră în `/app`, în același repository: indiciul se deschide din cardul quest-ului de pe hartă, iar jocul de indicii e o secțiune din pagina Fan Pass. Ne sincronizăm la finalul fazelor 0, 3 și 6.
 
 **În timpul construcției trece o echipă care alege până la 11 finaliști.** De aceea heatmap-ul trebuie să se miște pe hartă pe la 14:30, chiar dacă reglarea scenariului mai durează până la 15:30.
 

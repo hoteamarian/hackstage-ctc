@@ -23,8 +23,9 @@ Testele scenariului trebuie să treacă și după schimbare: comportamentul răm
   - Food Corner: mâncare și băutură;
   - Berăria: mâncare și băutură;
   - barurile: băutură;
-  - Orbit Cola: băutură.
+  - standurile sponsorilor: ce vând conform listei lui Sebi. Până atunci, Orbit Cola vinde băutură, iar Nova Bank și Lunar Mobile nu vând mâncare sau băutură, sunt doar activări.
 - Omul merge doar unde se vinde ce vrea, iar un pont trimite doar spre o zonă care vinde același lucru.
+- **Un stand de sponsor care vinde mâncare sau băutură devine automat țintă de pont** pentru cine vrea exact asta, cu oferta lui, dacă are una în catalog (secțiunea 4). Un stand care doar face o activare (un joc, o experiență) primește quest-uri.
 
 ## 3. Aplicația și mesajele, în simulator
 
@@ -67,9 +68,35 @@ Punctele: 30 + minutele câștigate, cel mult 50.
 
 Pontul ăsta nu dă puncte, pentru că e doar o informație.
 
-**Quest.** Pentru fiecare scenă cu un set în desfășurare și pentru fiecare sponsor, dacă zona e sub 30% plină:
-- punctele: 100–200, mai multe cu cât ținta e mai goală;
-- beneficiul la destinație vine din `src/data/perks.ts`, de exemplu „Loc în primele rânduri” sau „−20% la Orbit Cola”.
+**Quest.** Quest-urile nu sunt scrise în cod. Vin din catalogul `src/data/quests.ts` (mai jos). Planificatorul propune un quest din catalog dacă:
+- ținta e sub 30% plină;
+- e momentul lui: de exemplu, doar cât cântă cineva pe scenă;
+- mai e buget.
+
+Punctele, 100–200, le calculează codul: mai multe cu cât ținta e mai goală. Beneficiul și indiciul vin din catalog.
+
+### Catalogul de quest-uri și oferte (`src/data/quests.ts`)
+
+Un fișier de date, comun cu Sebi. Fiecare rând descrie ce poate oferi o scenă sau un stand:
+
+```ts
+interface CatalogEntry {
+  id: string;                     // "central-artist-nou"
+  zoneId: ZoneId;                 // unde trimite
+  kind: "stage" | "activation" | "offer";
+  // stage: quest la o scenă; activation: quest la un stand care nu vinde mâncare sau băutură;
+  // offer: oferta unui stand care vinde, adăugată la ponturile spre el
+  title: string;                  // textul-șablon, folosit fără internet
+  text: string;
+  perk: string | null;            // beneficiul (quest) sau oferta (pont): „Loc în primele rânduri”, „−20% la băuturi”
+  clueId: string | null;          // indiciul de la destinație (doar quest), din catalogul de indicii al lui Sebi
+  when: "during-set" | "always" | { from: number; to: number }; // minute de festival
+}
+```
+
+- **Acum, un singur rând, de test:** `central-artist-nou` (scenă, cât cântă artistul nou la Central Stage, „Loc în primele rânduri”).
+- **Mai departe:** Sebi adaugă lista reală de quest-uri la standuri și ofertele sponsorilor care vând mâncare sau băutură. Motorul le folosește fără nicio schimbare de cod. O ofertă se lipește de pontul spre standul ei: „La standul Orbit Cola nu e coadă: −20% la băuturi.”
+- **Fișierul se schimbă prin pull request,** ca `zones.ts`: forma (`CatalogEntry`) e a lui Marian, conținutul e al lui Sebi.
 
 **Limite:**
 - cel mult 3 intervenții active, câte una pe țintă și câte una pe sursă;
@@ -137,6 +164,7 @@ interface Intervention {
   reason: string;            // pentru organizator
   points: number;            // din cod
   perk: string | null;       // beneficiul la destinație (quest)
+  catalogId: string | null;  // rândul din catalog (quest, sau oferta lipită de un pont)
   author: "claude" | "template";
   status: "active" | "done" | "stopped" | "expired";
   startedAt: number;
@@ -148,6 +176,7 @@ interface Intervention {
 ```
 
 - `FestivalSnapshot.quests` devine `interventions`. Sebi trebuie anunțat: indiciul lui se deschide din cardul unei intervenții de tip `quest`.
+- Fiecare intervenție de tip `quest` are `catalogId`, rândul din `src/data/quests.ts` din care vine, ca indiciul lui Sebi să știe ce să arate.
 - **Fanul demo,** pentru telefon, în faza 4: un om simulat ales după reguli fixe. E primul om, în ordinea numerelor, care are aplicația, iese de la Arena după headliner și vrea să mănânce. Store-ul ține despre el `fan: { zoneId, interventionId, status: "primit" | "acceptat" | "ajuns" }`.
 - **Punctele:** `addPoints` adaugă puncte doar în Fan Pass-ul fanului demo. Totalurile pentru organizator vin din statisticile simulatorului.
 
@@ -179,6 +208,14 @@ interface Intervention {
 - limitele: cel mult 3 active, una pe țintă, bugetul, nicio țintă peste 70%;
 - cine vrea mâncare nu primește pont spre un bar care vinde doar băutură.
 
+**Catalogul** (`test/catalog.test.ts`):
+- fiecare `zoneId` există;
+- felul se potrivește cu zona: `stage` doar la scene, `activation` doar la standuri care nu vând mâncare sau băutură, `offer` doar la zone care vând;
+- textele respectă lungimile;
+- `when` e valid;
+- fiecare `clueId` există în catalogul de indicii al lui Sebi, de îndată ce acesta există;
+- planificatorul propune quest-uri doar din catalog, iar o ofertă apare doar pe ponturile spre standul ei.
+
 **Reacția, în simulator** (`test/engine.test.ts`):
 - nimeni ținut pe loc de un set și nimeni fără aplicație nu primește mesaje;
 - nimeni nu primește mai mult de un mesaj la 30 de minute;
@@ -202,7 +239,7 @@ Pragurile exacte se fixează după ce măsurăm și se notează aici, cu cifrele
 
 ## 10. Decizii deschise
 
-- **Beneficiul la destinație** pentru fiecare scenă și fiecare sponsor (`src/data/perks.ts`). Se decide cu Sebi.
+- **Lista reală de quest-uri și oferte,** în catalog: ce face fiecare stand, ce vinde, ce beneficiu sau ofertă are și ce indiciu arată. O face Sebi. Acum e un singur quest, de test. Sponsorii și ofertele rămân fictive (Orbit Cola, Nova Bank, Lunar Mobile); ofertele reale ar presupune înțelegeri cu sponsorii.
 - **Valoarea punctelor:** 500 de puncte pentru o băutură?
 - **Pornire automată sau cu aprobare.** Planul spune că intervențiile pornesc automat. Propunerea: în demo, automat, cu „Oprește” pe fiecare intervenție. În produs, un mod în care organizatorul aprobă, ca în eps („omul decide”).
 - **Rata de bază de acceptare a quest-urilor:** 12% e o alegere prudentă, nu o măsurătoare. Sensibilitatea de mai sus arată cât contează.
