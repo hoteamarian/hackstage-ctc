@@ -1,17 +1,11 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import { EyeOff } from "lucide-react";
-import { toast } from "sonner";
+import { useMemo, useState } from "react";
 import { PhoneFrame } from "@/components/dev/PhoneFrame";
-import { FRIEND_TONE_CLASS, FriendMarker } from "@/components/map/FriendMarker";
-import { FRIENDS } from "@/components/map/friends";
-import { getLocation, getLocations, nearestLocation } from "@/components/map/locations";
-import { RouteMap, type RouteTarget } from "@/components/map/RouteMap";
-import { useChaseWalk } from "@/components/map/use-chase-walk";
-import { useFriends } from "@/components/map/use-friends";
+import { getLocation, getLocations } from "@/components/map/locations";
+import { RouteMap } from "@/components/map/RouteMap";
+import { useFriendFinder } from "@/components/map/use-friend-finder";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 export default function FriendsDevPage() {
   const locations = useMemo(() => getLocations(), []);
@@ -21,12 +15,9 @@ export default function FriendsDevPage() {
     [locations],
   );
 
-  const [selectedFriendId, setSelectedFriendId] = useState("andrei");
   const [startId, setStartId] = useState(defaultStartId);
   const [customStart, setCustomStart] = useState<{ x: number; y: number } | null>(null);
   const [paused, setPaused] = useState(false);
-
-  const { positions } = useFriends({ paused });
 
   const startPoint = useMemo(() => {
     if (customStart) return customStart;
@@ -34,114 +25,26 @@ export default function FriendsDevPage() {
     return loc ? { x: loc.x, y: loc.y } : { x: 50, y: 50 };
   }, [customStart, startId]);
 
-  const selectedFriend = useMemo(
-    () => FRIENDS.find((f) => f.id === selectedFriendId) ?? null,
-    [selectedFriendId],
-  );
+  const {
+    pos,
+    walking,
+    begin,
+    stop,
+    reset,
+    selectedFriend,
+    target,
+    extraMarkers,
+    cardTop,
+    cardBody,
+    onArrive,
+    meeting,
+    resetMeetings,
+  } = useFriendFinder({ start: startPoint, paused });
 
-  const selectedPos =
-    selectedFriend && selectedFriend.sharing ? (positions[selectedFriend.id] ?? null) : null;
-
-  const chaseTarget = useMemo(
-    () => (selectedPos ? { x: selectedPos.x, y: selectedPos.y } : null),
-    [selectedPos],
-  );
-
-  const { pos, walking, begin, stop, reset } = useChaseWalk(startPoint, chaseTarget);
-
-  const target: RouteTarget | null = useMemo(() => {
-    if (!selectedFriend || !selectedPos) return null;
-
-    let detail: string | undefined;
-    if (selectedPos.walking && selectedPos.nextId) {
-      const nextLoc = getLocation(selectedPos.nextId);
-      detail = nextLoc ? `merge spre ${nextLoc.name}` : undefined;
-    } else {
-      const near = nearestLocation(selectedPos);
-      detail = near ? `lângă ${near.name}` : undefined;
-    }
-
-    return {
-      key: selectedFriend.id,
-      name: selectedFriend.name,
-      x: selectedPos.x,
-      y: selectedPos.y,
-      detail,
-      marker: (
-        <FriendMarker
-          friend={selectedFriend}
-          x={selectedPos.x}
-          y={selectedPos.y}
-          selected
-          walking={selectedPos.walking}
-        />
-      ),
-    };
-  }, [selectedFriend, selectedPos]);
-
-  const extraMarkers = useMemo(
-    () =>
-      FRIENDS.filter((f) => f.sharing && f.id !== selectedFriendId).map((f) => {
-        const p = positions[f.id];
-        if (!p) return null;
-        return (
-          <FriendMarker
-            key={f.id}
-            friend={f}
-            x={p.x}
-            y={p.y}
-            walking={p.walking}
-            onClick={() => setSelectedFriendId(f.id)}
-          />
-        );
-      }),
-    [positions, selectedFriendId],
-  );
-
-  const cardTop = (
-    <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
-      {FRIENDS.map((f) => {
-        const isSelected = f.id === selectedFriendId;
-        return (
-          <button
-            key={f.id}
-            type="button"
-            aria-label={f.name}
-            aria-pressed={isSelected || undefined}
-            onClick={() => {
-              if (!f.sharing) {
-                toast(`${f.name} nu-și arată locația acum.`);
-                return;
-              }
-              setSelectedFriendId(f.id);
-            }}
-            className={cn(
-              "relative flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-background text-xs font-semibold transition-transform duration-150 outline-none ui-focus:ring-2 ui-focus:ring-ring",
-              FRIEND_TONE_CLASS[f.tone],
-              !f.sharing && "opacity-50",
-              isSelected && "ring-2 ring-foreground",
-            )}
-          >
-            {f.sharing ? (
-              f.initials
-            ) : (
-              <span className="flex items-center gap-0.5">
-                <span>{f.initials}</span>
-                <EyeOff className="size-3" aria-hidden />
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const handleArrive = useCallback(() => {
-    stop();
-    if (selectedFriend) {
-      toast(`Ai ajuns la ${selectedFriend.name}`);
-    }
-  }, [selectedFriend, stop]);
+  const handleReset = () => {
+    reset();
+    resetMeetings();
+  };
 
   return (
     <div className="mx-auto max-w-[1200px] pb-6 md:px-4 md:py-6">
@@ -154,8 +57,9 @@ export default function FriendsDevPage() {
               fill
               extraMarkers={extraMarkers}
               cardTop={cardTop}
+              cardBody={cardBody}
               onMapClick={(p) => setCustomStart(p)}
-              onArrive={handleArrive}
+              onArrive={onArrive}
             />
           </PhoneFrame>
         </div>
@@ -189,14 +93,14 @@ export default function FriendsDevPage() {
             type="button"
             variant="default"
             onClick={begin}
-            disabled={walking || !selectedPos}
+            disabled={walking || !target || meeting !== null}
           >
             Mergi spre {selectedFriend?.name ?? "prieten"}
           </Button>
           <Button type="button" variant="outline" onClick={stop} disabled={!walking}>
             Oprește
           </Button>
-          <Button type="button" variant="ghost" onClick={reset}>
+          <Button type="button" variant="ghost" onClick={handleReset}>
             Resetează
           </Button>
           <Button

@@ -28,6 +28,9 @@ interface RouteMapProps {
   fill?: boolean;
   extraMarkers?: ReactNode;
   cardTop?: ReactNode;
+  cardBody?: ReactNode;
+  cardActions?: ReactNode;
+  cardClassName?: string;
   arrivedLabel?: string;
   onArrive?: () => void;
   onMapClick?: (p: { x: number; y: number }) => void;
@@ -54,6 +57,9 @@ export function RouteMap({
   fill = false,
   extraMarkers,
   cardTop,
+  cardBody,
+  cardActions,
+  cardClassName,
   arrivedLabel = "Ai ajuns",
   onArrive,
   onMapClick,
@@ -142,17 +148,22 @@ export function RouteMap({
   }, [onArrive, onMapClick]);
 
   useEffect(() => {
-    if (!targetKey || !arrived) {
-      if (arrivedForRef.current === targetKey) {
-        arrivedForRef.current = null;
-      }
+    if (!targetKey) {
+      arrivedForRef.current = null;
       return;
     }
-    if (arrivedForRef.current !== targetKey) {
+    if (arrivedForRef.current !== null && arrivedForRef.current !== targetKey) {
+      arrivedForRef.current = null;
+    }
+    if (dist > 30 && arrivedForRef.current === targetKey) {
+      arrivedForRef.current = null;
+      return;
+    }
+    if (arrived && arrivedForRef.current !== targetKey) {
       arrivedForRef.current = targetKey;
       onArriveRef.current?.();
     }
-  }, [arrived, targetKey]);
+  }, [arrived, dist, targetKey]);
 
   const baseView = useMemo(() => {
     if (showFullMap || !zoomAnchor) {
@@ -311,10 +322,15 @@ export function RouteMap({
       <div
         ref={cardRef}
         data-map-ui
-        className="absolute inset-x-3 bottom-3 z-40 flex flex-col gap-2 rounded-xl border border-card-border bg-card/95 p-4 backdrop-blur-md md:bottom-6"
+        className={cn(
+          "absolute inset-x-3 bottom-3 z-40 flex flex-col gap-2 rounded-xl border border-card-border bg-card/95 p-4 backdrop-blur-md md:bottom-6",
+          cardClassName,
+        )}
       >
         {cardTop}
-        {target ? (
+        {cardBody ? (
+          cardBody
+        ) : target ? (
           <>
             <div>
               <p className="text-h3">{target.name}</p>
@@ -326,6 +342,7 @@ export function RouteMap({
               </p>
             </div>
             <HotColdMeter distanceM={dist} />
+            {cardActions}
           </>
         ) : (
           <p className="text-small text-muted-foreground">Alege un prieten</p>

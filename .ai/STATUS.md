@@ -28,4 +28,7 @@
 - T-007 editorul de alei (`/dev/path-editor`): REVIEW OK. Graful în `src/data/map-paths.json`: 179 noduri, 204 muchii, o bucată (legătura parcare–festival n23–n24 adăugată la copiere). Arena e la 86 m de cea mai apropiată alee (opțional: o alee până la pin).
 - T-008 drumul cu A* pe alei: REVIEW OK (merge pe telefon).
 - T-008-fix click pe prietenul ales de pe hartă: REVIEW OK.
+- T-009 „Confirmă întâlnirea” + urmărire fără dus-întors: REVIEW OK.
+- T-010 pagina `/map` (ce vede fanul în demo): REVIEW OK, de confirmat pe iPhone.
+- Graful de alei actualizat de Sebi (alee până la Arena): 194 noduri, 228 muchii, o bucată, copiat în `src/data/map-paths.json`.
 - Apoi: `DestinationClue`, `ArtistGuessCard`; harta 3D în faza 6.
