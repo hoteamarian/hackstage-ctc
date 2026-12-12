@@ -1,5 +1,6 @@
 /**
- * The shared state (docs/PLAN.md): zone crowding, queues, ponts and quests, and the fan's points.
+ * The shared state (docs/PLAN.md): zone crowding, queues, ponts and quests. The fan's balance is not here: it is
+ * Beach, Coins! in Sebi's Pass (src/components/pass/pass-store.ts), given with its addPoints.
  * Twice a second it receives what the organizer sees: an estimate made from signals (docs/FAZA-2.md), never what
  * the simulator knows. It starts from the demo's night at 22:40. Read one zone at a time: useFestival((s) => s.zones[id]).
  */
@@ -70,32 +71,11 @@ export interface FestivalSnapshot {
   interventions: Intervention[];
 }
 
-export type PointsSource = "quest" | "clue" | "puzzle" | "offer";
-
-export interface PointsEntry {
-  source: PointsSource;
-  amount: number;
-  label: string;
-  /** Festival minute. */
-  at: number;
-}
-
 export interface FestivalState extends FestivalSnapshot {
-  points: { total: number; history: PointsEntry[] };
   setSnapshot: (snapshot: FestivalSnapshot) => void;
-  /** The only way to give points in the Fan Pass. */
-  addPoints: (source: PointsSource, amount: number, label: string) => void;
 }
 
 export const useFestival = create<FestivalState>()((set) => ({
   ...organizerView(),
-  points: { total: 0, history: [] },
   setSnapshot: (snapshot) => set({ minute: snapshot.minute, people: snapshot.people, zones: snapshot.zones, interventions: snapshot.interventions }),
-  addPoints: (source, amount, label) =>
-    set((s) => ({
-      points: {
-        total: s.points.total + amount,
-        history: [{ source, amount, label, at: s.minute }, ...s.points.history],
-      },
-    })),
 }));

@@ -20,22 +20,16 @@ describe("festival store", () => {
     }
   });
 
-  it("takes a snapshot from the simulator and keeps the points", () => {
-    useFestival.getState().addPoints("quest", 150, "Quest la Central Stage");
+  it("takes a snapshot from the simulator", () => {
     const zones = { ...initial.zones, "food-corner": { people: 1_150, load: 0.96, waitMin: 20, source: "app" as const, updatedAt: hm(23, 4), declared: null } };
     useFestival.getState().setSnapshot({ minute: hm(23, 5), people: 19_000, zones, interventions: [] });
     const s = useFestival.getState();
     expect(s.minute).toBe(hm(23, 5));
     expect(s.zones["food-corner"].waitMin).toBe(20);
-    expect(s.points.total).toBe(150);
   });
 
-  it("adds points with their source, label and festival minute, newest first", () => {
-    useFestival.getState().addPoints("quest", 150, "Quest la Central Stage");
-    useFestival.getState().addPoints("clue", 50, "Indiciu rezolvat");
-    const { points } = useFestival.getState();
-    expect(points.total).toBe(200);
-    expect(points.history.map((p) => p.label)).toEqual(["Indiciu rezolvat", "Quest la Central Stage"]);
-    expect(points.history[0]).toMatchObject({ source: "clue", amount: 50, at: DEMO_START });
+  it("holds no balance of its own: the fan's Beach, Coins! are in the Pass", () => {
+    expect(useFestival.getState()).not.toHaveProperty("points");
+    expect(useFestival.getState()).not.toHaveProperty("addPoints");
   });
 });
