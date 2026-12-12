@@ -39,6 +39,17 @@ export function MapScreen() {
   const [chaseTarget, setChaseTarget] = useState<MapPoint | null>(null);
   const [activePing, setActivePing] = useState<Ping | null>(null);
   const [coolingIds, setCoolingIds] = useState<Record<string, boolean>>({});
+  const [focusState, setFocusState] = useState<{
+    seq: number;
+    req: { key: number; x: number; y: number; radiusM?: number } | null;
+  }>({ seq: 0, req: null });
+
+  const focusOn = useCallback((p: MapPoint, radiusM?: number) => {
+    setFocusState((prev) => {
+      const key = prev.seq + 1;
+      return { seq: key, req: { key, x: p.x, y: p.y, radiusM } };
+    });
+  }, []);
 
   const shakeRef = useRef<HTMLDivElement>(null);
   const cooldownTimersRef = useRef<number[]>([]);
@@ -88,6 +99,9 @@ export function MapScreen() {
     setPrevMode(meetup.mode);
     if (meetup.mode === "active") {
       setFocus("meetup");
+      if (meetup.meetup) {
+        focusOn(meetup.meetup);
+      }
     }
   }
 
@@ -95,7 +109,12 @@ export function MapScreen() {
     meetup.mode === "active" && meetup.meetup ? (
       <button
         type="button"
-        onClick={() => switchFocusRef.current("meetup")}
+        onClick={() => {
+          switchFocusRef.current("meetup");
+          if (meetup.meetup) {
+            focusOn(meetup.meetup);
+          }
+        }}
         aria-pressed={focus === "meetup"}
         className={cn(
           "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 text-xs font-semibold tabular-nums text-primary-foreground outline-none ui-focus:ring-2 ui-focus:ring-ring",
@@ -112,7 +131,13 @@ export function MapScreen() {
   const friendFinder = useFriendFinder({
     start,
     you,
-    onFriendSelect: () => switchFocusRef.current("friend"),
+    onFriendSelect: (id) => {
+      switchFocusRef.current("friend");
+      const pos = positionsRef.current[id];
+      if (pos) {
+        focusOn(pos);
+      }
+    },
     onPingFriend: triggerPing,
     cardTopLeading,
     highlightSelected: focus === "friend",
@@ -165,8 +190,12 @@ export function MapScreen() {
     (id: string) => {
       setPlaceId(id);
       switchFocus("place");
+      const loc = locations.find((l) => l.id === id);
+      if (loc) {
+        focusOn(loc);
+      }
     },
-    [setPlaceId, switchFocus],
+    [focusOn, locations, setPlaceId, switchFocus],
   );
 
   const { selectFriend } = friendFinder;
@@ -250,6 +279,7 @@ export function MapScreen() {
 
   const handleEndMeetup = useCallback(() => {
     switchFocus("friend");
+    setFocusState((prev) => (prev.req ? { seq: prev.seq, req: null } : prev));
     meetup.endMeetup();
   }, [meetup, switchFocus]);
 
@@ -440,11 +470,12 @@ export function MapScreen() {
       if (meetup.mode === "picking") {
         switchFocus("friend");
         meetup.placeDraft(p);
+        focusOn(p);
         return;
       }
       setStart(p);
     },
-    [meetup, switchFocus],
+    [focusOn, meetup, switchFocus],
   );
 
   const handleArrive = useMemo(() => {
@@ -513,6 +544,7 @@ export function MapScreen() {
         fill
         initialView="map"
         collapsible
+        focus={focusState.req}
         onViewScale={setViewScale}
         onPrimaryAction={primaryAction}
         primaryActionLabel={primaryActionLabel}

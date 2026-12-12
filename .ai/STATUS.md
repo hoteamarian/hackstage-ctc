@@ -50,5 +50,6 @@
 - T-021 misiuni pe harta reală (8 misiuni, sponsori fictivi Orbit Cola, Nova Bank, Lunar Mobile + NIBIRU; validare QR, cod 4821, GPS sub 25 m, quiz; doar Beach, Coins!), pagina `/missions`: REVIEW OK, de confirmat în browser. De perfecționat: cardul nu se pliază (RouteMap cu cardBody).
 - T-022 treasure hunt „Comoara planetelor” (4 pași, zonă în ceață, cald/rece, indiciu extra 20, premiu 200 Beach, Coins!), comutator în ecranul de misiuni și pagina `/hunts`: REVIEW OK, de confirmat în browser. De perfecționat: recentrarea pe zona nouă, overlay-ul peste „Tu”.
 - T-023-fix pe telefon cardul misiunilor acoperea harta: cardul se pliază (`bodyCollapsible` în RouteMap), harta se încadrează deasupra: REVIEW OK, de confirmat pe iPhone.
+- T-024 harta se centrează cu zoom pe prietenul, locul, punctul de întâlnire sau misiunea aleasă; la hunt, pe zona fiecărui indiciu; tab-ul Misiuni activ și pe /hunts: REVIEW OK, de confirmat pe iPhone. (Overlay-ul hunt-ului nu acoperă „Tu”: markerul e z-30, deasupra lui.)
 - Apoi: perfecționăm tot (Hartă, Pass, Shop, Misiuni) până merge cap-coadă; integrarea cu `marian` mai târziu.
 - Misiunile și treasure hunt-ul sunt ale lui Sebi (după artefactul „Misiuni și treasure hunt”); după T-018 vine shop-ul (T-019), apoi misiunile.

@@ -43,6 +43,17 @@ export function MissionsScreen({
   const [start, setStart] = useState<MapPoint>(initialStart);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [reward, setReward] = useState<{ title: string; coins: number } | null>(null);
+  const [focusState, setFocusState] = useState<{
+    seq: number;
+    req: { key: number; x: number; y: number; radiusM?: number } | null;
+  }>({ seq: 0, req: null });
+
+  const focusOn = useCallback((p: MapPoint, radiusM?: number) => {
+    setFocusState((prev) => {
+      const key = prev.seq + 1;
+      return { seq: key, req: { key, x: p.x, y: p.y, radiusM } };
+    });
+  }, []);
 
   const selectedMission = useMemo(
     () =>
@@ -75,12 +86,28 @@ export function MissionsScreen({
 
   const walk = useChaseWalk(start, chaseTarget);
 
+  const huntKey =
+    mode === "hunt" && hunt.started && !hunt.finished && currentHuntStep && currentZone
+      ? `${hunt.started}-${hunt.step}-${hunt.hint}`
+      : null;
+  const [prevHuntKey, setPrevHuntKey] = useState<string | null>(null);
+  if (huntKey !== prevHuntKey) {
+    setPrevHuntKey(huntKey);
+    if (huntKey && currentHuntStep && currentZone) {
+      const radiusM = currentHuntStep.radiusM * (hunt.hint ? 0.5 : 1) * 1.3;
+      focusOn({ x: currentZone.x, y: currentZone.y }, radiusM);
+    } else if (!huntKey && mode === "hunt") {
+      setFocusState((prev) => (prev.req ? { seq: prev.seq, req: null } : prev));
+    }
+  }
+
   const handleModeChange = useCallback(
     (next: ScreenMode) => {
       if (next === mode) return;
       if (walk.walking) walk.stop();
       setStart(walk.pos);
       setSelectedId(null);
+      setFocusState((prev) => (prev.req ? { seq: prev.seq, req: null } : prev));
       setMode(next);
     },
     [mode, walk],
@@ -91,14 +118,20 @@ export function MissionsScreen({
       if (walk.walking) walk.stop();
       setStart(walk.pos);
       setSelectedId(id);
+      const mission = MISSIONS.find((item) => item.id === id);
+      const loc = mission ? getLocation(mission.placeId) : null;
+      if (loc) {
+        focusOn(loc);
+      }
     },
-    [walk],
+    [focusOn, walk],
   );
 
   const handleBack = useCallback(() => {
     if (walk.walking) walk.stop();
     setStart(walk.pos);
     setSelectedId(null);
+    setFocusState((prev) => (prev.req ? { seq: prev.seq, req: null } : prev));
   }, [walk]);
 
   const target: RouteTarget | null = useMemo(() => {
@@ -249,6 +282,7 @@ export function MissionsScreen({
         collapsible
         bodyCollapsible
         collapsedLabel={collapsedLabel}
+        focus={focusState.req}
         extraMarkers={extraMarkers}
         cardTop={cardTop}
         cardBody={cardBody}

@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { LocateFixed, Maximize2, Navigation, Route } from "lucide-react";
-import { MAP_ASPECT } from "@/data/map";
+import { MAP_ASPECT, MAP_HEIGHT_M, MAP_WIDTH_M } from "@/data/map";
 import { Button } from "@/components/ui/button";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -46,6 +46,7 @@ interface RouteMapProps {
   collapsible?: boolean;
   bodyCollapsible?: boolean;
   collapsedLabel?: string;
+  focus?: { key: string | number; x: number; y: number; radiusM?: number } | null;
   onViewScale?: (scale: number) => void;
   onPrimaryAction?: () => void;
   primaryActionLabel?: string;
@@ -119,6 +120,7 @@ export function RouteMap({
   collapsible = false,
   bodyCollapsible = false,
   collapsedLabel = "Alege un prieten sau un loc",
+  focus = null,
   onViewScale,
   onPrimaryAction,
   primaryActionLabel,
@@ -147,6 +149,11 @@ export function RouteMap({
   const [expanded, setExpanded] = useState(!collapsible);
   const isExpanded = !collapsible || expanded || (!bodyCollapsible && Boolean(cardBody));
   const [prevTargetKey, setPrevTargetKey] = useState<string | null>(target?.key ?? null);
+  const focusKey = focus?.key ?? null;
+  const [prevFocusKey, setPrevFocusKey] = useState<string | number | null>(focusKey);
+  const [focusPoint, setFocusPoint] = useState<{ x: number; y: number; radiusM: number } | null>(
+    () => (focus ? { x: focus.x, y: focus.y, radiusM: focus.radiusM ?? 120 } : null),
+  );
   const [zoomAnchor, setZoomAnchor] = useState<{
     key: string;
     points: MapPoint[];
@@ -158,10 +165,22 @@ export function RouteMap({
   });
   const [cardReservePx, setCardReservePx] = useState(collapsible ? 88 : 132);
 
+  if (focusKey !== prevFocusKey) {
+    setPrevFocusKey(focusKey);
+    if (focus && focusKey !== null) {
+      setFocusPoint({ x: focus.x, y: focus.y, radiusM: focus.radiusM ?? 120 });
+    } else {
+      setFocusPoint(null);
+    }
+  }
+
   if ((target?.key ?? null) !== prevTargetKey) {
     setPrevTargetKey(target?.key ?? null);
     if (target?.key && bodyCollapsible) {
       setExpanded(true);
+    }
+    if (!target?.key && !focus) {
+      setFocusPoint(null);
     }
   }
 
@@ -254,7 +273,27 @@ export function RouteMap({
       ? Math.min(85, Math.max(0, (cardReservePx / viewportHeightPx) * 100))
       : 0;
 
+  const focusView = useMemo(() => {
+    if (!focusPoint) return null;
+    const dx = (focusPoint.radiusM / MAP_WIDTH_M) * 100;
+    const dy = (focusPoint.radiusM / MAP_HEIGHT_M) * 100;
+    return fitAboveCard(
+      [
+        { x: focusPoint.x - dx, y: focusPoint.y - dy },
+        { x: focusPoint.x + dx, y: focusPoint.y + dy },
+      ],
+      effectiveAspect,
+      viewportHeightPx,
+      cardReservePx,
+      bottomInsetPct,
+      { padding: 0.05, maxScale: 6 },
+    );
+  }, [bottomInsetPct, cardReservePx, effectiveAspect, focusPoint, viewportHeightPx]);
+
   const baseView = useMemo(() => {
+    if (focusView) {
+      return focusView;
+    }
     if (viewMode === "map" || !zoomAnchor) {
       if (initialView === "map") {
         return fitAboveCard(
@@ -280,6 +319,7 @@ export function RouteMap({
     bottomInsetPct,
     cardReservePx,
     effectiveAspect,
+    focusView,
     initialView,
     viewMode,
     viewportHeightPx,
@@ -414,6 +454,12 @@ export function RouteMap({
   });
 
   useEffect(() => {
+    if (focusKey !== null) {
+      reset();
+    }
+  }, [focusKey, reset]);
+
+  useEffect(() => {
     viewRef.current = view;
   }, [view]);
 
@@ -427,7 +473,7 @@ export function RouteMap({
     (!isPointVisible(from, view, effectiveAspect, viewportHeightPx, cardReservePx) ||
       !isPointVisible(target, view, effectiveAspect, viewportHeightPx, cardReservePx));
 
-  const showCenter = adjusted || (viewMode === "route" && outOfView);
+  const showCenter = adjusted || focusPoint !== null || (viewMode === "route" && outOfView);
 
   const roundedDist = path ? Math.round(dist / 10) * 10 : 0;
   const minutes = path ? pathWalkMinutes(dist) : 0;
@@ -502,6 +548,7 @@ export function RouteMap({
             aria-label="Centrează"
             onClick={(e) => {
               e.stopPropagation();
+              setFocusPoint(null);
               if (viewMode === "route" && target && path) {
                 setZoomAnchor({ key: target.key, points: path.points });
               }
@@ -521,6 +568,7 @@ export function RouteMap({
             aria-label={viewMode === "map" ? "Drumul" : "Toată harta"}
             onClick={(e) => {
               e.stopPropagation();
+              setFocusPoint(null);
               reset();
               if (viewMode === "map") {
                 if (target && path) {
