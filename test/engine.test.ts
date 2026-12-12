@@ -11,7 +11,7 @@ describe("simulator engine", () => {
     const b = createSim(7);
     a.runUntil(hm(23, 10));
     b.runUntil(hm(23, 10));
-    expect(a.snapshot()).toEqual(b.snapshot());
+    expect(a.truth()).toEqual(b.truth());
     expect(a.stats()).toEqual(b.stats());
     expect(Array.from(a.positions().x)).toEqual(Array.from(b.positions().x));
   });
@@ -35,7 +35,7 @@ describe("simulator engine", () => {
       expect(y[i]).toBeGreaterThanOrEqual(0);
       expect(y[i]).toBeLessThanOrEqual(100);
     }
-    expect(sim.snapshot().people).toBe(count * WEIGHT);
+    expect(sim.truth().people).toBe(count * WEIGHT);
   });
 
   it("counts every person in exactly one zone, or none while walking or strolling in the open space", () => {
@@ -51,7 +51,7 @@ describe("simulator engine", () => {
         if (zone[i] >= 0) recount[zone[i]]++;
         else if (state[i] === STAY) strolling++;
       }
-      const { zones } = sim.snapshot();
+      const { zones } = sim.truth();
       ZONES.forEach((z, k) => expect(zones[z.id].people, `${z.id} at ${m}`).toBe(recount[k] * WEIGHT));
     }
     expect(strolling).toBeGreaterThan(0);
@@ -62,7 +62,7 @@ describe("simulator engine", () => {
     const bounded = ZONES.filter((z) => z.kind === "stage" || z.kind === "experience");
     for (let m = hm(20, 10); m <= hm(24, 30); m++) {
       sim.runUntil(m);
-      const { zones } = sim.snapshot();
+      const { zones } = sim.truth();
       for (const z of bounded) expect(zones[z.id].people, `${z.id} at ${m}`).toBeLessThanOrEqual(z.capacity);
     }
   });
@@ -97,12 +97,63 @@ describe("simulator engine", () => {
     let previous = 0;
     for (let m = hm(22); m <= hm(23); m++) {
       sim.runUntil(m);
-      const arena = sim.snapshot().zones.arena.people;
+      const arena = sim.truth().zones.arena.people;
       expect(arena, `Arena at ${m}`).toBeGreaterThanOrEqual(previous);
       previous = arena;
     }
     sim.runUntil(hm(23, 10));
-    expect(sim.snapshot().zones.arena.load).toBeLessThan(0.15);
+    expect(sim.truth().zones.arena.load).toBeLessThan(0.15);
+  });
+
+  it("gives the app to about 40% of visitors, and the heatmap draws only them", () => {
+    const sim = createSim();
+    sim.runUntil(hm(22));
+    const { app, state, count } = sim.positions();
+    let withApp = 0;
+    let inside = 0;
+    for (let i = 0; i < count; i++) {
+      if (state[i] === OUT) continue;
+      withApp += app[i];
+      inside += WEIGHT;
+      expect(app[i]).toBeLessThanOrEqual(WEIGHT);
+    }
+    expect(withApp / inside).toBeGreaterThan(0.35);
+    expect(withApp / inside).toBeLessThan(0.45);
+    expect(sim.signals().appInside).toBe(withApp);
+  });
+
+  it("has the teams declare only whole levels, at most every 5 minutes, at least every 10", () => {
+    const sim = createSim();
+    const declared = ZONES.filter((z) => !("pos" in z) && z.kind !== "entrance");
+    const seen = new Map<string, number[]>();
+    for (let m = hm(20, 1); m <= hm(24); m++) {
+      sim.runUntil(m);
+      for (const z of declared) {
+        const d = sim.signals().zones[z.id].declared!;
+        expect([0, 0.25, 0.5, 0.75, 1]).toContain(d.level);
+        const times = seen.get(z.id) ?? [];
+        if (times[times.length - 1] !== d.at) times.push(d.at);
+        seen.set(z.id, times);
+      }
+    }
+    for (const [id, times] of seen) {
+      for (let k = 1; k < times.length; k++) {
+        expect(times[k] - times[k - 1], id).toBeGreaterThanOrEqual(5);
+        expect(times[k] - times[k - 1], id).toBeLessThanOrEqual(10);
+      }
+    }
+  });
+
+  it("keeps a declaration by the organizer for 10 minutes, then lets the team declare again", () => {
+    const sim = createSim();
+    sim.runUntil(hm(23));
+    sim.declare("central-stage", 0.6);
+    expect(sim.signals().zones["central-stage"].declared).toEqual({ level: 0.5, at: hm(23), by: "organizer" });
+    sim.runUntil(hm(23, 9));
+    expect(sim.signals().zones["central-stage"].declared?.by).toBe("organizer");
+    sim.runUntil(hm(23, 12));
+    expect(sim.signals().zones["central-stage"].declared?.by).toBe("team");
+    expect(() => sim.declare("food-corner", 0.5)).toThrow();
   });
 
   it("takes payments at the tills and records them as POS events", () => {

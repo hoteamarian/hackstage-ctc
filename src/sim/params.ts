@@ -27,8 +27,26 @@ export const PAYMENTS_PER_TILL_MIN = 1.5;
 export const SERVICE_STEPS = Math.round((WEIGHT / PAYMENTS_PER_TILL_MIN) * STEPS_PER_MIN);
 export const PAY_EVERY_STEPS = SERVICE_STEPS / WEIGHT;
 
-/** Wait estimate: payments per minute over the last full minutes. */
+/**
+ * Signals (docs/FAZA-2.md): what NIBIRU would see. Each kept for the last SIGNAL_HISTORY_MIN full minutes.
+ * The wait estimate uses the payment rate over RATE_WINDOW_MIN minutes; the crowd estimate over PEOPLE_WINDOW_MIN,
+ * closer to how long buyers stay in a zone.
+ */
+export const SIGNAL_HISTORY_MIN = 10;
 export const RATE_WINDOW_MIN = 2;
+export const PEOPLE_WINDOW_MIN = 5;
+
+/** Share of visitors with the NIBIRU app and location on: the heatmap and, in phase 3, the messages reach only them. */
+export const APP_SHARE = 0.4;
+
+/**
+ * Team declarations at zones without tills: a new level once it changed and the last one is 5 minutes old,
+ * anyway every 10 minutes; a tenth of declarations misjudge by a level. A declaration by the organizer holds 10 minutes.
+ */
+export const DECLARATION_MIN_GAP_MIN = 5;
+export const DECLARATION_EVERY_MIN = 10;
+export const DECLARATION_MISJUDGED = 0.1;
+export const DECLARATION_MANUAL_MIN = 10;
 
 /** Choosing where to go: attraction ÷ (1 + distance ÷ scale). No Math.exp: same result in every engine. */
 export const LEISURE_DIST_M = 250;

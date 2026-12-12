@@ -28,7 +28,7 @@ Testele scenariului trebuie să treacă și după schimbare: comportamentul răm
 
 ## 3. Aplicația și mesajele, în simulator
 
-**Cine primește un mesaj.** Doar oamenii cu aplicația (`hasApp`, din faza 2), aflați în zona țintită, și doar dacă n-au mai primit nimic în ultimele 30 de minute.
+**Cine primește un mesaj.** Doar vizitatorii cu aplicația (din faza 2), aflați în zona țintită, și doar dacă n-au mai primit nimic în ultimele 30 de minute. Un om simulat înseamnă 10 vizitatori, iar `k` dintre ei au aplicația. Mesajul ajunge la grup dacă `k > 0`, iar probabilitatea ca grupul să accepte se înmulțește cu `k ÷ 10`, pentru că grupul se mută dacă îl convinge unul dintre ei.
 - **Pont:** zona aglomerată și 60 m în jurul ei. Ajunge la cei de la coadă, la cei care merg spre zonă și la cei care se plimbă pe aproape.
 - **Quest:** aleile și zonele de relaxare pe o rază de 350 m în jurul țintei, inclusiv cei care tocmai au ieșit de la un set.
 - **Nu primește nimic:** cine e la casă sau e ținut pe loc de un set.

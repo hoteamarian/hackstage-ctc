@@ -9,6 +9,7 @@ import { Logo } from "@/components/logo";
 const NAV = [
   { href: "#harta", label: "Harta" },
   { href: "#zone", label: "Zone" },
+  { href: "#declaratii", label: "Declarații" },
 ];
 
 const linkClass = "flex min-h-10 items-center rounded-md px-3 text-[15px] font-medium text-foreground transition-colors duration-150 ui-hover:bg-muted ui-focus:ring-2 ui-focus:ring-ring";

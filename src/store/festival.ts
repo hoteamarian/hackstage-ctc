@@ -1,18 +1,27 @@
 /**
  * The shared state (docs/PLAN.md): zone crowding, queues, quests and the fan's points.
- * The simulator pushes a snapshot twice a second with setSnapshot (src/sim/runner.ts); the store starts from
- * the demo's simulator at 22:40. Read one zone at a time: useFestival((s) => s.zones[id]).
+ * Twice a second it receives what the organizer sees: an estimate made from signals (docs/FAZA-2.md), never what
+ * the simulator knows. It starts from the demo's night at 22:40. Read one zone at a time: useFestival((s) => s.zones[id]).
  */
 import { create } from "zustand";
 import type { ZoneId } from "@/data/zones";
-import { getSim } from "@/sim/instance";
+import type { Declaration } from "@/sim/engine";
+import { organizerView } from "@/sim/instance";
+
+/** Where a zone's crowd comes from: the app's locations, or a declaration by the organizer that overrides them. */
+export type ZoneSource = "app" | "manual";
 
 export interface ZoneState {
   people: number;
   /** 0 = empty, 1 = full */
   load: number;
-  /** Minutes of queue where a sensor counts it (bars, Food Corner); null elsewhere. */
+  /** Minutes of queue where a camera counts it (bars, Food Corner), from the camera and the tills; null elsewhere. */
   waitMin: number | null;
+  source: ZoneSource;
+  /** Festival minute of the signal behind the crowd figure. */
+  updatedAt: number;
+  /** The last declaration of the zone's team (or of the organizer), at stages and experiences; null elsewhere. */
+  declared: Declaration | null;
 }
 
 export type QuestStatus = "active" | "done" | "stopped";
@@ -57,7 +66,7 @@ export interface FestivalState extends FestivalSnapshot {
 }
 
 export const useFestival = create<FestivalState>()((set) => ({
-  ...getSim().snapshot(),
+  ...organizerView(),
   points: { total: 0, history: [] },
   setSnapshot: (snapshot) => set({ minute: snapshot.minute, people: snapshot.people, zones: snapshot.zones, quests: snapshot.quests }),
   addPoints: (source, amount, label) =>

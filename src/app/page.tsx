@@ -1,6 +1,7 @@
 import { FanApp } from "@/components/fan/fan-app";
 import { OrganizerMap } from "@/components/map2d/organizer-map";
 import { FestivalClock } from "@/components/organizer/festival-clock";
+import { Declarations } from "@/components/organizer/declarations";
 import { FestivalStats } from "@/components/organizer/festival-stats";
 import { OrganizerShell } from "@/components/organizer/shell";
 import { TimeControls } from "@/components/organizer/time-controls";
@@ -39,6 +40,11 @@ export default function OrganizerPage() {
       <section aria-labelledby="zone" className="mt-12 scroll-mt-20">
         <SectionTitle id="zone">Zone</SectionTitle>
         <ZoneList />
+      </section>
+
+      <section aria-labelledby="declaratii" className="mt-12 scroll-mt-20">
+        <SectionTitle id="declaratii">Declarații</SectionTitle>
+        <Declarations />
       </section>
     </OrganizerShell>
   );

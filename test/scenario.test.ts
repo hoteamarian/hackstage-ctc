@@ -8,26 +8,26 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { hm } from "@/data/zones";
-import { createSim, type Sim } from "@/sim/engine";
-import type { FestivalSnapshot } from "@/store/festival";
+import { createSim, type Sim, type Truth } from "@/sim/engine";
+import { estimate } from "@/sim/estimate";
 
 describe("the peak after the headliner", () => {
   let sim: Sim;
-  let before: FestivalSnapshot;
+  let before: Truth;
   let lostBefore: number;
-  let after: FestivalSnapshot;
+  let after: Truth;
   const central: number[] = [];
 
   beforeAll(() => {
     sim = createSim();
     sim.runUntil(hm(22, 55));
-    before = sim.snapshot();
+    before = sim.truth();
     sim.runUntil(hm(23));
     lostBefore = sim.stats()["food-corner"].lost;
     for (let m = hm(23); m <= hm(23, 30); m++) {
       sim.runUntil(m);
-      central.push(sim.snapshot().zones["central-stage"].load);
-      if (m === hm(23, 10)) after = sim.snapshot();
+      central.push(sim.truth().zones["central-stage"].load);
+      if (m === hm(23, 10)) after = sim.truth();
     }
   });
 
@@ -51,10 +51,21 @@ describe("the peak after the headliner", () => {
     expect(sim.stats()["food-corner"].lost).toBeGreaterThan(lostBefore);
   });
 
+  it("shows the organizer the peak: Food Corner red, with the estimated queue near the real one", () => {
+    const sim = createSim();
+    sim.runUntil(hm(23, 10));
+    const seen = estimate(sim.signals()).zones["food-corner"];
+    const real = sim.truth().zones["food-corner"];
+    expect(seen.load).toBeGreaterThan(0.85);
+    expect(seen.waitMin).toBeGreaterThanOrEqual(15);
+    expect(seen.waitMin).toBeLessThanOrEqual(30);
+    expect(Math.abs((seen.waitMin ?? 0) - (real.waitMin ?? 0))).toBeLessThanOrEqual(5);
+  });
+
   it("comes out the same on every run", () => {
     const again = createSim();
     again.runUntil(hm(23, 10));
-    expect(again.snapshot()).toEqual(after);
+    expect(again.truth()).toEqual(after);
   });
 });
 
@@ -63,10 +74,10 @@ describe.each([1, 2, 3, 4, 5])("the peak with seed %i", (seed) => {
   it("fills Food Corner after the set and leaves Central Stage almost empty", () => {
     const sim = createSim(seed);
     sim.runUntil(hm(22, 55));
-    expect(sim.snapshot().zones["food-corner"].waitMin).toBeLessThanOrEqual(5);
+    expect(sim.truth().zones["food-corner"].waitMin).toBeLessThanOrEqual(5);
     for (let m = hm(23); m <= hm(23, 30); m++) {
       sim.runUntil(m);
-      const { zones } = sim.snapshot();
+      const { zones } = sim.truth();
       expect(zones["central-stage"].load, `Central Stage at ${m}`).toBeLessThan(0.2);
       if (m === hm(23, 10)) {
         expect(zones["food-corner"].load).toBeGreaterThan(0.85);

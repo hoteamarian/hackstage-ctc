@@ -2,10 +2,10 @@
  * The simulator's loop in the browser: fixed steps of 5 festival seconds inside requestAnimationFrame
  * (one festival minute per real second at 1×), a summary to the store every 500 ms. No React here.
  */
-import { hm } from "@/data/zones";
+import { hm, type ZoneId } from "@/data/zones";
 import { useFestival } from "@/store/festival";
 import { useSimControls } from "@/store/sim-controls";
-import { getSim, resetSim } from "./instance";
+import { getSim, organizerView, resetSim } from "./instance";
 import { STEP_S } from "./params";
 
 const PUBLISH_MS = 500;
@@ -37,8 +37,15 @@ function tick(now: number) {
   frame = requestAnimationFrame(tick);
 }
 
+/** The store gets what the organizer sees: the estimate from the signals, not the simulator's truth. */
 export function publish() {
-  useFestival.getState().setSnapshot(getSim().snapshot());
+  useFestival.getState().setSnapshot(organizerView());
+}
+
+/** The organizer declares a zone's level in place of its team (docs/FAZA-2.md, "Declarațiile echipelor"). */
+export function declareLevel(zoneId: ZoneId, level: number) {
+  getSim().declare(zoneId, level);
+  publish();
 }
 
 /** Starts the loop; returns the function that stops it. */

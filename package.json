@@ -10,7 +10,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "sim:report": "vitest run --config vitest.report.mts"
+    "sim:report": "vitest run --config vitest.report.mts sim.report"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

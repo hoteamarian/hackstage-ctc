@@ -6,7 +6,6 @@
  * there (a full zone turns them away) and they see only the queue in front of them.
  */
 import { SCHEDULE, ZONES, type ZoneId, type ZoneKind } from "@/data/zones";
-import type { FestivalSnapshot, ZoneState } from "@/store/festival";
 import { distM, scatter, zoneRadiusM } from "./geometry";
 import * as P from "./params";
 import { between, createRng } from "./random";
@@ -45,26 +44,76 @@ export interface ZoneStats {
   lostRevenue: number;
 }
 
+/** What really happens in the simulated night: for tests and the report only, never shown to the organizer. */
+export interface Truth {
+  /** Festival minute (whole minutes). */
+  minute: number;
+  /** Everyone inside the festival, in visitors. */
+  people: number;
+  zones: Record<ZoneId, { people: number; load: number; waitMin: number | null }>;
+}
+
+/** A level declared by a zone's team (0, 0.25, 0.5, 0.75 or 1), when, and by whom. */
+export interface Declaration {
+  level: number;
+  at: number;
+  by: "team" | "organizer";
+}
+
+/** What NIBIRU would see from one zone (docs/FAZA-2.md), in visitors; null where the zone has no such source. */
+export interface ZoneSignals {
+  /** Payments taken at the zone's tills, per full minute, most recent first. */
+  payments: number[] | null;
+  /** People waiting, counted by the camera over the queue: [0] now, then at the start of each past minute. */
+  queue: number[] | null;
+  /** Visitors whose app places them in the zone now. */
+  app: number;
+  /** The last declaration of the zone's team, or of the organizer in its place. */
+  declared: Declaration | null;
+}
+
+export interface Signals {
+  /** Festival minute (whole minutes). */
+  minute: number;
+  /** Visitors scanned in at the gates so far. */
+  entered: number;
+  /** Visitors inside whose app reports a location: with `entered`, the share of visitors the app sees. */
+  appInside: number;
+  zones: Record<ZoneId, ZoneSignals>;
+}
+
 export interface Sim {
   /** Festival minute, with the fraction of the current minute. */
   minute(): number;
   step(): void;
   runUntil(minute: number): void;
-  snapshot(): FestivalSnapshot;
+  /** What really happens: for tests and the report. The organizer sees estimate(signals()). */
+  truth(): Truth;
+  signals(): Signals;
+  /** The organizer declares a zone's level in place of its team; it holds for DECLARATION_MANUAL_MIN minutes. */
+  declare(zoneId: ZoneId, level: number): void;
   stats(): Record<ZoneId, ZoneStats>;
   /** Queue length in visitors, as the queue sensor read it at the last full minute. */
   sensor(zoneId: ZoneId): number;
-  /** Live arrays, for drawing and for tests: do not modify. `zone` is an index into ZONES, -1 when walking or in the open space. */
-  positions(): { x: Float64Array; y: Float64Array; state: Uint8Array; zone: Int8Array; count: number };
+  /**
+   * Live arrays, for drawing and for tests: do not modify. `zone` is an index into ZONES, -1 when walking or in the
+   * open space; `app` is how many of the WEIGHT visitors a simulated person stands for have the NIBIRU app with
+   * location on (the heatmap draws only them).
+   */
+  positions(): { x: Float64Array; y: Float64Array; state: Uint8Array; zone: Int8Array; app: Uint8Array; count: number };
   payments(): readonly PaymentEvent[];
 }
 
 const Z = ZONES.length;
 const RING = 15;
 const MAX_EVENTS = 200;
+/** Declared levels: 0, 25, 50, 75 and 100%. */
+const LEVELS = 4;
 
 export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim {
   const rng = createRng(seed);
+  /** A second generator for what only observes the night (who has the app, how teams misjudge), so it never changes it. */
+  const side = createRng((seed ^ 0x5bd1e995) >>> 0);
   const pt = { x: 0, y: 0 };
 
   // ---- zones
@@ -79,6 +128,9 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
   const tills = Int32Array.from(ZONES, (z) => ("pos" in z ? z.pos.reduce((n, p) => n + p.tills, 0) : 0));
   const posId = ZONES.map((z) => ("pos" in z ? z.pos[0].id : ""));
   const sensorZone = ZONES.map((z) => z.kind === "bar" || z.kind === "food");
+  const hasTills = ZONES.map((z) => "pos" in z);
+  /** Zones without tills or gates, where the team declares how full it is: the stages and the experiences. */
+  const declaredZone = ZONES.map((z) => !("pos" in z) && z.kind !== "entrance");
   const price = ZONES.map((z) => P.PRICE_LEI[z.kind] ?? 0);
   const entrances = ZONES.flatMap((z, i) => (z.kind === "entrance" ? [i] : []));
   const needZones = ZONES.flatMap((z, i) => (z.kind === "bar" || z.kind === "food" ? [i] : []));
@@ -105,6 +157,7 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
   const need = new Float64Array(n);
   const needRate = new Float64Array(n);
   const patience = new Float64Array(n);
+  const app = new Uint8Array(n);
   /** Simulated people present in each zone; kept by place(), the only function that changes zone or state. */
   const present = new Int32Array(Z);
 
@@ -119,6 +172,8 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     need[i] = between(rng, P.NEED_AT_ENTRY[0], P.NEED_AT_ENTRY[1]);
     needRate[i] = 1 / (between(rng, P.NEED_FULL_MIN[0], P.NEED_FULL_MIN[1]) * P.STEPS_PER_MIN);
     patience[i] = between(rng, P.PATIENCE_MIN[0], P.PATIENCE_MIN[1]);
+    // Of the WEIGHT visitors this person stands for, each has the app with probability APP_SHARE.
+    for (let k = 0; k < P.WEIGHT; k++) if (side() < P.APP_SHARE) app[i]++;
   }
 
   // ---- tills, queues, payments, sensors
@@ -127,6 +182,13 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
   const serveLeft: Int32Array[] = ZONES.map((_, z) => new Int32Array(tills[z]));
   const paidByMinute: Float64Array[] = ZONES.map(() => new Float64Array(RING));
   const sensorReading = new Float64Array(Z);
+  const queueByMinute: Float64Array[] = ZONES.map(() => new Float64Array(RING));
+  let lastReading = -1; // minute index of the last per-minute camera reading
+  let entered = 0;
+  const declaredLevel = new Float64Array(Z).fill(-1);
+  const declaredAt = new Float64Array(Z);
+  const declaredByOrganizer = new Uint8Array(Z);
+  const manualUntil = new Float64Array(Z);
   const stats = zoneIds.map(() => ({ paid: 0, revenue: 0, lost: 0, lostRevenue: 0 }));
   const events: PaymentEvent[] = [];
 
@@ -341,13 +403,36 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     }
   }
 
+  /**
+   * A zone's team declares what it sees, rounded to the nearest level: when the level changed and the last
+   * declaration is DECLARATION_MIN_GAP_MIN old, and anyway every DECLARATION_EVERY_MIN. Sometimes it misjudges by a level.
+   */
+  function declareFromTeam(z: number, minute: number) {
+    if (minute < manualUntil[z]) return;
+    let level = Math.round(Math.min(1, present[z] / room[z]) * LEVELS);
+    if (side() < P.DECLARATION_MISJUDGED) level = Math.min(LEVELS, Math.max(0, level + (side() < 0.5 ? -1 : 1)));
+    const since = minute - declaredAt[z];
+    const changed = level / LEVELS !== declaredLevel[z];
+    if (declaredLevel[z] < 0 || (changed && since >= P.DECLARATION_MIN_GAP_MIN) || since >= P.DECLARATION_EVERY_MIN) {
+      declaredLevel[z] = level / LEVELS;
+      declaredAt[z] = minute;
+      declaredByOrganizer[z] = 0;
+    }
+  }
+
   function onNewMinute() {
     const minuteIndex = Math.floor(step / P.STEPS_PER_MIN);
+    const minute = Math.floor(minuteNow());
     updateAttraction(minuteNow());
     for (let z = 0; z < Z; z++) {
-      if (sensorZone[z]) sensorReading[z] = queue[z].length * P.WEIGHT;
+      if (sensorZone[z]) {
+        sensorReading[z] = queue[z].length * P.WEIGHT;
+        queueByMinute[z][minuteIndex % RING] = sensorReading[z];
+      }
       paidByMinute[z][minuteIndex % RING] = 0;
+      if (declaredZone[z]) declareFromTeam(z, minute);
     }
+    lastReading = minuteIndex;
   }
 
   function doStep() {
@@ -355,7 +440,11 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     for (let i = 0; i < n; i++) {
       const s = state[i];
       if (s === OUT) {
-        if (step >= entryStep[i]) settle(i, entrance[i], P.AFTER_ENTRY_MIN);
+        if (step >= entryStep[i]) {
+          // The ticket is scanned at the gate: the one signal that counts everyone exactly.
+          entered += P.WEIGHT;
+          settle(i, entrance[i], P.AFTER_ENTRY_MIN);
+        }
         continue;
       }
       need[i] += needRate[i];
@@ -366,17 +455,16 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     step++;
   }
 
-  /** Little's law: people in the queue, from the sensor, ÷ payments per minute over the last full minutes. */
-  function waitMin(z: number): number {
-    const queued = sensorReading[z];
-    if (queued === 0) return 0;
-    const minuteIndex = Math.floor(step / P.STEPS_PER_MIN);
-    const window = Math.min(P.RATE_WINDOW_MIN, minuteIndex);
-    let paid = 0;
-    for (let k = 1; k <= window; k++) paid += paidByMinute[z][(minuteIndex - k + RING) % RING];
-    // No payments yet in the window (the tills just started): the tills' full pace.
-    const rate = paid > 0 ? paid / window : tills[z] * P.PAYMENTS_PER_TILL_MIN;
-    return Math.round(queued / rate);
+  /** The wait a newcomer would really have: the people ahead, at the pace of the tills. */
+  function trueWaitMin(z: number): number {
+    return Math.round((queue[z].length * P.SERVICE_STEPS) / P.STEPS_PER_MIN / tills[z]);
+  }
+
+  /** A per-minute ring as a history of full minutes, most recent first, ending at minute index `last`. */
+  function history(ring: Float64Array, last: number): number[] {
+    const out: number[] = [];
+    for (let k = 0; k < P.SIGNAL_HISTORY_MIN && last - k >= 0; k++) out.push(ring[(last - k + RING) % RING]);
+    return out;
   }
 
   updateAttraction(P.START);
@@ -388,15 +476,46 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
       const until = toStep(minute);
       while (step < until) doStep();
     },
-    snapshot() {
+    truth() {
       let inside = 0;
       for (let i = 0; i < n; i++) if (state[i] !== OUT) inside++;
-      const zones = {} as Record<ZoneId, ZoneState>;
+      const zones = {} as Truth["zones"];
       for (let z = 0; z < Z; z++) {
         const people = present[z] * P.WEIGHT;
-        zones[zoneIds[z]] = { people, load: Math.min(1, people / capacity[z]), waitMin: sensorZone[z] ? waitMin(z) : null };
+        zones[zoneIds[z]] = { people, load: Math.min(1, people / capacity[z]), waitMin: sensorZone[z] ? trueWaitMin(z) : null };
       }
-      return { minute: Math.floor(minuteNow()), people: inside * P.WEIGHT, zones, quests: [] };
+      return { minute: Math.floor(minuteNow()), people: inside * P.WEIGHT, zones };
+    },
+    signals() {
+      // Payments: full minutes only, the minute under way has not finished counting.
+      const lastFull = Math.floor(step / P.STEPS_PER_MIN) - 1;
+      const appIn = new Float64Array(Z);
+      let appInside = 0;
+      for (let i = 0; i < n; i++) {
+        if (state[i] === OUT) continue;
+        appInside += app[i];
+        if (zone[i] >= 0) appIn[zone[i]] += app[i];
+      }
+      const zones = {} as Signals["zones"];
+      for (let z = 0; z < Z; z++) {
+        zones[zoneIds[z]] = {
+          payments: hasTills[z] ? history(paidByMinute[z], lastFull) : null,
+          // The camera counts the queue all the time: now, then the reading at the start of each past minute.
+          queue: sensorZone[z] ? [queue[z].length * P.WEIGHT, ...(lastReading >= 0 ? history(queueByMinute[z], lastReading) : [])] : null,
+          app: appIn[z],
+          declared: declaredZone[z] && declaredLevel[z] >= 0 ? { level: declaredLevel[z], at: declaredAt[z], by: declaredByOrganizer[z] ? "organizer" : "team" } : null,
+        };
+      }
+      return { minute: Math.floor(minuteNow()), entered, appInside, zones };
+    },
+    declare(zoneId, level) {
+      const z = zoneIndex.get(zoneId)!;
+      if (!declaredZone[z]) throw new Error(`${zoneId} has no team declarations`);
+      const minute = Math.floor(minuteNow());
+      declaredLevel[z] = Math.round(Math.min(1, Math.max(0, level)) * LEVELS) / LEVELS;
+      declaredAt[z] = minute;
+      declaredByOrganizer[z] = 1;
+      manualUntil[z] = minute + P.DECLARATION_MANUAL_MIN;
     },
     stats() {
       return Object.fromEntries(zoneIds.map((id, z) => [id, { ...stats[z] }])) as Record<ZoneId, ZoneStats>;
@@ -405,7 +524,7 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
       return sensorReading[zoneIndex.get(zoneId)!];
     },
     positions() {
-      return { x, y, state, zone, count: n };
+      return { x, y, state, zone, app, count: n };
     },
     payments() {
       return events;

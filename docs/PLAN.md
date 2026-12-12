@@ -14,7 +14,7 @@ Construcția ține de sâmbătă, 12 decembrie, ora 10:00, până duminică, 13 
 
 **Festivalul vede unde e lumea și o trimite, prin Fan Pass, acolo unde și când e nevoie de ea.**
 
-1. **Vedem:** heatmap-ul din locațiile celor cu aplicația, aglomerarea zonelor din plăți și din declarațiile echipelor, timpul de așteptare din plăți și din camerele de la cozi.
+1. **Vedem:** heatmap-ul și aglomerarea zonelor din locațiile celor cu aplicația, verificate de declarațiile echipelor; timpul de așteptare din plăți și din camerele de la cozi; câți oameni sunt în festival, din scanările la porți.
 2. **Decidem:** codul găsește unde e prea plin și unde e loc, iar AI-ul alege ce trimitem: un pont sau un quest.
 3. **Trimitem:** pontul ajunge la cei din jurul unei cozi lungi („la Berăria se așteaptă 2 minute”), iar quest-ul la cei care se plimbă („artist nou la Central Stage”), prin aplicația NIBIRU.
 4. **Răsplătim:** pontul aduce timp câștigat, iar punctele intră la plata de la noua casă. Quest-ul aduce puncte și un beneficiu la destinație, după ce fanul rezolvă un indiciu.
@@ -31,7 +31,7 @@ Din plățile cashless și din senzorii de coadă, NIBIRU vede unde e prea plin 
 La final de noapte, același motor organizează plecarea. Fanul se pune la coada virtuală pentru autobuz, vede la ce oră pleacă și primește un mesaj când trebuie să pornească spre stație. Până atunci rămâne în festival, la ultimul set sau la un bar. Cea mai tare noapte a verii nu trebuie să se termine așteptând într-o parcare.
 
 **Pentru întrebările juriului:**
-- **„La scene nu există POS. De unde știți câți oameni sunt?”** Din declarațiile echipei de la scenă și din scanările quest-urilor. Pe viitor, se pot adăuga camere sau senzori la intrări.
+- **„La scene nu există POS. De unde știți câți oameni sunt?”** Din aplicația NIBIRU: cei cu locația pornită arată unde e lumea, iar ponderea lor o măsurăm față de scanările de la porți. Echipa de la scenă confirmă cu o declarație. Plățile nu ajută aici nici la baruri, pentru că numără cumpărătorii, nu oamenii.
 - **„Cum știți câți oameni stau la coadă la bar?”** Plățile arată cât de repede servește barul, iar o cameră deasupra cozii numără oamenii. Din cele două iese timpul de așteptare. În demo, camera e simulată, la fel ca plățile.
 - **„Cum știți cine stă la coadă?”** Nu știm și nu ghicim. Știm unde e coadă, din plăți și senzori, și cine e în jurul zonei, din aplicația NIBIRU cu locația pornită. Trimitem mesajul pe zonă, iar oamenii aleg singuri: cel flămând de la coadă îl folosește, cel care trece pe acolo îl ignoră.
 - **„Chiar se mută oamenii pentru puncte?”** Pentru puncte se mută puțini: cei care oricum se plimbă. Cei de la coadă se mută pentru că le spunem unde e mai scurtă, iar asta e în interesul lor. În simulare, rata de acceptare a quest-urilor e prudentă (10–15%) și arătăm că efectul există și așa. Nu îi mutăm pe cei de la un set, iar intervenția se oprește înainte ca ținta să se umple.
@@ -151,8 +151,8 @@ Reglăm parametrii până trece testul. Orice schimbare care strică demo-ul se 
 
 **Estimarea.** Harta nu arată ce știe simulatorul, ci ce s-ar vedea în realitate:
 - **timpul de așteptare** = oamenii de la coadă, numărați de senzor, ÷ plățile pe minut, din casele de marcat (legea lui Little);
-- **aglomerarea zonelor cu case de marcat** = coada numărată + k × plățile pe minut, cu k calibrat din serile trecute (la noi, din alte seed-uri decât cel al demo-ului);
-- **aglomerarea scenelor și a experiențelor** vine din declarațiile echipei (0, 25, 50, 75 sau 100%) și din indiciile rezolvate la quest-uri;
+- **aglomerarea fiecărei zone** = vizitatorii pe care aplicația îi arată în zonă ÷ ponderea celor văzuți de aplicație (măsurată față de scanările la porți). Plățile numără cumpărătorii, nu oamenii, așa că nu se folosesc pentru aglomerare (`docs/FAZA-2.md`);
+- **declarațiile echipelor** (0, 25, 50, 75 sau 100%) apar lângă estimare, ca verificare; organizatorul poate declara în locul echipei;
 - **oamenii din festival** vin din scanările la porți, iar **heatmap-ul** din locațiile din aplicație;
 - **pragurile:** peste 85% zona e roșie, sub 30% e considerată goală.
 
@@ -255,7 +255,7 @@ Fiecare fază se termină cu ceva ce se poate arăta. La finalul ei, facem commi
 |---|---|---|---|---|
 | **0. Schelet și contract** | sâm. 11:45–12:30 | Marian | Aplicația Next.js, shadcn/ui, Zustand, `zones.ts` cu zonele, store-ul cu date fixe, `heatColor`, pagina organizatorului cu loc pentru hartă și telefon, ruta `/app` cu cele două tab-uri goale | Sebi poate citi zonele și aglomerarea din store |
 | **1. Simulator și heatmap 2D** | 12:30–15:30 | Marian | Simulatorul, harta 2D cu zonele, heatmap-ul, timpii de așteptare, controalele de timp, butonul „Se termină concertul de la Arena” | Testul scenariului trece pentru vârf: la apăsarea butonului, Food Corner se înroșește și cozile cresc, la fel de fiecare dată |
-| **2. Estimarea din semnale** | 15:30–16:00 | Marian | Semnalele separate de seara simulată (plăți, camere, declarații, porți, locații din aplicație), estimarea calibrată, ecranul de declarații | Tot ce vede organizatorul și ce citește motorul vine din semnale, iar testele arată cât greșește estimarea |
+| **2. Estimarea din semnale** | 15:30–16:00 | Marian | Semnalele separate de seara simulată (plăți, camere, declarații, porți, locații din aplicație), estimarea, ecranul de declarații | Tot ce vede organizatorul și ce citește motorul vine din semnale, iar testele arată cât greșește estimarea |
 | **3. Ponturi și quest-uri** | 16:00–19:00 | Marian | Planificatorul de ponturi și quest-uri, ruta către Claude, textul-șablon, aplicația și reacția oamenilor în simulator, dovada și punctele, oprirea automată, panoul organizatorului cu comparația | Scenariul merge cap-coadă (vârf, pont și quest, mutare, echilibrare), și cu Claude, și fără internet, iar testul compară aceeași seară cu și fără intervenții |
 | **4. Pontul și quest-ul în telefon** | 19:00–19:45 | Marian, Sebi | Cardul pontului, cardul quest-ului, indiciul de la destinație, punctele, bara de nivel | În telefon se văd un pont și un quest de la primire până la puncte |
 | **5. Predarea anticipată** | 19:45–20:30 | amândoi | Deploy pe Vercel, un README scurt și ce mai cere predarea | Bucla principală merge pe link-ul public și e predată, cel târziu la 22:00 |

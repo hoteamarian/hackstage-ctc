@@ -5,6 +5,7 @@ import SimpleHeat from "simpleheat";
 import { HEAT_STOPS } from "@/lib/heat";
 import { OUT } from "@/sim/engine";
 import { getSim } from "@/sim/instance";
+import { APP_SHARE, WEIGHT } from "@/sim/params";
 
 /** About 15 redraws a second: a heatmap is a density, so faster would not show, and recoloring pixels is the costly part. */
 const REDRAW_MS = 66;
@@ -13,8 +14,9 @@ const GRADIENT = Object.fromEntries(HEAT_STOPS.map(([at, color]) => [at, color])
 const MAX_DENSITY = 16;
 
 /**
- * The heatmap over the official map: a canvas the size of MapBase, drawn with simpleheat straight from the
- * simulator's positions, outside React. Kept at CSS resolution so high-density screens do not slow it down.
+ * The heatmap over the official map: a canvas the size of MapBase, drawn with simpleheat outside React, from the
+ * locations the NIBIRU app reports (docs/FAZA-2.md), not from everyone the simulator knows. Each point is weighted
+ * by the share of visitors the app sees. Kept at CSS resolution so high-density screens do not slow it down.
  */
 export function HeatLayer() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -42,11 +44,12 @@ export function HeatLayer() {
       frame = requestAnimationFrame(draw);
       if (now - last < REDRAW_MS) return;
       last = now;
-      const { x, y, state, count } = getSim().positions();
+      const { x, y, state, app, count } = getSim().positions();
       const w = canvas.width;
       const h = canvas.height;
       points.length = 0;
-      for (let i = 0; i < count; i++) if (state[i] !== OUT) points.push([(x[i] / 100) * w, (y[i] / 100) * h, 1]);
+      // A simulated person with k of its WEIGHT visitors on the app stands, on average, for k ÷ APP_SHARE visitors.
+      for (let i = 0; i < count; i++) if (state[i] !== OUT && app[i] > 0) points.push([(x[i] / 100) * w, (y[i] / 100) * h, app[i] / (APP_SHARE * WEIGHT)]);
       heat.data(points).max(MAX_DENSITY).draw(0.05);
     };
     frame = requestAnimationFrame(draw);

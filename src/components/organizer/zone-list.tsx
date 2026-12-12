@@ -43,7 +43,9 @@ function ZoneRow({ zone }: { zone: Zone & { id: ZoneId } }) {
     <div role="row" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-separator py-3 last:border-b-0 md:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_6rem_5rem]">
       <div role="cell" className="min-w-0">
         <p className="truncate font-semibold">{zone.name}</p>
-        <p className="text-sm text-muted-foreground">{KIND[zone.kind]}</p>
+        <p className="text-sm text-muted-foreground">
+          {KIND[zone.kind]} · {z.source === "manual" ? "declarat de organizator" : "din aplicație"}
+        </p>
       </div>
       <div role="cell" className="col-span-2 flex items-center gap-3 md:col-span-1">
         <LoadBar load={z.load} />
