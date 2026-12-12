@@ -1,0 +1,103 @@
+/**
+ * The loop in the browser (docs/FAZA-3.md, "Bucla în browser"), driven frame by frame: with the template it makes
+ * the night the tests check (runDirected), and with Claude the clock waits for the decision.
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { hm } from "@/data/zones";
+import { Director, runDirected } from "@/quests/director";
+import { createSim } from "@/sim/engine";
+import { SEED } from "@/sim/params";
+
+let frames: FrameRequestCallback[] = [];
+vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+vi.stubGlobal("cancelAnimationFrame", () => {});
+
+const runner = await import("@/sim/runner");
+const { getDirector, getSim } = await import("@/sim/instance");
+const { useSimControls } = await import("@/store/sim-controls");
+
+let now = 0;
+/** One frame of 250 ms (the longest the loop takes at once). */
+function frame() {
+  now += 250;
+  const due = frames;
+  frames = [];
+  for (const cb of due) cb(now);
+}
+const runFrames = (n: number) => {
+  for (let i = 0; i < n; i++) frame();
+};
+const summary = (d: Director) => d.interventions.map((i) => `${i.id} ${i.status} ${i.author}`);
+
+let stop: () => void;
+const realFetch = globalThis.fetch;
+beforeAll(() => {
+  // Exact frame times: the loop's first frame measures from performance.now() at its start.
+  vi.spyOn(performance, "now").mockReturnValue(0);
+  now = 0;
+  stop = runner.startRunner();
+});
+afterAll(() => {
+  stop();
+  vi.restoreAllMocks();
+});
+beforeEach(() => {
+  globalThis.fetch = realFetch;
+  runner.restart();
+  useSimControls.setState({ playing: true, speed: 5, mode: "template", deciding: false });
+});
+
+describe("with the template", () => {
+  it("makes the night of the tests, minute for minute", () => {
+    // 5× and 250 ms frames: 15 steps a frame, 48 frames for the hour from 22:40.
+    runFrames(48);
+    expect(getSim().minute()).toBe(hm(23, 40));
+    const expected = new Director(createSim(SEED));
+    runDirected(expected, hm(23, 40));
+    expect(summary(getDirector())).toEqual(summary(expected));
+    expect(getSim().truth()).toEqual(expected.sim.truth());
+  });
+
+  it("stops on the way at 23:00 for the decisions, when the Arena set ends", () => {
+    runner.endArenaSet();
+    frame();
+    expect(getSim().minute()).toBe(hm(23));
+    const expected = new Director(createSim(SEED));
+    runDirected(expected, hm(23));
+    expect(summary(getDirector())).toEqual(summary(expected));
+  });
+});
+
+describe("with Claude", () => {
+  it("waits for the decision, then starts the pont or quest at the same festival minute", async () => {
+    useSimControls.setState({ mode: "ai" });
+    let answer: (r: Response) => void = () => {};
+    const fetch = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)));
+    globalThis.fetch = fetch as unknown as typeof globalThis.fetch;
+
+    runner.endArenaSet();
+    frame();
+    // 23:00, the first planning minute with something worth sending in this night: the clock waits.
+    const minute = getSim().minute();
+    expect(useSimControls.getState().deciding).toBe(true);
+    runFrames(10);
+    expect(getSim().minute()).toBe(minute);
+
+    const request = JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    const variantId = request.variants[0].id;
+    answer(Response.json({ choice: { variantId, title: "Titlu", text: "Text pentru fan.", reason: "Motiv." }, author: "claude", fallback: null }));
+    await vi.waitFor(() => expect(useSimControls.getState().deciding).toBe(false));
+
+    const launched = getDirector().interventions.at(-1)!;
+    expect(launched).toMatchObject({ id: variantId, author: "claude", title: "Titlu", startedAt: minute });
+  });
+
+  it("starts with the template when the route fails", async () => {
+    useSimControls.setState({ mode: "ai" });
+    globalThis.fetch = (async () => new Response("", { status: 500 })) as typeof globalThis.fetch;
+    runner.endArenaSet();
+    frame();
+    await vi.waitFor(() => expect(useSimControls.getState().deciding).toBe(false));
+    expect(getDirector().interventions.at(-1)?.author).toBe("template");
+  });
+});

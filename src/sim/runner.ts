@@ -1,11 +1,19 @@
 /**
  * The simulator's loop in the browser: fixed steps of 5 festival seconds inside requestAnimationFrame
  * (one festival minute per real second at 1×), a summary to the store every 500 ms. No React here.
+ *
+ * Every PLAN_EVERY_MIN festival minutes the director looks at the night (docs/FAZA-3.md, "Bucla în browser"). When
+ * something is worth sending, the clock waits for the decision (Claude, or the template) and the pont or quest starts
+ * at that same minute: the steps are the ones runDirected takes in the tests, so the template's night is theirs.
  */
 import { hm, type ZoneId } from "@/data/zones";
+import { askClaude } from "@/quests/ask";
+import { isPlanningMinute } from "@/quests/director";
+import type { Variant } from "@/quests/planner";
+import { templateDecision } from "@/quests/templates";
 import { useFestival } from "@/store/festival";
 import { useSimControls } from "@/store/sim-controls";
-import { getSim, organizerView, resetSim } from "./instance";
+import { getDirector, getSim, organizerView, resetSim } from "./instance";
 import { STEP_S } from "./params";
 
 const PUBLISH_MS = 500;
@@ -17,17 +25,29 @@ let frame = 0;
 let last = 0;
 let lastPublish = 0;
 let pending = 0; // festival seconds not yet stepped
+/** Run at once up to this minute ("Se termină concertul de la Arena"), stopping for decisions on the way. */
+let target: number | null = null;
+/** Changes on "Ia-o de la capăt": a decision that comes back for an earlier night is dropped. */
+let night = 0;
 
 function tick(now: number) {
   const dt = Math.min(MAX_FRAME_MS, now - last);
   last = now;
-  const { playing, speed } = useSimControls.getState();
-  if (playing) {
-    pending += (dt / 1000) * 60 * speed;
-    const sim = getSim();
-    while (pending >= STEP_S) {
-      sim.step();
-      pending -= STEP_S;
+  const controls = useSimControls.getState();
+  const sim = getSim();
+  if (!controls.deciding) {
+    if (target !== null) {
+      while (sim.minute() < target && !useSimControls.getState().deciding) stepOnce();
+      if (sim.minute() >= target) target = null;
+      pending = 0;
+    } else if (controls.playing) {
+      pending += (dt / 1000) * 60 * controls.speed;
+      while (pending >= STEP_S && !useSimControls.getState().deciding) {
+        stepOnce();
+        pending -= STEP_S;
+      }
+      // The clock stops for the decision: what was left of this frame does not run after it.
+      if (useSimControls.getState().deciding) pending = 0;
     }
   }
   if (now - lastPublish >= PUBLISH_MS) {
@@ -35,6 +55,31 @@ function tick(now: number) {
     publish();
   }
   frame = requestAnimationFrame(tick);
+}
+
+/** One step; on reaching a planning minute, the director's review, and a decision when something is worth sending. */
+function stepOnce() {
+  const sim = getSim();
+  const before = Math.floor(sim.minute());
+  sim.step();
+  const minute = Math.floor(sim.minute());
+  if (minute === before || !isPlanningMinute(minute)) return;
+  const variants = getDirector().review();
+  if (variants.length > 0) void decide(variants);
+}
+
+/** The clock waits while Claude (or the template) chooses; the choice starts at the same festival minute. */
+async function decide(variants: Variant[]) {
+  const controls = useSimControls.getState();
+  const director = getDirector();
+  const startedFor = night;
+  controls.setDeciding(true);
+  const decision = controls.mode === "ai" ? await askClaude(director.request(variants)) : templateDecision(variants);
+  if (startedFor !== night) return;
+  const chosen = variants.find((v) => v.id === decision.choice.variantId) ?? variants[0];
+  director.launch(chosen, decision.choice, decision.author);
+  useSimControls.getState().setDeciding(false);
+  publish();
 }
 
 /** The store gets what the organizer sees: the estimate from the signals, not the simulator's truth. */
@@ -45,6 +90,12 @@ export function publish() {
 /** The organizer declares a zone's level in place of its team (docs/FAZA-2.md, "Declarațiile echipelor"). */
 export function declareLevel(zoneId: ZoneId, level: number) {
   getSim().declare(zoneId, level);
+  publish();
+}
+
+/** "Oprește", on a pont or a quest. */
+export function stopIntervention(id: string) {
+  getDirector().stopByOrganizer(id);
   publish();
 }
 
@@ -60,17 +111,17 @@ export function startRunner(): () => void {
   };
 }
 
-/** "Se termină concertul de la Arena": the same steps, run at once up to 23:00. */
+/** "Se termină concertul de la Arena": the same steps, run at once up to 23:00, with the decisions on the way. */
 export function endArenaSet() {
-  const sim = getSim();
-  if (sim.minute() < ARENA_SET_END) sim.runUntil(ARENA_SET_END);
-  pending = 0;
-  publish();
+  if (getSim().minute() < ARENA_SET_END) target = ARENA_SET_END;
 }
 
 /** Back to 22:40, with the same seed. */
 export function restart() {
+  night += 1;
   resetSim();
   pending = 0;
+  target = null;
+  useSimControls.getState().setDeciding(false);
   publish();
 }

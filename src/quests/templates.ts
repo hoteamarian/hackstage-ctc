@@ -14,6 +14,18 @@ export interface Choice {
   reason: string;
 }
 
+/** What a decision brings back: the texts to launch with, who wrote them and, for the template, why it answered. */
+export interface Decision {
+  choice: Choice;
+  author: "claude" | "template";
+  fallback: string | null;
+}
+
+/** The template's decision: the planner's first variant, with its texts. */
+export function templateDecision(variants: readonly Variant[], fallback: string | null = null): Decision {
+  return { choice: templateFor(variants[0]), author: "template", fallback };
+}
+
 const puncte = (n: number) => count(n, "punct", "puncte");
 
 export function templateFor(v: Variant): Choice {

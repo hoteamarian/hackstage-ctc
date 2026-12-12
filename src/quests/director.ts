@@ -3,11 +3,12 @@
  * and quests whose job is done, asks the planner what is worth sending, and launches the one chosen (by Claude, or by
  * the template without it). The same code runs in the browser and in the tests, so the tests check what the demo does.
  */
-import type { ZoneId } from "@/data/zones";
+import { ZONES, type ZoneId } from "@/data/zones";
 import type { Sim } from "@/sim/engine";
 import { appShare, estimate } from "@/sim/estimate";
 import { DEMO_START } from "@/sim/params";
 import type { FestivalSnapshot, Intervention } from "@/store/festival";
+import type { QuestRequest } from "./claude";
 import { plan, promisedWait, stopReason, type Variant } from "./planner";
 import { LATER_DURATION_MIN, PLAN_EVERY_MIN, PONT_DURATION_MIN, QUEST_DURATION_MIN, RELAUNCH_AFTER_MIN } from "./rules";
 import { templateFor, type Choice } from "./templates";
@@ -51,6 +52,17 @@ export class Director {
       pointsLastHour: this.interventions.filter((i) => minute - i.startedAt < 60).reduce((sum, i) => sum + i.pointsGiven, 0),
       share: appShare(signals),
     });
+  }
+
+  /** What Claude is told about this minute: the zones as the organizer sees them, the variants, the latest ones. */
+  request(variants: Variant[]): QuestRequest {
+    const view = estimate(this.sim.signals());
+    return {
+      minute: Math.floor(this.sim.minute()),
+      zones: ZONES.map((z) => ({ id: z.id, load: view.zones[z.id].load, waitMin: view.zones[z.id].waitMin })),
+      variants,
+      recent: this.interventions.slice(-5).map((i) => ({ kind: i.kind, title: i.title, status: i.status })),
+    };
   }
 
   /** Launches the chosen variant now, with the texts chosen for it. */

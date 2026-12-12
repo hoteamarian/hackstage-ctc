@@ -5,7 +5,7 @@
  */
 import { CATALOG, type CatalogEntry } from "@/data/quests";
 import { SCHEDULE, ZONE_BY_ID, ZONES, type Product, type ZoneId } from "@/data/zones";
-import { festivalClock } from "@/lib/format";
+import { count, festivalClock } from "@/lib/format";
 import { distM, walkMin } from "@/sim/geometry";
 import type { FestivalSnapshot, InterventionKind } from "@/store/festival";
 import * as R from "./rules";
@@ -142,7 +142,7 @@ function ponts(input: PlanInput, source: ZoneId): Variant[] {
       expectedPoints: expectedAccepted * share * points,
       score: expectedAccepted * gain,
       facts: [
-        `${BY_ID[source].name}: coadă de ${min(fromWait)}, ${Math.round(queued)} de oameni`,
+        `${BY_ID[source].name}: coadă de ${min(fromWait)}, ${count(Math.round(queued), "om", "oameni")}`,
         `${z.name}: coadă de ${min(toWait)}, la ${min(walk)} de mers`,
         `${z.name} vinde ${common.map((p) => (p === "food" ? "mâncare" : "băuturi")).join(" și ")}`,
         `Câștig: ${min(gain)} pentru cine se mută`,

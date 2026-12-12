@@ -14,6 +14,7 @@
     "sim:effect": "vitest run --config vitest.report.mts effect.report"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
     "@base-ui/react": "1.9.0",
     "@number-flow/react": "0.6.2",
     "class-variance-authority": "0.7.1",
@@ -29,6 +30,7 @@
     "sonner": "2.0.8",
     "tailwind-merge": "3.7.1",
     "tw-animate-css": "1.4.0",
+    "zod": "4.6.7",
     "zustand": "5.1.0"
   },
   "devDependencies": {

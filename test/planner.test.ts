@@ -55,7 +55,9 @@ describe("planner: ponts", () => {
   });
 
   it("tells when the queue drops, when every other place is just as full", () => {
-    const full = Object.fromEntries(ZONES.filter((z) => z.kind === "bar" || z.kind === "food").map((z) => [z.id, { waitMin: 28, load: 1 }]));
+    const full: Partial<Record<ZoneId, Partial<ZoneState>>> = Object.fromEntries(
+      ZONES.filter((z) => z.kind === "bar" || z.kind === "food").map((z) => [z.id, { waitMin: 28, load: 1 }]),
+    );
     full["sponsor-1"] = { load: 1 };
     const falling = [500, 540, 580, 620, 660];
     const variants = plan(input(view(full), { queues: { "food-corner": falling } }));
