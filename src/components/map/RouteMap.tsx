@@ -1,0 +1,879 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
+import { LocateFixed, Maximize2, Navigation, Route, ZoomIn, ZoomOut } from "lucide-react";
+import { MAP_ASPECT, MAP_CROP, MAP_CROP_V1, MAP_HEIGHT_M, MAP_WIDTH_M } from "@/data/map";
+import { Button } from "@/components/ui/button";
+import { num } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import {
+  clampTransform,
+  coverView,
+  fitView,
+  fullMapView,
+  type FitPoint,
+  type FitViewOpts,
+  type ViewTransform,
+} from "./fit-view";
+import { HotColdMeter } from "./HotColdMeter";
+import { MapBase } from "./MapBase";
+import { useYouDrag, YouChip, YouGhost } from "./YouChip";
+import { findPath, pathWalkMinutes } from "./pathfinding";
+import { useMapGestures } from "./use-map-gestures";
+import type { MapPoint } from "./use-simulated-walk";
+
+export interface RouteTarget {
+  key: string;
+  name: string;
+  x: number;
+  y: number;
+  detail?: string;
+  marker: ReactNode;
+}
+
+interface RouteMapProps {
+  from: { x: number; y: number };
+  target: RouteTarget | null;
+  viewportAspect?: number;
+  fill?: boolean;
+  initialView?: "route" | "map";
+  collapsible?: boolean;
+  bodyCollapsible?: boolean;
+  collapsedLabel?: string;
+  focus?: { key: string | number; x: number; y: number; radiusM?: number } | null;
+  onViewScale?: (scale: number) => void;
+  onPrimaryAction?: () => void;
+  primaryActionLabel?: string;
+  primaryActionActive?: boolean;
+  primaryActionDisabled?: boolean;
+  topLeftExtra?: ReactNode;
+  /** A second row under the top left controls, where the first is full on a phone (the fan's "Aglomerație"). */
+  topLeftBelow?: ReactNode;
+  topRightExtra?: ReactNode;
+  extraMarkers?: ReactNode;
+  cardTop?: ReactNode;
+  cardBody?: ReactNode;
+  cardActions?: ReactNode;
+  cardClassName?: string;
+  arrivedLabel?: string;
+  onArrive?: () => void;
+  onMoveFrom?: (p: { x: number; y: number }) => void;
+  onMapClick?: (p: { x: number; y: number }) => void;
+  className?: string;
+  /** Shows the map without its details (the fan's "Aglomerație"). */
+  quietMap?: boolean;
+}
+
+const FULL_MAP_POINTS: FitPoint[] = [
+  { x: 0, y: 0 },
+  { x: 100, y: 100 },
+];
+
+const FESTIVAL_CENTER = {
+  x: ((MAP_CROP_V1.x + MAP_CROP_V1.width / 2) / MAP_CROP.width) * 100,
+  y: ((MAP_CROP_V1.y + MAP_CROP_V1.height / 2) / MAP_CROP.height) * 100,
+};
+
+const COLLAPSED_BADGES = [
+  { label: "Rece", badgeClass: "bg-brand-blue text-black" },
+  { label: "Călduț", badgeClass: "bg-brand-gold text-black" },
+  { label: "Cald", badgeClass: "bg-primary text-primary-foreground" },
+  { label: "Fierbinte", badgeClass: "bg-danger text-danger-foreground" },
+] as const;
+
+function hotColdBadgeFor(distanceM: number) {
+  if (distanceM > 200) return COLLAPSED_BADGES[0];
+  if (distanceM >= 50) return COLLAPSED_BADGES[1];
+  if (distanceM >= 15) return COLLAPSED_BADGES[2];
+  return COLLAPSED_BADGES[3];
+}
+
+function fitAboveCard(
+  points: FitPoint[],
+  effectiveAspect: number,
+  viewportHeightPx: number,
+  cardReservePx: number,
+  bottomInsetPct: number,
+  opts?: FitViewOpts,
+): ViewTransform {
+  const availH = Math.max(80, viewportHeightPx - cardReservePx);
+  const availAspect = effectiveAspect * (viewportHeightPx / availH);
+  const v = fitView(points, availAspect, opts);
+  const topReal = v.top * (availH / viewportHeightPx);
+  return clampTransform(v.scale, v.left, topReal, effectiveAspect, bottomInsetPct);
+}
+
+function isPointVisible(
+  p: { x: number; y: number },
+  view: ViewTransform,
+  Av: number,
+  H: number,
+  cardReservePx: number,
+): boolean {
+  const fx = (view.left + view.scale * p.x) / 100;
+  const fy = (view.top + view.scale * (Av / MAP_ASPECT) * p.y) / 100;
+  const maxFy = H > 0 ? Math.max(0.05, (H - cardReservePx) / H) : 0.97;
+  return fx >= 0.03 && fx <= 0.97 && fy >= 0.03 && fy <= maxFy;
+}
+
+export function RouteMap({
+  from,
+  target,
+  viewportAspect = 4 / 5,
+  fill = false,
+  initialView = "route",
+  collapsible = false,
+  bodyCollapsible = false,
+  collapsedLabel = "Alege un prieten sau un loc",
+  focus = null,
+  onViewScale,
+  onPrimaryAction,
+  primaryActionLabel,
+  primaryActionActive = false,
+  primaryActionDisabled = false,
+  topLeftExtra,
+  topLeftBelow,
+  topRightExtra,
+  extraMarkers,
+  cardTop,
+  cardBody,
+  cardActions,
+  cardClassName,
+  arrivedLabel = "Ai ajuns",
+  onArrive,
+  onMoveFrom,
+  onMapClick,
+  className,
+  quietMap = false,
+}: RouteMapProps) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [pickingYou, setPickingYou] = useState(false);
+  const isPickingYou = pickingYou && Boolean(onMoveFrom);
+
+  const path = useMemo(
+    () => (target ? findPath(from, { x: target.x, y: target.y }) : null),
+    [from, target],
+  );
+
+  const coverMode = fill && initialView === "map";
+  const [viewMode, setViewMode] = useState<"route" | "map">(initialView);
+  const [overview, setOverview] = useState(false);
+  const [expanded, setExpanded] = useState(!collapsible);
+  const isExpanded = !collapsible || expanded || (!bodyCollapsible && Boolean(cardBody));
+  const [prevTargetKey, setPrevTargetKey] = useState<string | null>(target?.key ?? null);
+  const focusKey = focus?.key ?? null;
+  const [prevFocusKey, setPrevFocusKey] = useState<string | number | null>(focusKey);
+  const [focusPoint, setFocusPoint] = useState<{ x: number; y: number; radiusM: number } | null>(
+    () => (focus ? { x: focus.x, y: focus.y, radiusM: focus.radiusM ?? 120 } : null),
+  );
+  const [zoomAnchor, setZoomAnchor] = useState<{
+    key: string;
+    points: MapPoint[];
+  } | null>(() => (target && path ? { key: target.key, points: path.points } : null));
+
+  const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>({
+    width: 0,
+    height: 0,
+  });
+  const [cardReservePx, setCardReservePx] = useState(collapsible ? 88 : 132);
+
+  if (focusKey !== prevFocusKey) {
+    setPrevFocusKey(focusKey);
+    if (focus && focusKey !== null) {
+      setFocusPoint({ x: focus.x, y: focus.y, radiusM: focus.radiusM ?? 120 });
+      setOverview(false);
+    } else {
+      setFocusPoint(null);
+    }
+  }
+
+  if ((target?.key ?? null) !== prevTargetKey) {
+    setPrevTargetKey(target?.key ?? null);
+    if (target?.key && bodyCollapsible) {
+      setExpanded(true);
+    }
+    if (!target?.key && !focus) {
+      setFocusPoint(null);
+    }
+  }
+
+  if (target && path && zoomAnchor?.key !== target.key) {
+    setZoomAnchor({ key: target.key, points: path.points });
+    if (initialView === "route") {
+      setViewMode("route");
+    }
+  } else if (!target && zoomAnchor !== null) {
+    setZoomAnchor(null);
+    if (initialView === "route") {
+      setViewMode("route");
+    }
+  }
+
+  const hasTarget = target !== null;
+  useEffect(() => {
+    const vp = viewportRef.current;
+    const card = cardRef.current;
+    if (!vp) return;
+
+    const measure = () => {
+      const vpRect = vp.getBoundingClientRect();
+      const w = Math.round(vpRect.width);
+      const h = Math.round(vpRect.height);
+      if (w > 0 && h > 0) {
+        setViewportSize((prev) =>
+          prev.width === w && prev.height === h ? prev : { width: w, height: h },
+        );
+      }
+      if (card && h > 0) {
+        const cardRect = card.getBoundingClientRect();
+        const reserve = Math.max(0, Math.round(vpRect.bottom - cardRect.top + 12));
+        setCardReservePx((prev) => (prev === reserve ? prev : reserve));
+      }
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(vp);
+    if (card) ro.observe(card);
+    return () => ro.disconnect();
+  }, [fill, hasTarget]);
+
+  const effectiveAspect =
+    fill && viewportSize.width > 0 && viewportSize.height > 0
+      ? viewportSize.width / viewportSize.height
+      : viewportAspect;
+
+  const viewportHeightPx =
+    viewportSize.height > 0
+      ? viewportSize.height
+      : viewportSize.width > 0
+        ? viewportSize.width / effectiveAspect
+        : 600;
+
+  const targetKey = target?.key ?? null;
+  const dist = path ? path.lengthM : Infinity;
+  const arrived = target !== null && dist < 15;
+
+  const arrivedForRef = useRef<string | null>(null);
+  const onArriveRef = useRef(onArrive);
+  const onMoveFromRef = useRef(onMoveFrom);
+  const onMapClickRef = useRef(onMapClick);
+  const isPickingYouRef = useRef(isPickingYou);
+
+  useEffect(() => {
+    onArriveRef.current = onArrive;
+    onMoveFromRef.current = onMoveFrom;
+    onMapClickRef.current = onMapClick;
+    isPickingYouRef.current = isPickingYou;
+  }, [isPickingYou, onArrive, onMapClick, onMoveFrom]);
+
+  useEffect(() => {
+    if (!isPickingYou) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPickingYou(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isPickingYou]);
+
+  useEffect(() => {
+    if (!targetKey) {
+      arrivedForRef.current = null;
+      return;
+    }
+    if (arrivedForRef.current !== null && arrivedForRef.current !== targetKey) {
+      arrivedForRef.current = null;
+    }
+    if (dist > 30 && arrivedForRef.current === targetKey) {
+      arrivedForRef.current = null;
+      return;
+    }
+    if (arrived && arrivedForRef.current !== targetKey) {
+      arrivedForRef.current = targetKey;
+      onArriveRef.current?.();
+    }
+  }, [arrived, dist, targetKey]);
+
+  const bottomInsetPct =
+    viewportHeightPx > 0
+      ? Math.min(85, Math.max(0, (cardReservePx / viewportHeightPx) * 100))
+      : 0;
+
+  const focusView = useMemo(() => {
+    if (!focusPoint) return null;
+    const dx = (focusPoint.radiusM / MAP_WIDTH_M) * 100;
+    const dy = (focusPoint.radiusM / MAP_HEIGHT_M) * 100;
+    return fitAboveCard(
+      [
+        { x: focusPoint.x - dx, y: focusPoint.y - dy },
+        { x: focusPoint.x + dx, y: focusPoint.y + dy },
+      ],
+      effectiveAspect,
+      viewportHeightPx,
+      cardReservePx,
+      bottomInsetPct,
+      { padding: 0.05, maxScale: 6 },
+    );
+  }, [bottomInsetPct, cardReservePx, effectiveAspect, focusPoint, viewportHeightPx]);
+
+  const baseView = useMemo(() => {
+    if (focusView) {
+      return focusView;
+    }
+    if (viewMode === "map" || !zoomAnchor) {
+      if (initialView === "map") {
+        if (coverMode && !overview) {
+          return coverView(
+            effectiveAspect,
+            FESTIVAL_CENTER.x,
+            FESTIVAL_CENTER.y,
+            bottomInsetPct,
+          );
+        }
+        return fitAboveCard(
+          FULL_MAP_POINTS,
+          effectiveAspect,
+          viewportHeightPx,
+          cardReservePx,
+          bottomInsetPct,
+          { padding: 0 },
+        );
+      }
+      return fullMapView(effectiveAspect, bottomInsetPct);
+    }
+
+    return fitAboveCard(
+      zoomAnchor.points,
+      effectiveAspect,
+      viewportHeightPx,
+      cardReservePx,
+      bottomInsetPct,
+    );
+  }, [
+    bottomInsetPct,
+    cardReservePx,
+    coverMode,
+    effectiveAspect,
+    focusView,
+    initialView,
+    overview,
+    viewMode,
+    viewportHeightPx,
+    zoomAnchor,
+  ]);
+
+  const viewRef = useRef(baseView);
+  const onViewScaleRef = useRef(onViewScale);
+  const dragRef = useRef<{
+    pointerId: number;
+    startY: number;
+    startTime: number;
+    startExpanded: boolean;
+  } | null>(null);
+  const handledPointerTapRef = useRef(false);
+  const snapTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    onViewScaleRef.current = onViewScale;
+  }, [onViewScale]);
+
+  useEffect(() => {
+    return () => {
+      if (snapTimerRef.current !== null) {
+        window.clearTimeout(snapTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleDragPointerDown = useCallback(
+    (e: ReactPointerEvent<HTMLElement>) => {
+      if (!collapsible || (!bodyCollapsible && Boolean(cardBody))) return;
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      if (snapTimerRef.current !== null) {
+        window.clearTimeout(snapTimerRef.current);
+        snapTimerRef.current = null;
+      }
+      e.currentTarget.setPointerCapture(e.pointerId);
+      dragRef.current = {
+        pointerId: e.pointerId,
+        startY: e.clientY,
+        startTime: performance.now(),
+        startExpanded: isExpanded,
+      };
+      if (cardRef.current) {
+        cardRef.current.style.transition = "none";
+      }
+    },
+    [bodyCollapsible, cardBody, collapsible, isExpanded],
+  );
+
+  const handleDragPointerMove = useCallback((e: ReactPointerEvent<HTMLElement>) => {
+    const d = dragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    const card = cardRef.current;
+    if (!card) return;
+
+    const rawDy = e.clientY - d.startY;
+    const dy = d.startExpanded
+      ? Math.min(Math.max(0, card.offsetHeight - 56), Math.max(0, rawDy))
+      : Math.min(0, Math.max(-24, rawDy));
+    card.style.transform = `translateY(${dy}px)`;
+  }, []);
+
+  const handleDragPointerEnd = useCallback((e: ReactPointerEvent<HTMLElement>) => {
+    const d = dragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+
+    const rawDy = e.clientY - d.startY;
+    const dt = Math.max(1, performance.now() - d.startTime);
+    const vy = rawDy / dt;
+
+    const card = cardRef.current;
+    if (card) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      card.style.transition = reduced ? "" : "transform 200ms ease-out";
+      card.style.transform = reduced ? "" : "translateY(0px)";
+      if (!reduced) {
+        snapTimerRef.current = window.setTimeout(() => {
+          snapTimerRef.current = null;
+          if (cardRef.current) {
+            cardRef.current.style.transition = "";
+            cardRef.current.style.transform = "";
+          }
+        }, 210);
+      }
+    }
+
+    if (e.type === "pointerup") {
+      handledPointerTapRef.current = true;
+      if (Math.abs(rawDy) < 6) {
+        setExpanded((prev) => !prev);
+      } else if (d.startExpanded && (rawDy > 60 || vy > 0.5)) {
+        setExpanded(false);
+      } else if (!d.startExpanded && (rawDy < -24 || -vy > 0.5)) {
+        setExpanded(true);
+      }
+    }
+  }, []);
+
+  const handleDragClick = useCallback(() => {
+    if (handledPointerTapRef.current) {
+      handledPointerTapRef.current = false;
+      return;
+    }
+    setExpanded((prev) => !prev);
+  }, []);
+
+  const clientFracToMap = useCallback(
+    (fx: number, fy: number) => {
+      const v = viewRef.current;
+      const verticalRatio = effectiveAspect / MAP_ASPECT;
+      const mx = Math.min(100, Math.max(0, (fx * 100 - v.left) / v.scale));
+      const my = Math.min(100, Math.max(0, (fy * 100 - v.top) / (v.scale * verticalRatio)));
+      return { x: mx, y: my };
+    },
+    [effectiveAspect],
+  );
+
+  const handleYouDrop = useCallback(
+    (ghostX: number, ghostY: number) => {
+      const vp = viewportRef.current;
+      const cb = onMoveFromRef.current;
+      if (!vp || !cb) return;
+      const rect = vp.getBoundingClientRect();
+      if (
+        rect.width <= 0 ||
+        rect.height <= 0 ||
+        ghostX < rect.left ||
+        ghostX > rect.right ||
+        ghostY < rect.top ||
+        ghostY > rect.bottom
+      ) {
+        return;
+      }
+      const fx = (ghostX - rect.left) / rect.width;
+      const fy = (ghostY - rect.top) / rect.height;
+      setPickingYou(false);
+      cb(clientFracToMap(fx, fy));
+    },
+    [clientFracToMap],
+  );
+
+  const markerDrag = useYouDrag({ onDrop: handleYouDrop });
+
+  const handleTap = useCallback(
+    (fx: number, fy: number) => {
+      if (isPickingYouRef.current && onMoveFromRef.current) {
+        setPickingYou(false);
+        onMoveFromRef.current(clientFracToMap(fx, fy));
+        return;
+      }
+      const cb = onMapClickRef.current;
+      if (!cb) return;
+      cb(clientFracToMap(fx, fy));
+    },
+    [clientFracToMap],
+  );
+
+  const { view, gesturing, adjusted, reset } = useMapGestures({
+    viewportRef,
+    layerRef,
+    base: baseView,
+    viewportAspect: effectiveAspect,
+    bottomInsetPct,
+    onTap: handleTap,
+  });
+
+  useEffect(() => {
+    if (focusKey !== null) {
+      reset();
+    }
+  }, [focusKey, reset]);
+
+  useEffect(() => {
+    viewRef.current = view;
+  }, [view]);
+
+  const roundedScale = Math.round(view.scale * 10) / 10;
+  useEffect(() => {
+    onViewScaleRef.current?.(roundedScale);
+  }, [roundedScale]);
+
+  const outOfView =
+    target !== null &&
+    (!isPointVisible(from, view, effectiveAspect, viewportHeightPx, cardReservePx) ||
+      !isPointVisible(target, view, effectiveAspect, viewportHeightPx, cardReservePx));
+
+  const showCenter = adjusted || focusPoint !== null || (viewMode === "route" && outOfView);
+
+  const roundedDist = path ? Math.round(dist / 10) * 10 : 0;
+  const minutes = path ? pathWalkMinutes(dist) : 0;
+  const collapsedBadge = hotColdBadgeFor(dist);
+
+  const showingOverview = overview && focusPoint === null;
+  const targetToggleLabel = coverMode
+    ? viewMode === "map"
+      ? "Vezi drumul"
+      : "Vezi toată harta"
+    : viewMode === "map"
+      ? "Drumul"
+      : "Toată harta";
+
+  return (
+    <div
+      ref={viewportRef}
+      className={cn(
+        "relative w-full touch-none overflow-hidden bg-surface select-none",
+        fill ? "h-full" : "rounded-xl border border-card-border",
+        gesturing ? "cursor-grabbing" : "cursor-grab",
+        className,
+      )}
+      style={fill ? undefined : { aspectRatio: viewportAspect }}
+    >
+      <div
+        ref={layerRef}
+        className={cn(
+          "absolute",
+          !gesturing && "transition-[left,top,width] duration-500 ease-out-quart",
+        )}
+        style={{
+          width: `${view.scale * 100}%`,
+          left: `${view.left}%`,
+          top: `${view.top}%`,
+        }}
+      >
+        <MapBase className="rounded-none" quiet={quietMap}>
+          {path && path.points.length >= 2 && (
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-[5] size-full"
+            >
+              <polyline
+                points={path.points.map((p) => `${p.x},${p.y}`).join(" ")}
+                fill="none"
+                stroke="var(--primary)"
+                strokeWidth={3}
+                strokeDasharray="6 6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          )}
+
+          {extraMarkers}
+
+          {target?.marker}
+
+          <span
+            role="img"
+            aria-label="Tu ești aici"
+            data-map-ui={onMoveFrom ? "" : undefined}
+            {...(onMoveFrom ? markerDrag.pointerProps : {})}
+            style={{ left: `${from.x}%`, top: `${from.y}%` }}
+            className={cn(
+              "absolute z-30 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center",
+              onMoveFrom
+                ? "pointer-events-auto size-11 touch-none cursor-grab active:cursor-grabbing"
+                : "pointer-events-none size-4",
+            )}
+          >
+            <span className="pointer-events-none relative flex size-4 items-center justify-center">
+              <span className="absolute -inset-1.5 animate-ping rounded-full bg-foreground/30 motion-reduce:animate-none" />
+              <span className="relative size-4 rounded-full border-[3px] border-background bg-foreground" />
+            </span>
+          </span>
+        </MapBase>
+      </div>
+
+      <YouGhost pos={markerDrag.ghost} />
+
+      {(topLeftExtra || onMoveFrom || topLeftBelow) && (
+        <div data-map-ui className="absolute top-3 left-3 z-40 flex flex-col items-start gap-2">
+          <div className="flex items-center gap-2">
+            {topLeftExtra}
+            {onMoveFrom && (
+              <YouChip
+                active={isPickingYou}
+                onTap={() => setPickingYou((prev) => !prev)}
+                onDrop={handleYouDrop}
+              />
+            )}
+          </div>
+          {topLeftBelow}
+        </div>
+      )}
+
+      {isPickingYou && (
+        <div
+          data-map-ui
+          className="absolute inset-x-3 top-3 z-50 flex items-center justify-between gap-3 rounded-xl bg-foreground p-3 text-background"
+        >
+          <span className="text-sm font-semibold">Atinge harta unde ești</span>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setPickingYou(false)}>
+            Anulează
+          </Button>
+        </div>
+      )}
+
+      <div data-map-ui className="absolute top-3 right-3 z-40 flex items-center gap-2">
+        {topRightExtra}
+        {coverMode && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label="Centrează"
+            onClick={(e) => {
+              e.stopPropagation();
+              setFocusPoint({ x: from.x, y: from.y, radiusM: 120 });
+              setOverview(false);
+              reset();
+            }}
+            className="size-11 px-0 md:h-9 md:w-auto md:px-4"
+          >
+            <LocateFixed className="size-4" aria-hidden />
+            <span className="hidden md:inline">Centrează</span>
+          </Button>
+        )}
+        {(!coverMode || viewMode === "route") && showCenter && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label={coverMode ? "Centrează drumul" : "Centrează"}
+            onClick={(e) => {
+              e.stopPropagation();
+              setFocusPoint(null);
+              if (viewMode === "route" && target && path) {
+                setZoomAnchor({ key: target.key, points: path.points });
+              }
+              reset();
+            }}
+            className="size-11 px-0 md:h-9 md:w-auto md:px-4"
+          >
+            <LocateFixed className="size-4" aria-hidden />
+            <span className="hidden md:inline">{coverMode ? "Centrează drumul" : "Centrează"}</span>
+          </Button>
+        )}
+        {coverMode && viewMode === "map" && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label={showingOverview ? "Mărește harta" : "Vezi toată harta"}
+            onClick={(e) => {
+              e.stopPropagation();
+              setFocusPoint(null);
+              setOverview(!showingOverview);
+              reset();
+            }}
+            className="size-11 px-0 md:h-9 md:w-auto md:px-4"
+          >
+            {showingOverview ? (
+              <ZoomIn className="size-4" aria-hidden />
+            ) : (
+              <ZoomOut className="size-4" aria-hidden />
+            )}
+            <span className="hidden md:inline">
+              {showingOverview ? "Mărește harta" : "Vezi toată harta"}
+            </span>
+          </Button>
+        )}
+        {target && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label={targetToggleLabel}
+            onClick={(e) => {
+              e.stopPropagation();
+              setFocusPoint(null);
+              reset();
+              if (viewMode === "map") {
+                if (target && path) {
+                  setZoomAnchor({ key: target.key, points: path.points });
+                }
+                setViewMode("route");
+              } else {
+                setOverview(true);
+                setViewMode("map");
+              }
+            }}
+            className="size-11 px-0 md:h-9 md:w-auto md:px-4"
+          >
+            {viewMode === "map" ? (
+              <Route className="size-4" aria-hidden />
+            ) : (
+              <Maximize2 className="size-4" aria-hidden />
+            )}
+            <span className="hidden md:inline">{targetToggleLabel}</span>
+          </Button>
+        )}
+      </div>
+
+      <div
+        ref={cardRef}
+        data-map-ui
+        className={cn(
+          "absolute inset-x-3 bottom-3 z-40 flex flex-col gap-2 rounded-xl border border-card-border bg-card/95 p-4 backdrop-blur-md md:bottom-6",
+          collapsible && !isExpanded && "pt-1 pb-3",
+          collapsible && isExpanded && (bodyCollapsible || !cardBody) && "pt-1",
+          cardClassName,
+        )}
+      >
+        {collapsible && (bodyCollapsible || !cardBody) && (
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            aria-label={isExpanded ? "Restrânge panoul" : "Extinde panoul"}
+            onPointerDown={handleDragPointerDown}
+            onPointerMove={handleDragPointerMove}
+            onPointerUp={handleDragPointerEnd}
+            onPointerCancel={handleDragPointerEnd}
+            onClick={handleDragClick}
+            className="flex h-7 w-full touch-none items-center justify-center outline-none ui-focus:ring-2 ui-focus:ring-ring"
+          >
+            <span className="h-1 w-10 rounded-full bg-separator" aria-hidden />
+          </button>
+        )}
+        {!isExpanded ? (
+          target ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onPointerDown={handleDragPointerDown}
+                onPointerMove={handleDragPointerMove}
+                onPointerUp={handleDragPointerEnd}
+                onPointerCancel={handleDragPointerEnd}
+                onClick={handleDragClick}
+                className="flex min-w-0 flex-1 touch-none items-center gap-2 text-left outline-none ui-focus:ring-2 ui-focus:ring-ring"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{target.name}</p>
+                  <p className="text-small tabular-nums text-muted-foreground">
+                    {arrived ? arrivedLabel : `${num(roundedDist)} m (${minutes} min)`}
+                  </p>
+                </div>
+                <span
+                  className={cn(
+                    "inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold",
+                    collapsedBadge.badgeClass,
+                  )}
+                >
+                  {collapsedBadge.label}
+                </span>
+              </button>
+              {onPrimaryAction && (
+                <Button
+                  type="button"
+                  variant={primaryActionActive ? "secondary" : "default"}
+                  size="icon"
+                  aria-label={primaryActionLabel ?? "Mergi spre destinație"}
+                  disabled={primaryActionDisabled}
+                  onClick={onPrimaryAction}
+                  className="size-11 shrink-0 rounded-full"
+                >
+                  <Navigation className="size-4" aria-hidden />
+                </Button>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onPointerDown={handleDragPointerDown}
+              onPointerMove={handleDragPointerMove}
+              onPointerUp={handleDragPointerEnd}
+              onPointerCancel={handleDragPointerEnd}
+              onClick={handleDragClick}
+              className="flex min-h-11 touch-none items-center text-left text-small text-muted-foreground outline-none ui-focus:ring-2 ui-focus:ring-ring"
+            >
+              {collapsedLabel}
+            </button>
+          )
+        ) : (
+          <>
+            {cardTop}
+            {cardBody ? (
+              cardBody
+            ) : target ? (
+              <>
+                <div>
+                  <p className="text-h3">{target.name}</p>
+                  {target.detail && (
+                    <p className="text-small text-muted-foreground">{target.detail}</p>
+                  )}
+                  <p className="text-small tabular-nums text-muted-foreground">
+                    {arrived ? arrivedLabel : `${num(roundedDist)} m (${minutes} min pe jos)`}
+                  </p>
+                </div>
+                <HotColdMeter distanceM={dist} />
+                {cardActions}
+              </>
+            ) : (
+              <p className="text-small text-muted-foreground">Alege un prieten sau un loc</p>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
