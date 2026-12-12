@@ -26,6 +26,7 @@ const pont: Variant = {
   points: 42,
   perk: null,
   catalogId: null,
+  products: ["food", "drink"],
   fromWaitMin: 26,
   toWaitMin: 4,
   gainMin: 12,
@@ -45,6 +46,7 @@ const quest: Variant = {
   points: 180,
   perk: "Loc în primele rânduri",
   catalogId: "central-artist-nou",
+  products: [],
   gainMin: null,
   facts: ["NIBIRU Central Stage: 10% plin", "Beneficiu: Loc în primele rânduri", "Puncte: 180, după indiciul de la destinație"],
 };
@@ -104,6 +106,7 @@ describe("the answer", () => {
     ["a refusal", answering(null, "refusal"), "refuz"],
     ["a cut answer", answering(null, "max_tokens"), "răspuns incomplet"],
     ["an error", (() => Promise.reject(new Error("503"))) as Ask, "eroare"],
+    ["no key", (() => Promise.reject(new Error("Could not resolve authentication method. Expected one of apiKey…"))) as Ask, "fără cheie"],
   ])("falls back to the template on %s", async (_, ask, fallback) => {
     expect(await decide(request, ask)).toEqual({ choice: templateFor(pont), author: "template", fallback });
   });

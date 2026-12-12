@@ -19,6 +19,8 @@ export interface Variant {
   points: number;
   perk: string | null;
   catalogId: string | null;
+  /** pont: what the destination sells of what the queue was for; pont-timp: what the queue is for; quest: nothing. */
+  products: Product[];
   /** Estimated waits at the crowded zone and at the destination, in minutes. */
   fromWaitMin: number;
   toWaitMin: number;
@@ -133,6 +135,7 @@ function ponts(input: PlanInput, source: ZoneId): Variant[] {
       points,
       perk: offer?.perk ?? null,
       catalogId: offer?.id ?? null,
+      products: common,
       fromWaitMin: fromWait,
       toWaitMin: toWait,
       gainMin: gain,
@@ -178,6 +181,7 @@ function pontLater(input: PlanInput, source: ZoneId): Variant | null {
     points: 0,
     perk: null,
     catalogId: null,
+    products: sellsOf(source),
     fromWaitMin: fromWait,
     toWaitMin: 0,
     gainMin: null,
@@ -222,6 +226,7 @@ function quests(input: PlanInput): Variant[] {
       points,
       perk: entry.perk,
       catalogId: entry.id,
+      products: [],
       fromWaitMin: 0,
       toWaitMin: 0,
       gainMin: null,

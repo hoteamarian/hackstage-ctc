@@ -8,6 +8,8 @@ import { Logo } from "@/components/logo";
  */
 const NAV = [
   { href: "#harta", label: "Harta" },
+  { href: "#interventii", label: "Intervenții" },
+  { href: "#efectul", label: "Efectul" },
   { href: "#zone", label: "Zone" },
   { href: "#declaratii", label: "Declarații" },
 ];

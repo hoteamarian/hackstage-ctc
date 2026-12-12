@@ -9,11 +9,13 @@
 import { hm, type ZoneId } from "@/data/zones";
 import { askClaude } from "@/quests/ask";
 import { isPlanningMinute } from "@/quests/director";
+import { nightEffect, totals, type Totals } from "@/quests/effect";
 import type { Variant } from "@/quests/planner";
 import { templateDecision } from "@/quests/templates";
+import { useNightEffect } from "@/store/effect";
 import { useFestival } from "@/store/festival";
 import { useSimControls } from "@/store/sim-controls";
-import { getDirector, getSim, organizerView, resetSim } from "./instance";
+import { getDirector, getNightWithout, getSim, organizerView, resetSim } from "./instance";
 import { STEP_S } from "./params";
 
 const PUBLISH_MS = 500;
@@ -29,6 +31,8 @@ let pending = 0; // festival seconds not yet stepped
 let target: number | null = null;
 /** Changes on "Ia-o de la capăt": a decision that comes back for an earlier night is dropped. */
 let night = 0;
+/** The totals at the first pont or quest, and its minute: until then the two nights are the same. */
+let first: { totals: Totals; minute: number } | null = null;
 
 function tick(now: number) {
   const dt = Math.min(MAX_FRAME_MS, now - last);
@@ -77,14 +81,19 @@ async function decide(variants: Variant[]) {
   const decision = controls.mode === "ai" ? await askClaude(director.request(variants)) : templateDecision(variants);
   if (startedFor !== night) return;
   const chosen = variants.find((v) => v.id === decision.choice.variantId) ?? variants[0];
+  first ??= { totals: totals(director.sim), minute: Math.floor(director.sim.minute()) };
   director.launch(chosen, decision.choice, decision.author);
   useSimControls.getState().setDeciding(false);
   publish();
 }
 
-/** The store gets what the organizer sees: the estimate from the signals, not the simulator's truth. */
+/**
+ * The store gets what the organizer sees: the estimate from the signals, not the simulator's truth. "Efectul" gets
+ * the comparison with the same night without ponts and quests, once there is something to compare.
+ */
 export function publish() {
   useFestival.getState().setSnapshot(organizerView());
+  useNightEffect.setState({ effect: first ? nightEffect(getSim(), getNightWithout(), first.totals, first.minute) : null });
 }
 
 /** The organizer declares a zone's level in place of its team (docs/FAZA-2.md, "Declarațiile echipelor"). */
@@ -119,6 +128,7 @@ export function endArenaSet() {
 /** Back to 22:40, with the same seed. */
 export function restart() {
   night += 1;
+  first = null;
   resetSim();
   pending = 0;
   target = null;

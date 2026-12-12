@@ -32,6 +32,7 @@ const variantSchema = z
     points: z.number().int(),
     perk: z.string().max(120).nullable(),
     catalogId: z.string().max(80).nullable(),
+    products: z.array(z.enum(["food", "drink"])).max(2),
     fromWaitMin: z.number().min(0).max(240),
     toWaitMin: z.number().min(0).max(240),
     gainMin: z.number().max(240).nullable(),
@@ -81,6 +82,8 @@ Alege o singură variantă: pe cea care ajută cel mai mult oamenii și festival
 - reason: de ce ai ales varianta, pentru organizator, cel mult 200 de caractere.
 
 Fanul ajunge la fața locului și vede singur cum stau lucrurile, deci folosește doar faptele variantei alese: nu inventa cozi, distanțe, artiști sau oferte. Punctele le stabilește festivalul; dacă le pomenești, scrie exact numărul din fapte.
+
+Mesajul ajunge la toți cei din zonă, iar fiecare decide singur dacă i se potrivește. Când un pont duce spre un loc care vinde doar o parte din ce se vinde la coada de unde pleacă (de pildă doar băuturi, de la o coadă de mâncare), spune în titlu sau în text ce găsește omul acolo, ca să nu pornească degeaba cine caută altceva.
 
 Tonul e calm și prietenos, fără presiune: fără „grăbește-te” sau „ultima șansă”, fără majuscule de accent și fără emoji. Omul alege singur dacă vine. Scrie în română corectă, cu ș și ț cu virgulă; după numere: 1 punct, 2–19 puncte, 20 de puncte și peste.`;
 
@@ -158,9 +161,12 @@ export async function decide(req: QuestRequest, ask: Ask | null, timeLimitMs: nu
     );
   } catch (error) {
     if (signal.aborted) return template(req, "timp depășit");
-    // The SDK throws when the answer does not match the schema (a text too long, an unknown id).
+    // The SDK throws when the answer does not match the schema (a text too long, an unknown id), and before any
+    // request when it finds no credentials (ANTHROPIC_API_KEY unset).
     const message = error instanceof Error ? error.message : String(error);
-    return template(req, message.startsWith("Failed to parse structured output") ? "răspuns invalid" : "eroare");
+    if (message.startsWith("Failed to parse structured output")) return template(req, "răspuns invalid");
+    if (message.startsWith("Could not resolve authentication method")) return template(req, "fără cheie");
+    return template(req, "eroare");
   }
   if (response.stop_reason === "refusal") return template(req, "refuz");
   if (response.stop_reason === "max_tokens") return template(req, "răspuns incomplet");

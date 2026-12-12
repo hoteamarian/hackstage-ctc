@@ -5,11 +5,16 @@ import { Declarations } from "@/components/organizer/declarations";
 import { FestivalStats } from "@/components/organizer/festival-stats";
 import { OrganizerShell } from "@/components/organizer/shell";
 import { TimeControls } from "@/components/organizer/time-controls";
+import { Interventions, InterventionsAside } from "@/components/organizer/interventions";
+import { NightEffect } from "@/components/organizer/night-effect";
 import { HeatLegend, SectionTitle } from "@/components/organizer/ui";
 import { ZoneList } from "@/components/organizer/zone-list";
 import { PhoneFrame } from "@/components/phone/phone-frame";
 
-/** The organizer's screen (docs/PLAN.md, "Forma finală"): the time controls, the map with the heatmap and the zones, the night's figures, the fan's phone on the right. */
+/**
+ * The organizer's screen (docs/PLAN.md, "Forma finală"): the time controls, the map with the heatmap, the zones and
+ * the active ponts and quests, the night's figures, the interventions and their effect, the fan's phone on the right.
+ */
 export default function OrganizerPage() {
   return (
     <OrganizerShell
@@ -36,6 +41,20 @@ export default function OrganizerPage() {
       </section>
 
       <FestivalStats />
+
+      <section aria-labelledby="interventii" className="mt-12 scroll-mt-20">
+        <SectionTitle id="interventii" aside={<InterventionsAside />}>
+          Intervenții
+        </SectionTitle>
+        <Interventions />
+      </section>
+
+      <section aria-labelledby="efectul" className="mt-12 scroll-mt-20">
+        <SectionTitle id="efectul" aside="Față de aceeași seară simulată, fără intervenții">
+          Efectul
+        </SectionTitle>
+        <NightEffect />
+      </section>
 
       <section aria-labelledby="zone" className="mt-12 scroll-mt-20">
         <SectionTitle id="zone">Zone</SectionTitle>

@@ -31,7 +31,7 @@ export function TimeControls() {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" size="icon" onClick={() => setPlaying(!playing)} aria-label={playing ? "Oprește" : "Pornește"}>
+      <Button variant="outline" size="icon" onClick={() => setPlaying(!playing)} aria-label={playing ? "Pune pe pauză" : "Pornește"}>
         {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
       </Button>
       <Segmented label="Viteza" options={SPEEDS} value={speed} onChange={setSpeed} className="mx-0 px-0" />

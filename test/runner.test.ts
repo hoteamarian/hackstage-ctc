@@ -15,6 +15,7 @@ vi.stubGlobal("cancelAnimationFrame", () => {});
 const runner = await import("@/sim/runner");
 const { getDirector, getSim } = await import("@/sim/instance");
 const { useSimControls } = await import("@/store/sim-controls");
+const { useNightEffect } = await import("@/store/effect");
 
 let now = 0;
 /** One frame of 250 ms (the longest the loop takes at once). */
@@ -44,6 +45,7 @@ afterAll(() => {
 beforeEach(() => {
   globalThis.fetch = realFetch;
   runner.restart();
+  expect(useNightEffect.getState().effect).toBeNull();
   useSimControls.setState({ playing: true, speed: 5, mode: "template", deciding: false });
 });
 
@@ -56,6 +58,15 @@ describe("with the template", () => {
     runDirected(expected, hm(23, 40));
     expect(summary(getDirector())).toEqual(summary(expected));
     expect(getSim().truth()).toEqual(expected.sim.truth());
+
+    // "Efectul": from the first one, against the same night without them.
+    runner.publish();
+    const effect = useNightEffect.getState().effect!;
+    expect(effect.since).toBe(expected.interventions[0].startedAt);
+    const alone = createSim(SEED);
+    alone.runUntil(hm(23, 40));
+    expect(effect.centralStageLoad.without).toBe(alone.truth().zones["central-stage"].load);
+    expect(effect.lost.with).toBeLessThan(effect.lost.without);
   });
 
   it("stops on the way at 23:00 for the decisions, when the Arena set ends", () => {

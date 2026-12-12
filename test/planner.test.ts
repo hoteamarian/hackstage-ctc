@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { hm, ZONES, type ZoneId } from "@/data/zones";
 import { plan, queueGrowing, stopReason, type PlanInput } from "@/quests/planner";
 import * as R from "@/quests/rules";
+import { templateFor } from "@/quests/templates";
 import type { FestivalSnapshot, ZoneState } from "@/store/festival";
 
 const quiet = (z: (typeof ZONES)[number]): ZoneState => ({
@@ -40,6 +41,18 @@ describe("planner: ponts", () => {
     expect(pont!.points).toBeLessThanOrEqual(R.PONT_POINTS[1]);
     expect(pont!.gainMin).toBeGreaterThanOrEqual(R.PONT_MIN_GAIN_MIN);
     expect(pont!.maxAccepted).toBeGreaterThan(0);
+  });
+
+  it("says what is there when the destination sells only part of what the queue was for", () => {
+    // Food Corner sells food and drinks; a bar, only drinks. Everyone at Food Corner gets the message, and decides.
+    const variants = plan(input(view({ "food-corner": { waitMin: 30, load: 1 } }), { queues: { "food-corner": [800, 700, 600] } }));
+    const toBar = variants.find((v) => v.kind === "pont" && v.from === "food-corner" && v.to?.startsWith("bar-"));
+    expect(toBar?.products).toEqual(["drink"]);
+    const text = templateFor(toBar!);
+    expect(text.title.startsWith("Băuturi:")).toBe(true);
+    expect(text.text.startsWith("Pentru băuturi:")).toBe(true);
+    const both = variants.find((v) => v.kind === "pont" && v.from === "food-corner" && v.to === "beraria");
+    if (both) expect(templateFor(both).title).toBe("Coadă scurtă la Berăria NIBIRU");
   });
 
   it("never sends people to a place that does not sell what the queue was for", () => {
