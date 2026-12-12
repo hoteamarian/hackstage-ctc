@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Award, Gift } from "lucide-react";
+import { Coins, Gift } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { IconCircle } from "@/components/icon-circle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -81,9 +82,7 @@ export function RewardDialog({ reward, sponsor, voucher, onClose }: RewardDialog
         )}
 
         <DialogHeader className="relative items-center text-center">
-          <div className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <Award className="size-6" aria-hidden />
-          </div>
+          <IconCircle icon={Coins} tone="dark" size="lg" />
           <DialogTitle className="text-h3">{reward?.title ?? ""}</DialogTitle>
           {sponsor ? (
             <DialogDescription className="flex items-center justify-center gap-1.5">
@@ -97,7 +96,9 @@ export function RewardDialog({ reward, sponsor, voucher, onClose }: RewardDialog
 
         {reward && (
           <div className="relative flex flex-col items-center gap-2 text-center">
-            <p className="text-h2 tabular-nums">+{num(reward.coins)} Beach, Coins!</p>
+            <p className="text-3xl font-bold leading-tight tabular-nums sm:text-4xl">
+              +{num(reward.coins)} Beach, Coins!
+            </p>
             {voucher && (
               <p className="inline-flex items-center gap-1.5 rounded-lg bg-surface px-3 py-2 text-sm font-semibold">
                 <Gift className="size-4 shrink-0" aria-hidden />

@@ -24,7 +24,7 @@ export function TrophyGrid({ tickets, onLevelUp }: TrophyGridProps) {
   return (
     <section aria-labelledby="pass-trophies-title" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="pass-trophies-title" className="text-h3">
+        <h2 id="pass-trophies-title" className="text-section">
           Trofee
         </h2>
         <span className="text-small tabular-nums text-muted-foreground">

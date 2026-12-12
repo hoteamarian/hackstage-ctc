@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { PassLevel } from "@/data/pass";
 import { PageShell } from "@/components/page-shell";
+import { PageTitle } from "@/components/page-title";
 import { Card } from "@/components/ui/card";
 import { num } from "@/lib/format";
 import { LevelCard } from "./LevelCard";
@@ -21,7 +22,7 @@ export function PassScreen({ className }: { className?: string } = {}) {
 
   return (
     <PageShell className={className}>
-      <h1 className="text-h1">Fan Pass</h1>
+      <PageTitle title="Fan Pass" />
 
       <div className="mt-6 flex flex-col gap-6 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-8">
         <div className="contents lg:sticky lg:top-24 lg:flex lg:flex-col lg:gap-6">
@@ -30,7 +31,7 @@ export function PassScreen({ className }: { className?: string } = {}) {
           </div>
 
           <Card className="order-5 p-4 lg:order-none">
-            <h2 className="text-h3">Shop</h2>
+            <h2 className="text-section">Shop</h2>
             <p className="mt-1 text-small text-muted-foreground">
               Ai {num(coins)} Beach, Coins! de cheltuit.
             </p>

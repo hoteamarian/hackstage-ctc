@@ -498,6 +498,15 @@ export function RouteMap({
   const minutes = path ? pathWalkMinutes(dist) : 0;
   const collapsedBadge = hotColdBadgeFor(dist);
 
+  const showingOverview = overview && focusPoint === null;
+  const targetToggleLabel = coverMode
+    ? viewMode === "map"
+      ? "Vezi drumul"
+      : "Vezi toată harta"
+    : viewMode === "map"
+      ? "Drumul"
+      : "Toată harta";
+
   return (
     <div
       ref={viewportRef}
@@ -559,12 +568,30 @@ export function RouteMap({
 
       <div data-map-ui className="absolute top-3 right-3 z-40 flex items-center gap-2">
         {topRightExtra}
-        {showCenter && (
+        {coverMode && (
           <Button
             type="button"
             variant="secondary"
             size="sm"
             aria-label="Centrează"
+            onClick={(e) => {
+              e.stopPropagation();
+              setFocusPoint({ x: from.x, y: from.y, radiusM: 120 });
+              setOverview(false);
+              reset();
+            }}
+            className="size-11 px-0 md:h-9 md:w-auto md:px-4"
+          >
+            <LocateFixed className="size-4" aria-hidden />
+            <span className="hidden md:inline">Centrează</span>
+          </Button>
+        )}
+        {(!coverMode || viewMode === "route") && showCenter && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label={coverMode ? "Centrează drumul" : "Centrează"}
             onClick={(e) => {
               e.stopPropagation();
               setFocusPoint(null);
@@ -576,28 +603,31 @@ export function RouteMap({
             className="size-11 px-0 md:h-9 md:w-auto md:px-4"
           >
             <LocateFixed className="size-4" aria-hidden />
-            <span className="hidden md:inline">Centrează</span>
+            <span className="hidden md:inline">{coverMode ? "Centrează drumul" : "Centrează"}</span>
           </Button>
         )}
-        {coverMode && viewMode === "map" && focusPoint === null && (
+        {coverMode && viewMode === "map" && (
           <Button
             type="button"
             variant="secondary"
             size="sm"
-            aria-label={overview ? "Mărește" : "Toată harta"}
+            aria-label={showingOverview ? "Mărește harta" : "Vezi toată harta"}
             onClick={(e) => {
               e.stopPropagation();
-              setOverview((v) => !v);
+              setFocusPoint(null);
+              setOverview(!showingOverview);
               reset();
             }}
             className="size-11 px-0 md:h-9 md:w-auto md:px-4"
           >
-            {overview ? (
+            {showingOverview ? (
               <ZoomIn className="size-4" aria-hidden />
             ) : (
               <ZoomOut className="size-4" aria-hidden />
             )}
-            <span className="hidden md:inline">{overview ? "Mărește" : "Toată harta"}</span>
+            <span className="hidden md:inline">
+              {showingOverview ? "Mărește harta" : "Vezi toată harta"}
+            </span>
           </Button>
         )}
         {target && (
@@ -605,7 +635,7 @@ export function RouteMap({
             type="button"
             variant="secondary"
             size="sm"
-            aria-label={viewMode === "map" ? "Drumul" : "Toată harta"}
+            aria-label={targetToggleLabel}
             onClick={(e) => {
               e.stopPropagation();
               setFocusPoint(null);
@@ -627,9 +657,7 @@ export function RouteMap({
             ) : (
               <Maximize2 className="size-4" aria-hidden />
             )}
-            <span className="hidden md:inline">
-              {viewMode === "map" ? "Drumul" : "Toată harta"}
-            </span>
+            <span className="hidden md:inline">{targetToggleLabel}</span>
           </Button>
         )}
       </div>

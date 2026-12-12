@@ -193,28 +193,13 @@ export function HuntPanel({
             <div
               key={step.placeId}
               className={cn(
-                "flex items-center gap-2.5 rounded-xl border border-card-border bg-card px-3 py-2 text-sm",
-                isCurrent && "border-primary ring-1 ring-primary",
+                "flex items-center gap-3 rounded-2xl bg-card px-3.5 py-2.5 text-sm",
+                isCurrent ? "border-2 border-foreground" : "border border-card-border",
                 !isDone && !isCurrent && "opacity-50",
               )}
             >
-              <span
-                className={cn(
-                  "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums",
-                  isDone
-                    ? "bg-brand-gold text-black"
-                    : isCurrent
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground",
-                )}
-              >
-                {isDone ? (
-                  <Check className="size-3.5 stroke-[2.5]" aria-hidden />
-                ) : !isCurrent ? (
-                  <Lock className="size-3.5" aria-hidden />
-                ) : (
-                  idx + 1
-                )}
+              <span className="shrink-0 text-2xl font-bold tabular-nums text-muted-foreground">
+                {String(idx + 1).padStart(2, "0")}
               </span>
 
               <div className="min-w-0 flex-1">
@@ -230,6 +215,12 @@ export function HuntPanel({
                   </p>
                 )}
               </div>
+
+              {isDone ? (
+                <Check className="size-4 shrink-0 stroke-[2.5] text-foreground" aria-hidden />
+              ) : !isCurrent ? (
+                <Lock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              ) : null}
             </div>
           );
         })}

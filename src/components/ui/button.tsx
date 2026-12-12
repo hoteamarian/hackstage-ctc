@@ -15,9 +15,9 @@ const buttonVariants = cva(
       variant: {
         // Primary: pink, black text (11.2:1). Only for the main action on a screen.
         default: "bg-primary text-primary-foreground ui-hover:bg-primary/85",
-        // Secondary: outlined pill.
-        outline: "border-input bg-background text-foreground ui-hover:bg-muted",
-        secondary: "border-input bg-background text-foreground ui-hover:bg-muted",
+        // Secondary & outline: white pill with crisp 2px foreground border (template slide-19).
+        outline: "border-2 border-foreground bg-background text-foreground ui-hover:bg-muted",
+        secondary: "border-2 border-foreground bg-background text-foreground ui-hover:bg-muted",
         ghost: "text-foreground ui-hover:bg-muted",
         destructive: "bg-danger text-danger-foreground ui-hover:bg-danger/90",
         link: "rounded-sm px-0 text-foreground underline underline-offset-4 ui-hover:text-muted-foreground",

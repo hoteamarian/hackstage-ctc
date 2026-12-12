@@ -7,8 +7,8 @@ import { addPoints, resetPass } from "./pass-store";
 
 export function PassDemoTools() {
   return (
-    <Card className="p-4">
-      <h2 className="text-h3">Demo</h2>
+    <Card className="border-0 bg-sand p-4">
+      <h2 className="text-section">Demo</h2>
       <p className="mt-1 text-small text-muted-foreground">
         XP-ul vine din biletele scanate. Quest-urile dau Beach, Coins!.
       </p>

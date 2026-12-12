@@ -99,6 +99,7 @@
   --color-series-5: var(--series-5);
   --color-surface: var(--surface);
   --color-surface-tint: var(--surface-tint);
+  --color-sand: var(--sand);
   --color-ticket: var(--ticket);
   --color-ticket-foreground: var(--ticket-foreground);
   --color-ticket-muted: var(--ticket-muted);
@@ -124,24 +125,24 @@
 /* ---------- NIBIRU · light (default) ---------- */
 :root {
   --background: #fff;
-  --foreground: #303030;
+  --foreground: #1a1a1a;
   --card: #fff;
-  --card-foreground: #000;
+  --card-foreground: #1a1a1a;
   --popover: #fff;
-  --popover-foreground: #000;
-  --primary: #ffa0d1;
+  --popover-foreground: #1a1a1a;
+  --primary: #ffa4d7;
   --primary-foreground: #000;
   --secondary: #f4f4f5;
   --secondary-foreground: #18181b;
   --muted: #f4f4f5;
-  /* #303030 at 72%: 5.4:1 on white, 5.2:1 on --surface-tint and --surface */
-  --muted-foreground: #303030b8;
+  /* #6b6b6b: 5.33:1 on white, 4.89:1 on --surface */
+  --muted-foreground: #6b6b6b;
   --accent: #ffafaf;
   --accent-foreground: #000;
   --destructive: #e40014;
   --border: #e7e5e4; /* decorative, neutral */
   --input: #8a8a8a; /* outline of fields and controls, >= 3:1 */
-  --ring: #303030;
+  --ring: #1a1a1a;
   --chart-1: #f8a7d3;
   --chart-2: #f872b7;
   --chart-3: #ed4b9b;
@@ -169,7 +170,8 @@
   --danger-foreground: #fff;
   --danger-text: #c4000f; /* text: 6.3:1 on white, 5.8:1 on tint */
   --separator: #ebebeb;
-  --card-border: #ff93d9; /* card outline, as on nibiru.net (decorative) */
+  --card-border: #d9d9d9; /* subtle neutral card outline, per template */
+  --sand: #f7ede2;
   /* Live Ticket object (DESIGN.md §2 exception: ticket illustration). White text: 18.6:1; muted: 9.1:1. */
   --ticket: #141117;
   --ticket-raised: #1f1b24;
@@ -248,23 +250,43 @@
   }
 }
 
-/* Type scale (DESIGN.md §4): sentence case, 700, tracking -0.02em. */
+@utility bg-nibiru-glow {
+  background:
+    radial-gradient(60% 50% at 25% 20%, #5b5bd6cc, transparent 70%),
+    radial-gradient(55% 45% at 75% 15%, #e04fb0cc, transparent 70%),
+    radial-gradient(40% 35% at 100% 0%, #ffa4d7, transparent 70%),
+    linear-gradient(180deg, #6b3fa0 0%, #3a1f5c 55%, #1a1030 100%);
+}
+
+/* Type scale (template NIBIRU): display/h1/section uppercase, h3 sentence case. */
 @utility text-display {
   font-size: 2.5rem;
-  line-height: 1;
+  line-height: 0.95;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
   @media (min-width: 48rem) {
     font-size: 4rem;
   }
 }
 @utility text-h1 {
-  font-size: 2rem;
+  font-size: 2.25rem;
   line-height: 1.05;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
   @media (min-width: 48rem) {
-    font-size: 2.75rem;
+    font-size: 3.5rem;
+  }
+}
+@utility text-section {
+  font-size: 1.125rem;
+  line-height: 1.2;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  @media (min-width: 48rem) {
+    font-size: 1.375rem;
   }
 }
 @utility text-h2 {

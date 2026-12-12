@@ -9,10 +9,10 @@ import {
   ShoppingBag,
   Target,
   Users,
-  type LucideIcon,
 } from "lucide-react";
 import { FESTIVALS } from "@/data/festivals";
 import { MISSIONS } from "@/data/missions";
+import { IconCircle } from "@/components/icon-circle";
 import { getLocation } from "@/components/map/locations";
 import { PageShell } from "@/components/page-shell";
 import { LevelCard } from "@/components/pass/LevelCard";
@@ -22,7 +22,7 @@ import { mediaFor } from "@/lib/media";
 
 interface HomeRow {
   href: string;
-  icon: LucideIcon;
+  icon: typeof Target;
   title: string;
   subtitle: string;
 }
@@ -114,7 +114,7 @@ export function HomeScreen() {
             aria-hidden
             className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/65 to-transparent"
           />
-          <h1 className="text-display absolute bottom-4 left-4 text-white sm:bottom-5 sm:left-6">
+          <h1 className="text-display absolute bottom-4 left-4 text-primary sm:bottom-5 sm:left-6 lg:text-[5rem]">
             Fan Pass
           </h1>
         </div>
@@ -128,26 +128,23 @@ export function HomeScreen() {
             <LevelCard xp={xp} coins={coins} level={level} next={next} />
           </Link>
 
-          <section className="mt-6">
-            <h2 className="text-h3">Acum</h2>
+          <section className="mt-10 lg:mt-12">
+            <h2 className="text-section">Acum</h2>
             <div className="mt-2 divide-y divide-separator">
-              {rows.map((row) => {
-                const Icon = row.icon;
-                return (
-                  <Link
-                    key={`${row.href}-${row.title}`}
-                    href={row.href}
-                    className="flex min-h-14 items-center gap-3 rounded-lg py-3 transition-colors outline-none ui-hover:bg-muted/50 ui-focus:ring-2 ui-focus:ring-ring"
-                  >
-                    <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{row.title}</p>
-                      <p className="truncate text-small text-muted-foreground">{row.subtitle}</p>
-                    </div>
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  </Link>
-                );
-              })}
+              {rows.map((row) => (
+                <Link
+                  key={`${row.href}-${row.title}`}
+                  href={row.href}
+                  className="flex min-h-14 items-center gap-3 rounded-lg py-3 transition-colors outline-none ui-hover:bg-muted/50 ui-focus:ring-2 ui-focus:ring-ring"
+                >
+                  <IconCircle icon={row.icon} tone="pink" size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{row.title}</p>
+                    <p className="truncate text-small text-muted-foreground">{row.subtitle}</p>
+                  </div>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                </Link>
+              ))}
             </div>
           </section>
         </div>

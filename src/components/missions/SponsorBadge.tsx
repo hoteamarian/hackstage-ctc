@@ -9,8 +9,8 @@ interface SponsorBadgeProps {
 
 const SIZE_CLASS = {
   sm: "size-6 text-[10px]",
-  md: "size-8 text-xs",
-  lg: "size-11 text-sm",
+  md: "size-10 text-xs",
+  lg: "size-12 text-sm",
 } as const;
 
 export function SponsorBadge({ sponsor, size = "md", className }: SponsorBadgeProps) {
@@ -18,7 +18,7 @@ export function SponsorBadge({ sponsor, size = "md", className }: SponsorBadgePr
     <span
       aria-hidden
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-md font-bold select-none",
+        "inline-flex shrink-0 items-center justify-center rounded-full font-bold select-none",
         SIZE_CLASS[size],
         sponsor.colorClass,
         sponsor.fgClass,

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
+import { PageTitle } from "@/components/page-title";
 import { usePass, type Order } from "@/components/pass/pass-store";
 import { SHOP_CATEGORIES, SHOP_ITEMS, type ShopItem } from "@/data/shop";
 import { num } from "@/lib/format";
@@ -19,7 +20,7 @@ export function ShopScreen({ className }: { className?: string } = {}) {
 
   return (
     <PageShell className={className}>
-      <h1 className="text-h1">Shop</h1>
+      <PageTitle title="Shop" />
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-sm font-semibold tabular-nums">
@@ -46,12 +47,12 @@ export function ShopScreen({ className }: { className?: string } = {}) {
         </p>
       )}
 
-      <div className="mt-6 flex flex-col gap-6">
+      <div className="mt-6 flex flex-col gap-10 lg:gap-12">
         {SHOP_CATEGORIES.map((category) => {
           const items = SHOP_ITEMS.filter((i) => i.category === category);
           return (
             <section key={category} aria-labelledby={`shop-cat-${category}`} className="flex flex-col gap-3">
-              <h2 id={`shop-cat-${category}`} className="text-h3">
+              <h2 id={`shop-cat-${category}`} className="text-section">
                 {category}
               </h2>
               <div className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-3">

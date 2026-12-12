@@ -22,7 +22,7 @@ export function PassTrack({ level, claimed }: PassTrackProps) {
 
   return (
     <section aria-labelledby="pass-track-title" className="flex flex-col gap-3">
-      <h2 id="pass-track-title" className="text-h3">
+      <h2 id="pass-track-title" className="text-section">
         Recompense pe pass
       </h2>
 
@@ -52,22 +52,13 @@ export function PassTrack({ level, claimed }: PassTrackProps) {
                 <div className="pb-2.5">
                   <div
                     className={cn(
-                      "flex min-h-16 items-center gap-3 rounded-xl border border-card-border bg-card px-3.5 py-3",
-                      isCurrent && "ring-2 ring-primary",
+                      "flex min-h-16 items-center gap-4 rounded-2xl bg-card px-4 py-3",
+                      isCurrent ? "border-2 border-foreground" : "border border-card-border",
                       locked && "opacity-50",
                     )}
                   >
-                    <span
-                      className={cn(
-                        "flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular-nums",
-                        isCurrent
-                          ? "bg-primary text-primary-foreground"
-                          : locked
-                            ? "bg-muted text-muted-foreground"
-                            : "bg-foreground text-background",
-                      )}
-                    >
-                      {reward.level}
+                    <span className="shrink-0 text-2xl font-bold tabular-nums text-muted-foreground">
+                      {String(reward.level).padStart(2, "0")}
                     </span>
 
                     <div className="min-w-0 flex-1">

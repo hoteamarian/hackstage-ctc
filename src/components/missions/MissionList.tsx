@@ -63,7 +63,7 @@ export function MissionList({
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h2 className="text-h3">Misiuni pe hartă</h2>
+        <h2 className="text-section">Misiuni pe hartă</h2>
         <p className="text-small text-muted-foreground tabular-nums">
           {availableCount} disponibile · {doneCount} făcute
         </p>
@@ -76,7 +76,7 @@ export function MissionList({
               <SponsorBadge sponsor={sponsor} size="md" className="mt-0.5" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                  <p className="truncate text-sm font-semibold">{sponsor.name}</p>
+                  <p className="truncate text-h3">{sponsor.name}</p>
                   <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
                     până la {num(maxCoins)} Beach, Coins!
                   </span>
@@ -126,7 +126,9 @@ export function MissionList({
                         18+
                       </span>
                     ) : (
-                      <span>+{num(mission.coins)} Beach, Coins!</span>
+                      <span className="rounded-full bg-primary px-2.5 py-0.5 text-black">
+                        +{num(mission.coins)} Beach, Coins!
+                      </span>
                     )}
                   </div>
                 </button>

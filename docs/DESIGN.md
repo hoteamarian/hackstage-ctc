@@ -1,3 +1,5 @@
+> **Actualizare 12 dec 2026, stilul din template.** Unde secțiunile 2–5 contrazic template-ul de prezentare (`docs/design-reference/template/`), câștigă template-ul: vezi `.ai/DECISIONS.md`, „Stilul din template”. Textele urmează `docs/AUDIT-TEXT.md`.
+
 > **Adaptare pentru hackstage-ctc (12 dec 2026).** Copiat din `eps-main/DESIGN.md`. Se aplică: principiile (§1–2), culorile, tipografia, spațiul, mișcarea, componentele de bază, navigația. **Nu se aplică** secțiunile despre bilete, coadă, checkout, valuri de preț, Living Ticket, organizator/Studio și NIBIRU AI: acelea nu sunt în scope-ul nostru (vezi `PLAN.md`). La conflict, câștigă `.ai/DECISIONS.md`, apoi `PLAN.md`, apoi documentul ăsta. Momentele noi ale paginilor noastre (hartă, sezon, ghicește etc.) se declară în `.ai/DECISIONS.md`.
 
 # DESIGN.md: sistemul de design NIBIRU (redesign)

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Gift } from "lucide-react";
 import { SponsorBadge } from "@/components/missions/SponsorBadge";
 import { PageShell } from "@/components/page-shell";
+import { PageTitle } from "@/components/page-title";
 import { usePass, type Order } from "@/components/pass/pass-store";
 import { Card } from "@/components/ui/card";
 import { sponsorOf } from "@/data/missions";
@@ -59,7 +60,7 @@ export function OrdersScreen() {
       >
         ← Shop
       </Link>
-      <h1 className="mt-1 text-h1">Comenzile mele</h1>
+      <PageTitle title="Comenzile mele" className="mt-1" />
 
       {orders.length === 0 ? (
         <Card className="mt-6 p-5 text-center lg:max-w-[480px]">
@@ -72,10 +73,10 @@ export function OrdersScreen() {
           </Link>
         </Card>
       ) : (
-        <div className="mt-6 flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
+        <div className="mt-6 flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
           {readyOrders.length > 0 && (
             <section aria-labelledby="orders-ready-title" className="flex flex-col gap-3">
-              <h2 id="orders-ready-title" className="text-h3">
+              <h2 id="orders-ready-title" className="text-section">
                 De ridicat
               </h2>
               {renderList(readyOrders)}
@@ -84,7 +85,7 @@ export function OrdersScreen() {
 
           {pickedOrders.length > 0 && (
             <section aria-labelledby="orders-picked-title" className="flex flex-col gap-3">
-              <h2 id="orders-picked-title" className="text-h3">
+              <h2 id="orders-picked-title" className="text-section">
                 Ridicate
               </h2>
               {renderList(pickedOrders)}

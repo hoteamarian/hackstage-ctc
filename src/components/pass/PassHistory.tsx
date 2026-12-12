@@ -28,7 +28,7 @@ export function PassHistory({ entries }: PassHistoryProps) {
 
   return (
     <section aria-labelledby="pass-history-title" className="flex flex-col gap-3">
-      <h2 id="pass-history-title" className="text-h3">
+      <h2 id="pass-history-title" className="text-section">
         Istoric
       </h2>
 

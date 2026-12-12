@@ -56,5 +56,10 @@
 - T-027 „Tu” în același loc pe /map, /missions și /hunts (sessionStorage); ping-ul primit pe orice pagină, „Arată pe hartă” duce la /map?friend=…: REVIEW OK (fix mic în GlobalPing la review). După: scriptul de demo (docs/DEMO.md) și o trecere cap-coadă pe iPhone.
 - T-028 pe desktop, Acasă, Pass, Shop și Comenzile mele pe lățimea header-ului (1200 px), pe coloane; pe telefon neschimbat: REVIEW OK.
 - T-029 harta pe tot ecranul pe telefon (/map, /missions, /hunts), cu „Toată harta” / „Mărește”: REVIEW OK (fix mic în coverView la review).
+- T-030 „Centrează pe mine” pe /map, /missions, /hunts; /map fără misiuni: REVIEW OK.
+- T-031 auditul textelor, doar raportul docs/COPY-FAN.md, apoi aprobarea lui Sebi: raport gata, REVIEW OK, aprobat de Sebi cu corecturile; se aplică în T-031-apply.
+- T-032 stilul din template, partea 1 (tokeni, titluri, IconCircle, butoane): REVIEW OK.
+- T-033 stilul din template, partea 2 (ecranele): REVIEW OK.
+- T-031-apply aplică textele aprobate (Shop rămâne, notele de demo curățate cu „Cod pentru demo: 4821”, termenii de festival rămân, 10 corecturi): de făcut, după T-033.
 - Apoi: perfecționăm tot (Hartă, Pass, Shop, Misiuni) până merge cap-coadă; integrarea cu `marian` mai târziu.
 - Misiunile și treasure hunt-ul sunt ale lui Sebi (după artefactul „Misiuni și treasure hunt”); după T-018 vine shop-ul (T-019), apoi misiunile.
