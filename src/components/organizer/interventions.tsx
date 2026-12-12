@@ -24,6 +24,34 @@ export function Interventions() {
   );
 }
 
+/** On Live: the active ponts and quests as compact cards under the map, with "Oprește". */
+export function ActiveInterventions() {
+  const interventions = useFestival((s) => s.interventions);
+  const minute = useFestival((s) => s.minute);
+  const active = interventions.filter((i) => i.status === "active").reverse();
+  if (active.length === 0) return <p className="mt-3 text-muted-foreground">Nicio intervenție activă.</p>;
+  return (
+    <ul className="mt-3 grid gap-3 md:grid-cols-3">
+      {active.map((i) => (
+        <li key={i.id} className="flex flex-col rounded-lg border border-separator p-4">
+          <p className="text-sm text-muted-foreground">{KIND[i.kind]}</p>
+          <Path intervention={i} />
+          <p className="mt-2 text-sm">{i.title}</p>
+          <p className="mt-2 text-sm tabular-nums text-muted-foreground">
+            {num(i.accepted)} au acceptat · {num(i.arrived)} au ajuns
+          </p>
+          <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+            <span className="text-sm tabular-nums text-muted-foreground">încă {Math.max(0, i.endsAt - minute)} min</span>
+            <Button variant="outline" onClick={() => stopIntervention(i.id)}>
+              Oprește
+            </Button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Totals for the section's title: points given over the night. */
 export function InterventionsAside() {
   const points = useFestival((s) => s.interventions.reduce((n, i) => n + i.pointsGiven, 0));

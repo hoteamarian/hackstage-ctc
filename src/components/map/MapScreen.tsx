@@ -16,7 +16,8 @@ import { useFriendFinder } from "./use-friend-finder";
 import { useMeetup } from "./use-meetup";
 import type { MapPoint } from "./use-simulated-walk";
 
-export function MapScreen() {
+/** `className` sizes the screen from outside (the phone on the organizer page, the fan's Hartă tab). */
+export function MapScreen({ className }: { className?: string } = {}) {
   const reduceMotion = useReducedMotion();
   const locations = useMemo(() => getLocations(), []);
 
@@ -300,7 +301,7 @@ export function MapScreen() {
   }, [friendFinder.onArrive, handleMeetupArrive, isMeetupFocused, meetup.mode]);
 
   return (
-    <div className="relative h-[calc(100dvh-var(--demo-band-h)-4rem-var(--tabbar-h))] w-full">
+    <div className={cn("relative h-[calc(100dvh-var(--demo-band-h)-4rem-var(--tabbar-h))] w-full", className)}>
       <RouteMap
         from={displayPos}
         target={activeTarget}
