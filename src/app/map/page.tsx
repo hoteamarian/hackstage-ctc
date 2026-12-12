@@ -5,6 +5,11 @@ export const metadata: Metadata = {
   title: "Hartă · Fan Pass · NIBIRU",
 };
 
-export default function MapPage() {
-  return <MapScreen />;
+export default async function MapPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ friend?: string }>;
+}) {
+  const { friend } = await searchParams;
+  return <MapScreen initialFriendId={friend} />;
 }

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Menu } from "@base-ui/react/menu";
 import { Award, RotateCcw, User } from "lucide-react";
 import { toast } from "sonner";
+import { resetYou } from "@/components/map/you-position";
 import { resetPass, usePass } from "@/components/pass/pass-store";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,7 @@ function AccountMenu() {
 
   function handleReset() {
     resetPass();
+    resetYou();
     toast("Demo resetat");
   }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HUNT, huntZone } from "@/data/hunt";
 import { distanceM } from "@/data/map";
 import { MISSIONS, sponsorOf, type Sponsor } from "@/data/missions";
@@ -8,6 +8,7 @@ import { getLocation } from "@/components/map/locations";
 import { RouteMap, type RouteTarget } from "@/components/map/RouteMap";
 import { useChaseWalk } from "@/components/map/use-chase-walk";
 import type { MapPoint } from "@/components/map/use-simulated-walk";
+import { saveYou, useStoredYou } from "@/components/map/you-position";
 import { setAdult, usePass } from "@/components/pass/pass-store";
 import { Segmented } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,15 @@ export function MissionsScreen({
 
   const [mode, setMode] = useState<ScreenMode>(initialMode);
   const [start, setStart] = useState<MapPoint>(initialStart);
+  const stored = useStoredYou();
+  const [appliedStored, setAppliedStored] = useState(false);
+  if (!appliedStored && stored) {
+    setAppliedStored(true);
+    setStart(stored);
+  } else if (appliedStored && !stored) {
+    setAppliedStored(false);
+    setStart(initialStart);
+  }
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [reward, setReward] = useState<{
     title: string;
@@ -90,6 +100,24 @@ export function MissionsScreen({
   }, [currentZone, mode, selectedLoc]);
 
   const walk = useChaseWalk(start, chaseTarget);
+
+  const latestPosRef = useRef(walk.pos);
+  useEffect(() => {
+    latestPosRef.current = walk.pos;
+    const timer = window.setTimeout(() => {
+      setAppliedStored(true);
+      saveYou(walk.pos);
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [walk.pos]);
+
+  useEffect(() => {
+    return () => {
+      saveYou(latestPosRef.current);
+    };
+  }, []);
 
   const huntKey =
     mode === "hunt" && hunt.started && !hunt.finished && currentHuntStep && currentZone

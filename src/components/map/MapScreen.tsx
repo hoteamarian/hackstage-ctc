@@ -20,10 +20,11 @@ import { useFriendFinder } from "./use-friend-finder";
 import { useMeetup } from "./use-meetup";
 import { usePlaceTarget } from "./use-place-target";
 import type { MapPoint } from "./use-simulated-walk";
+import { saveYou, useStoredYou } from "./you-position";
 
 type MapFocus = "friend" | "meetup" | "place";
 
-export function MapScreen() {
+export function MapScreen({ initialFriendId }: { initialFriendId?: string } = {}) {
   const reduceMotion = useReducedMotion();
   const locations = useMemo(() => getLocations(), []);
 
@@ -33,6 +34,15 @@ export function MapScreen() {
   }, [locations]);
 
   const [start, setStart] = useState<MapPoint>(initialStart);
+  const stored = useStoredYou();
+  const [appliedStored, setAppliedStored] = useState(false);
+  if (!appliedStored && stored) {
+    setAppliedStored(true);
+    setStart(stored);
+  } else if (appliedStored && !stored) {
+    setAppliedStored(false);
+    setStart(initialStart);
+  }
   const [focus, setFocus] = useState<MapFocus>("friend");
   const [viewScale, setViewScale] = useState(1);
   const [fullscreen, setFullscreen] = useState(false);
@@ -85,6 +95,24 @@ export function MapScreen() {
 
   const walk = useChaseWalk(start, chaseTarget);
   const you = useMemo(() => ({ pos: walk.pos, stop: walk.stop }), [walk.pos, walk.stop]);
+
+  const latestPosRef = useRef(walk.pos);
+  useEffect(() => {
+    latestPosRef.current = walk.pos;
+    const timer = window.setTimeout(() => {
+      setAppliedStored(true);
+      saveYou(walk.pos);
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [walk.pos]);
+
+  useEffect(() => {
+    return () => {
+      saveYou(latestPosRef.current);
+    };
+  }, []);
 
   const pinSize: "sm" | "md" = viewScale < 2 ? "sm" : "md";
   const placeTarget = usePlaceTarget(pinSize);
@@ -207,6 +235,16 @@ export function MapScreen() {
     },
     [selectFriend],
   );
+
+  const didInitFriendRef = useRef(false);
+  useEffect(() => {
+    // Rulează o singură dată la montare când URL-ul are ?friend=...
+    if (didInitFriendRef.current) return;
+    didInitFriendRef.current = true;
+    if (initialFriendId) {
+      handleShowPingSender(initialFriendId);
+    }
+  }, [handleShowPingSender, initialFriendId]);
 
   const activeTarget =
     meetup.mode === "composing" || isMeetupFocused

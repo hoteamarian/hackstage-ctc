@@ -53,6 +53,6 @@
 - T-024 harta se centrează cu zoom pe prietenul, locul, punctul de întâlnire sau misiunea aleasă; la hunt, pe zona fiecărui indiciu; tab-ul Misiuni activ și pe /hunts: REVIEW OK, de confirmat pe iPhone. (Overlay-ul hunt-ului nu acoperă „Tu”: markerul e z-30, deasupra lui.)
 - T-025 pagina de start ca panou (nivel, misiune, hunt, trofee, comenzi, shop, prieteni), fără link-uri moarte (Squad-uri, Clasament): REVIEW OK.
 - T-026 sponsorii în centru (cerut de Sebi): 5 sponsori fictivi + NIBIRU, misiuni grupate pe sponsori, monogramă, „Vezi standul”, vouchere de la sponsori ridicate cu QR la stand, hunt-ul oferit de Lunar Mobile cu final la standul lui: REVIEW OK.
-- Apoi: T-027 aceeași poziție „Tu” pe /map și /missions; ping-ul primit pe orice pagină. După: scriptul de demo (docs/DEMO.md) și o trecere cap-coadă pe iPhone.
+- T-027 „Tu” în același loc pe /map, /missions și /hunts (sessionStorage); ping-ul primit pe orice pagină, „Arată pe hartă” duce la /map?friend=…: REVIEW OK (fix mic în GlobalPing la review). După: scriptul de demo (docs/DEMO.md) și o trecere cap-coadă pe iPhone.
 - Apoi: perfecționăm tot (Hartă, Pass, Shop, Misiuni) până merge cap-coadă; integrarea cu `marian` mai târziu.
 - Misiunile și treasure hunt-ul sunt ale lui Sebi (după artefactul „Misiuni și treasure hunt”); după T-018 vine shop-ul (T-019), apoi misiunile.
