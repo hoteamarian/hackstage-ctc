@@ -35,8 +35,8 @@ interface RouteMapProps {
   onArrive?: () => void;
   onMapClick?: (p: { x: number; y: number }) => void;
   className?: string;
-  /** Washes the map out (the fan's crowd view). */
-  dimMap?: boolean;
+  /** Shows the map without its details (the fan's "Aglomerație"). */
+  quietMap?: boolean;
 }
 
 function isPointVisible(
@@ -66,7 +66,7 @@ export function RouteMap({
   onArrive,
   onMapClick,
   className,
-  dimMap = false,
+  quietMap = false,
 }: RouteMapProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -244,7 +244,7 @@ export function RouteMap({
           top: `${view.top}%`,
         }}
       >
-        <MapBase className="rounded-none" dim={dimMap}>
+        <MapBase className="rounded-none" quiet={quietMap}>
           {path && path.points.length >= 2 && (
             <svg
               viewBox="0 0 100 100"

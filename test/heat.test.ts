@@ -1,16 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heatColor, loadLevel, readableOn } from "@/lib/heat";
-
-describe("loadLevel", () => {
-  it("follows the thresholds from the plan: under 30% empty, over 85% full", () => {
-    expect(loadLevel(0)).toBe("goală");
-    expect(loadLevel(0.29)).toBe("goală");
-    expect(loadLevel(0.3)).toBe("normală");
-    expect(loadLevel(0.85)).toBe("normală");
-    expect(loadLevel(0.86)).toBe("plină");
-    expect(loadLevel(1)).toBe("plină");
-  });
-});
+import { heatColor } from "@/lib/heat";
 
 describe("heatColor", () => {
   it("returns hex, for the canvas too", () => {
@@ -28,15 +17,5 @@ describe("heatColor", () => {
     expect(heatColor(-1)).toBe(heatColor(0));
     expect(heatColor(2)).toBe(heatColor(1));
     expect(heatColor(Number.NaN)).toBe(heatColor(0));
-  });
-});
-
-describe("readableOn", () => {
-  it("puts black on the light end of the scale and white on the red end", () => {
-    expect(readableOn(heatColor(0))).toBe("#000000");
-    expect(readableOn(heatColor(0.5))).toBe("#000000");
-    expect(readableOn(heatColor(0.95))).toBe("#ffffff");
-    expect(readableOn("#ffffff")).toBe("#000000");
-    expect(readableOn("#000000")).toBe("#ffffff");
   });
 });

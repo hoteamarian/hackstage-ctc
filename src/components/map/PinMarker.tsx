@@ -1,19 +1,28 @@
 "use client";
 
-import type { MouseEvent, PointerEvent } from "react";
+import type { MouseEvent, PointerEvent, ReactNode } from "react";
 import type { CatalogItem } from "@/data/map-catalog";
 import { cn } from "@/lib/utils";
 import { CATEGORY_CLASS } from "./categories";
 
-/** A pin's color from outside (the live crowd): a background with its text color, or muted (no data). */
-export type PinTone = { background: string; color: string } | "muted";
+/** A pin's color from outside (the fan's "Aglomerație"): a background with its text color. */
+export type PinTone = { background: string; color: string };
 
 interface PinMarkerProps {
   item: CatalogItem;
   /** Replaces the category's color. */
   tone?: PinTone;
-  /** Added to the pin's name, in its label and for screen readers: "21 min". */
-  note?: string;
+  /** Said instead of the name, in the pin's label and to screen readers: "Coadă la Bar Arena: 12 min". */
+  label?: string;
+  /** Shown in the pin, after its letter: an icon. */
+  badge?: ReactNode;
+  /**
+   * Shown beside the pin, on the side with room, so the pin's letter stays on its spot: the queue's minutes. Hidden
+   * from screen readers, which read `label` instead.
+   */
+  aside?: { node: ReactNode; side: "left" | "right" };
+  /** Above the other pins where they overlap (a place over its threshold). */
+  raised?: boolean;
   x: number;
   y: number;
   selected?: boolean;
@@ -28,7 +37,10 @@ interface PinMarkerProps {
 export function PinMarker({
   item,
   tone,
-  note,
+  label,
+  badge,
+  aside,
+  raised = false,
   x,
   y,
   selected = false,
@@ -43,7 +55,7 @@ export function PinMarker({
     <button
       type="button"
       data-pin-id={item.id}
-      aria-label={note ? `${item.name}, ${note}` : item.name}
+      aria-label={label ?? item.name}
       aria-pressed={selected || undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -53,7 +65,7 @@ export function PinMarker({
       style={{ left: `${x}%`, top: `${y}%` }}
       className={cn(
         "group absolute flex min-h-8 min-w-8 -translate-x-1/2 -translate-y-full touch-none flex-col items-center justify-end outline-none select-none",
-        dragging ? "z-30 cursor-grabbing" : selected ? "z-20 cursor-grab" : "z-10 cursor-grab",
+        dragging ? "z-30 cursor-grabbing" : selected ? "z-20 cursor-grab" : raised ? "z-[15] cursor-grab" : "z-10 cursor-grab",
       )}
     >
       <span
@@ -62,18 +74,27 @@ export function PinMarker({
           selected ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
         )}
       >
-        {note ? `${item.name} · ${note}` : item.name}
+        {label ?? item.name}
       </span>
       <span
         className={cn(
-          "inline-flex h-7 min-w-8 items-center justify-center rounded-full px-1.5 text-xs font-bold leading-none transition-[transform,background-color,color,opacity] duration-300",
-          tone === undefined && CATEGORY_CLASS[item.category],
-          tone === "muted" && "border border-input bg-card text-muted-foreground opacity-50",
+          "relative inline-flex h-7 min-w-8 items-center justify-center rounded-full px-1.5 text-xs font-bold leading-none transition-[transform,background-color,color,opacity] duration-300",
+          tone === undefined ? CATEGORY_CLASS[item.category] : "ring-1 ring-black/15",
+          badge !== undefined && "gap-1 pr-1",
           selected && "scale-105 ring-2 ring-ring ring-offset-2 ring-offset-background",
         )}
-        style={typeof tone === "object" ? { background: tone.background, color: tone.color } : undefined}
+        style={tone ? { background: tone.background, color: tone.color } : undefined}
       >
         {item.label}
+        {badge}
+        {aside && (
+          <span
+            aria-hidden
+            className={cn("absolute top-1/2 -translate-y-1/2", aside.side === "left" ? "right-full mr-0.5" : "left-full ml-0.5")}
+          >
+            {aside.node}
+          </span>
+        )}
       </span>
       <span
         aria-hidden

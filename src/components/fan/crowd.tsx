@@ -1,22 +1,26 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
-import { Layers } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Hourglass, Layers, Users } from "lucide-react";
+import { getLocation } from "@/components/map/locations";
+import type { PinShown } from "@/components/map/MapScreen";
 import type { PinTone } from "@/components/map/PinMarker";
 import { Button } from "@/components/ui/button";
 import { MAP_CATALOG } from "@/data/map-catalog";
 import { MAP_WIDTH_M } from "@/data/map";
-import { ZONES } from "@/data/zones";
+import { hasQueueSensor, ZONES, type ZoneId } from "@/data/zones";
+import { crowdView, type CrowdPin, type CrowdView } from "@/lib/crowd";
+import { chipWidth, pillWidth, placeChips, type LaidPin } from "@/lib/crowd-layout";
 import { festivalClock } from "@/lib/format";
-import { heatColor, loadLevel, readableOn } from "@/lib/heat";
 import { cn } from "@/lib/utils";
 import { zoneRadiusM } from "@/sim/geometry";
-import { useFestival, type ZoneState } from "@/store/festival";
+import { useFestival } from "@/store/festival";
 
 /**
- * "Aglomerație" on the fan's map (docs/PLAN.md, "Ecranele fanului"): a second way to see the same map. Off, it is
- * Sebi's map as it is (friends and places); on, the places' pins take the color of how full each is, and tapping one
- * tells its queue. Nothing is added on the map. What NIBIRU knows, never the heatmap of people.
+ * "Aglomerație" on the fan's map (docs/AGLOMERATIE.md): a second way to see the same map. Off, it is Sebi's map as it
+ * is (friends and places); on, the map loses its details and only the places with something to say stay: the bars and
+ * Food Corner with their queue on the pin, and a zone while it is crowded, in red. Red only over a threshold, the same
+ * as the organizer's. What NIBIRU knows of each place, never the heatmap of people.
  */
 
 const STORAGE_KEY = "nibiru:crowd";
@@ -70,18 +74,8 @@ export function CrowdToggle({ on, onChange }: { on: boolean; onChange: (on: bool
         Aglomerație
       </Button>
       {on && (
-        <p className="flex items-center gap-2.5 rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium shadow-sm ring-1 ring-black/10">
-          <span className="tabular-nums text-muted-foreground">{festivalClock(minute)}</span>
-          {[
-            { label: "Goală", load: 0.15 },
-            { label: "Normală", load: 0.6 },
-            { label: "Plină", load: 0.95 },
-          ].map((l) => (
-            <span key={l.label} className="flex items-center gap-1">
-              <span className="size-2.5 rounded-full ring-1 ring-black/15" style={{ background: heatColor(l.load) }} aria-hidden />
-              {l.label}
-            </span>
-          ))}
+        <p className="rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium tabular-nums shadow-sm ring-1 ring-black/10">
+          Actualizat la {festivalClock(minute)}
         </p>
       )}
     </>
@@ -89,61 +83,145 @@ export function CrowdToggle({ on, onChange }: { on: boolean; onChange: (on: bool
 }
 
 /**
- * The pins as the crowd shows them: each simulated zone in the color of how full it is, with its queue (or how full
- * it is) in its label; the other points (toilets, help desk) muted, since nothing is known of their crowd.
+ * What the map shows of each place, from the summaries the app receives. The memory from one summary to the next
+ * (how long a zone has been crowded or not) lives here, so the pins do not flicker around a threshold.
  */
-export function useCrowdPins(on: boolean): Record<string, { tone: PinTone; note?: string }> | undefined {
+export function useCrowdView(): CrowdView {
   const zones = useFestival((s) => s.zones);
-  return useMemo(() => {
-    if (!on) return undefined;
-    const pins: Record<string, { tone: PinTone; note?: string }> = {};
+  const minute = useFestival((s) => s.minute);
+  const [last, setLast] = useState(() => ({ zones, view: crowdView(null, zones, minute) }));
+  if (last.zones !== zones) {
+    const next = { zones, view: crowdView(last.view.memory, zones, minute) };
+    setLast(next);
+    return next.view;
+  }
+  return last.view;
+}
+
+const CALM: PinTone = { background: "var(--background)", color: "var(--foreground)" };
+const ALARM: PinTone = { background: "var(--danger)", color: "var(--danger-foreground)" };
+
+/**
+ * The side of its pin a queue's minutes try first: right, unless another place that can show is close on the right
+ * and there is more room on the left (Berăria, with Bar Intrare just right of it). Two pins are on the same row under
+ * SAME_ROW (% of the map's height) and a chip needs CHIP_ROOM (% of its width): a pin's height and a chip's width
+ * with the festival grounds filling a laptop's screen, with a margin for a smaller map. The map's real size decides
+ * in the end (placeChips).
+ */
+const SAME_ROW = 5;
+const CHIP_ROOM = 10;
+const CHIP_SIDE = Object.fromEntries(
+  ZONES.filter(hasQueueSensor).map((z) => {
+    const row = ZONES.filter((o) => o.id !== z.id && Math.abs(o.y - z.y) < SAME_ROW);
+    const right = Math.min(Infinity, ...row.filter((o) => o.x > z.x).map((o) => o.x - z.x));
+    const left = Math.min(Infinity, ...row.filter((o) => o.x <= z.x).map((o) => z.x - o.x));
+    return [z.id, right < CHIP_ROOM && left > right ? "left" : "right"];
+  }),
+) as Partial<Record<ZoneId, "left" | "right">>;
+
+/** Over its threshold: a queue of at least 15 min, or a crowded zone. */
+const alarming = (pin: CrowdPin | undefined) => pin !== undefined && (pin.kind === "crowded" || pin.long);
+
+/**
+ * The pins as "Aglomerație" shows them: the queue's minutes beside the pin, red from 15 min; a crowded zone in red;
+ * the rest hidden. `mapWidthPx` is the map's drawn width (it changes with the zoom), to put each queue's minutes
+ * where they fit, or leave them out until the fan zooms in.
+ */
+export function useCrowdPins(view: CrowdView, mapWidthPx: number) {
+  const shown = useMemo(() => {
+    const laid: (LaidPin & { minutes: number })[] = [];
     for (const item of MAP_CATALOG) {
-      const z = (zones as Record<string, ZoneState | undefined>)[item.id];
-      if (!z) {
-        pins[item.id] = { tone: "muted" };
-        continue;
+      const pin = (view.pins as Record<string, CrowdPin | undefined>)[item.id];
+      const at = getLocation(item.id);
+      if (!pin || !at) continue;
+      const minutes = pin.kind === "queue" ? pin.minutes : Number.MAX_SAFE_INTEGER;
+      const chip = pin.kind === "queue" ? { width: chipWidth(`${pin.minutes} min`), prefer: CHIP_SIDE[item.id as ZoneId] ?? "right" } : undefined;
+      laid.push({ id: item.id, x: at.x, y: at.y, width: pillWidth(item.label, pin.kind === "crowded"), chip, minutes });
+    }
+    // The shortest queues first: they say where to go, and a long queue stays red without its minutes.
+    return laid.sort((a, b) => a.minutes - b.minutes);
+  }, [view]);
+  const sides = useMemo(() => placeChips(shown, mapWidthPx), [shown, mapWidthPx]);
+
+  return useMemo(() => {
+    const pins: Record<string, PinShown> = {};
+    for (const item of MAP_CATALOG) {
+      const pin = (view.pins as Record<string, CrowdPin | undefined>)[item.id];
+      const side = sides[item.id];
+      if (!pin) {
+        pins[item.id] = { hidden: true };
+      } else if (pin.kind === "queue") {
+        const chip = (
+          <span
+            className={cn(
+              "inline-flex h-6 items-center gap-0.5 rounded-full px-1.5 text-xs font-semibold whitespace-nowrap tabular-nums",
+              pin.long ? "bg-danger text-danger-foreground" : "bg-background text-foreground ring-1 ring-black/15",
+            )}
+          >
+            <Hourglass className="size-3" aria-hidden />
+            {pin.minutes} min
+          </span>
+        );
+        pins[item.id] = {
+          tone: pin.long ? ALARM : CALM,
+          label: `Coadă la ${item.name}: ${pin.minutes} min`,
+          raised: pin.long,
+          aside: side ? { side, node: chip } : undefined,
+        };
+      } else {
+        pins[item.id] = {
+          tone: ALARM,
+          label: `Aglomerație la ${item.name}`,
+          raised: true,
+          badge: <Users className="size-3.5" aria-hidden />,
+        };
       }
-      const background = heatColor(z.load);
-      pins[item.id] = { tone: { background, color: readableOn(background) }, note: noteFor(z) };
     }
     return pins;
-  }, [on, zones]);
+  }, [view, sides]);
 }
 
 /**
- * The crowd's glow under the pins, as on the organizer's map: each zone a soft patch in its color, larger than its pin
- * and stronger the fuller it is, so a full place reads at a glance on the washed-out map. No marks of its own: the
- * numbers stay in the pins' labels.
+ * Reports the map's drawn width, which changes with the zoom; rounded to 25 px so a zoom's animation does not
+ * re-place the minutes at every frame. Drawn over the whole map, under the pins, without taking taps.
  */
-export function CrowdGlow() {
-  const zones = useFestival((s) => s.zones);
+export function MapWidthProbe({ onWidth }: { onWidth: (px: number) => void }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => onWidth(Math.round(entry.contentRect.width / 25) * 25));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [onWidth]);
+  return <span ref={ref} aria-hidden className="pointer-events-none absolute inset-0" />;
+}
+
+/**
+ * A red glow under each place over its threshold, larger than its pin, so it reads at a glance on the whole map.
+ * One red, the same everywhere; nothing under the others. No marks of its own: the minutes stay on the pins.
+ */
+export function CrowdGlow({ view }: { view: CrowdView }) {
   return (
     <>
-      {ZONES.map((z) => {
-        const load = zones[z.id].load;
-        const color = heatColor(load);
+      {ZONES.filter((z) => alarming(view.pins[z.id])).map((z) => {
         const diameterPct = ((zoneRadiusM(z.capacity) * 4) / MAP_WIDTH_M) * 100;
         return (
           <span
             key={z.id}
             aria-hidden
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-[background,opacity] duration-500"
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-500 starting:opacity-0"
             style={{
               left: `${z.x}%`,
               top: `${z.y}%`,
               width: `max(5.5rem, ${diameterPct}%)`,
               aspectRatio: "1",
-              background: `radial-gradient(circle, ${color} 0%, ${color}b3 30%, ${color}00 70%)`,
-              opacity: 0.35 + 0.55 * Math.min(1, load),
+              background:
+                "radial-gradient(circle, color-mix(in srgb, var(--danger) 45%, transparent) 0%, color-mix(in srgb, var(--danger) 25%, transparent) 35%, transparent 70%)",
             }}
           />
         );
       })}
     </>
   );
-}
-
-function noteFor(z: ZoneState): string {
-  if (z.waitMin === null) return loadLevel(z.load);
-  return z.waitMin < 1 ? "fără coadă" : `${Math.round(z.waitMin)} min la coadă`;
 }

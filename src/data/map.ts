@@ -5,6 +5,9 @@
  */
 export const MAP_IMAGE = { src: "/map/nibiru-2026-campus.webp", width: 3840, height: 2016 } as const;
 
+/** Aceeași hartă fără detalii, de aceeași mărime, pentru „Aglomerație” pe harta fanului (scripts/build-quiet-map.mjs). */
+export const MAP_IMAGE_QUIET = { src: "/map/nibiru-2026-campus-quiet.webp" } as const;
+
 /** v2: toată imaginea (campus + parcare + stația de autobuz); legenda și titlul sunt acoperite în imagine. */
 export const MAP_CROP = { x: 0, y: 0, width: 3840, height: 2016 } as const;
 

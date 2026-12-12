@@ -70,7 +70,7 @@ Pe toate paginile organizatorului, ceasul și butoanele de scenariu stau sus. **
 - **Telefoane sincronizate, mai târziu, dacă vrem:** același rezumat, trimis printr-un canal realtime (de exemplu Supabase Realtime), fără altă schimbare.
 
 **Ecranele fanului: două tab-uri, Hartă și Wallet.**
-- **Hartă, „ce fac acum”:** harta lui Sebi, cu prietenii, punctul de întâlnire și drumul pe alei. Implicit, harta e exact a lui Sebi. Butonul „Aglomerație” e al doilea mod de a vedea aceeași hartă, în limbajul hărții organizatorului: harta se estompează, fiecare zonă strălucește în culoarea cât de plină e (mai tare cu cât e mai plină), pinul ei ia aceeași culoare, punctele fără date (toalete, help desk) se estompează, iar atingerea unui pin spune coada lui („Bar Central · 11 min la coadă”). Fără etichete sau discuri pe hartă, ca să rămână lizibilă. Alegerea se ține minte pe telefon. Apoi pontul sau quest-ul activ, care vine ca notificare și deschide harta. Indiciul de la destinație se deschide din cardul quest-ului.
+- **Hartă, „ce fac acum”:** harta lui Sebi, cu prietenii, punctul de întâlnire și drumul pe alei. Implicit, harta e exact a lui Sebi. Butonul „Aglomerație” e al doilea mod de a vedea aceeași hartă (`docs/AGLOMERATIE.md`): harta își pierde detaliile și rămân doar locurile care au ceva de spus. Barurile și Food Corner au minutele de coadă lângă pin, cu o clepsidră, pe roșu de la 15 min; celelalte zone apar doar cât sunt peste 85%, cu pinul roșu; toaletele și punctele fără date dispar. Atingerea unui pin spune „Coadă la Bar Central: 11 min” sau „Aglomerație la Stand Lunar Mobile”. Alegerea se ține minte pe telefon. Apoi pontul sau quest-ul activ, care vine ca notificare și deschide harta. Indiciul de la destinație se deschide din cardul quest-ului.
 - **Wallet, „cum intru, cum plec”:** biletul, cardul Fan Pass și, la final de noapte, cardul de autobuz.
 - **Fan Pass, „ce am câștigat”,** deschis din cardul lui din Wallet: nivelul, punctele, istoricul, trofeele, reducerile și jocul de indicii.
 
@@ -78,7 +78,7 @@ Pe toate paginile organizatorului, ceasul și butoanele de scenariu stau sus. **
 - pontul și quest-ul complet apar doar pe hartă; în Fan Pass e un singur rând, „1 quest activ”, care duce la hartă;
 - istoricul apare doar în Fan Pass: ultimele 2–3 rânduri, apoi „Tot istoricul”;
 - la finalul unui pont sau quest apare un mesaj scurt, „+150 puncte”, care duce în Fan Pass;
-- fanul nu vede heatmap-ul, ci doar culoarea zonei și minutele de coadă. Heatmap-ul, cu oamenii și cifrele, e pentru organizator.
+- fanul nu vede heatmap-ul, ci doar minutele de coadă și zonele peste prag, în roșu. Heatmap-ul, cu oamenii și cifrele, e pentru organizator.
 
 ## Cine ce face
 

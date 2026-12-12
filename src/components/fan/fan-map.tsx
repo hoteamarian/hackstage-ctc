@@ -1,22 +1,32 @@
 "use client";
 
+import { useState } from "react";
 import { MapScreen } from "@/components/map/MapScreen";
-import { CrowdGlow, CrowdToggle, useCrowdPins, useCrowdVisible } from "./crowd";
+import { CrowdGlow, CrowdToggle, MapWidthProbe, useCrowdPins, useCrowdView, useCrowdVisible } from "./crowd";
 
 /**
  * Hartă, „ce fac acum”: Sebi's map, with the friends, the meeting point and the route along the walkways. With
- * "Aglomerație" on, the map washes out, each place glows and its pin takes the color of how full it is, as on the
- * organizer's map; tapping a bar tells its queue.
+ * "Aglomerație" on, the map loses its details and only the places with something to say stay: the queue on the pin of
+ * each bar and of Food Corner, a crowded zone in red (docs/AGLOMERATIE.md).
  */
 export function FanMap() {
   const [crowd, setCrowd] = useCrowdVisible();
-  const pins = useCrowdPins(crowd);
+  const view = useCrowdView();
+  const [mapWidth, setMapWidth] = useState(0);
+  const pins = useCrowdPins(view, mapWidth);
   return (
     <MapScreen
       className="h-full"
-      pins={pins}
-      dimMap={crowd}
-      layers={crowd ? <CrowdGlow /> : null}
+      pins={crowd ? pins : undefined}
+      quietMap={crowd}
+      layers={
+        crowd ? (
+          <>
+            <MapWidthProbe onWidth={setMapWidth} />
+            <CrowdGlow view={view} />
+          </>
+        ) : null
+      }
       controls={<CrowdToggle on={crowd} onChange={setCrowd} />}
     />
   );

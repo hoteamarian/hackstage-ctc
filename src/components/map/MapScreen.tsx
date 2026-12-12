@@ -16,20 +16,33 @@ import { useFriendFinder } from "./use-friend-finder";
 import { useMeetup } from "./use-meetup";
 import type { MapPoint } from "./use-simulated-walk";
 
+/** How a pin is shown from outside (PinMarker's props of the same names). */
+export interface PinShown {
+  tone?: PinTone;
+  label?: string;
+  badge?: ReactNode;
+  aside?: { node: ReactNode; side: "left" | "right" };
+  raised?: boolean;
+  hidden?: boolean;
+}
+
 interface MapScreenProps {
   /** Sizes the screen from outside (the fan's Hartă tab). */
   className?: string;
-  /** Pins shown another way, by location id (the live crowd recolors them); the rest keep their category color. */
-  pins?: Record<string, { tone?: PinTone; note?: string }>;
+  /**
+   * Pins shown another way, by location id (the fan's "Aglomerație": the queue on the pin, a crowded zone in red, the
+   * rest hidden); the others keep their category color.
+   */
+  pins?: Record<string, PinShown>;
   /** Drawn on the map under the pins and the route (the crowd's glow). Positioned in percent of MAP_CROP. */
   layers?: ReactNode;
-  /** Washes the map out, so what is drawn over it reads first. */
-  dimMap?: boolean;
+  /** Shows the map without its details, so what is drawn over it reads first. */
+  quietMap?: boolean;
   /** More controls, under "Punct de întâlnire" (the crowd switch). */
   controls?: ReactNode;
 }
 
-export function MapScreen({ className, pins, layers, dimMap = false, controls }: MapScreenProps = {}) {
+export function MapScreen({ className, pins, layers, quietMap = false, controls }: MapScreenProps = {}) {
   /** The pin whose label is open: tapping a pin shows its name (and its note), tapping the map closes it. */
   const [openPin, setOpenPin] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
@@ -122,19 +135,27 @@ export function MapScreen({ className, pins, layers, dimMap = false, controls }:
 
   const pinMarkers = useMemo(
     () =>
-      locations.map((loc) => (
-        <div key={loc.id} data-map-ui className="contents">
-          <PinMarker
-            item={loc}
-            x={loc.x}
-            y={loc.y}
-            tone={pins?.[loc.id]?.tone}
-            note={pins?.[loc.id]?.note}
-            selected={openPin === loc.id}
-            onClick={() => setOpenPin((open) => (open === loc.id ? null : loc.id))}
-          />
-        </div>
-      )),
+      locations
+        .filter((loc) => !pins?.[loc.id]?.hidden)
+        .map((loc) => {
+          const shown = pins?.[loc.id];
+          return (
+            <div key={loc.id} data-map-ui className="contents">
+              <PinMarker
+                item={loc}
+                x={loc.x}
+                y={loc.y}
+                tone={shown?.tone}
+                label={shown?.label}
+                badge={shown?.badge}
+                aside={shown?.aside}
+                raised={shown?.raised}
+                selected={openPin === loc.id}
+                onClick={() => setOpenPin((open) => (open === loc.id ? null : loc.id))}
+              />
+            </div>
+          );
+        }),
     [locations, pins, openPin],
   );
 
@@ -331,7 +352,7 @@ export function MapScreen({ className, pins, layers, dimMap = false, controls }:
         target={activeTarget}
         fill
         extraMarkers={extraMarkers}
-        dimMap={dimMap}
+        quietMap={quietMap}
         cardTop={cardTop}
         cardBody={cardBody}
         cardActions={cardActions}

@@ -3,7 +3,7 @@
  * each saying what NIBIRU does about it. From the night's rows (what the organizer saw), never from the truth.
  */
 import { ZONE_BY_ID, ZONES, type ZoneId } from "@/data/zones";
-import { FULL_ABOVE } from "@/lib/heat";
+import { FULL_ABOVE, LONG_QUEUE_MIN } from "@/lib/heat";
 import { setPlaying } from "@/quests/planner";
 import type { Intervention } from "@/store/festival";
 import type { MinuteRow } from "./history";
@@ -11,8 +11,7 @@ import { change, COUNTED, minutesOverNow, risingFor } from "./metrics";
 
 /** A zone over 85% this many minutes in a row is an alert. */
 export const FULL_FOR_MIN = 5;
-/** A queue at least this long, rising at each of the last RISING_FOR minutes, is an alert. */
-export const LONG_QUEUE_MIN = 15;
+/** A queue at least LONG_QUEUE_MIN long, rising at each of the last RISING_FOR minutes, is an alert. */
 export const RISING_FOR = 3;
 /** A stage under this share of its capacity while a set plays is an opportunity. */
 export const EMPTY_STAGE = 0.2;
