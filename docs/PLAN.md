@@ -167,8 +167,8 @@ Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1
 
 **Cifrele țintă, verificate de un test.** Un test (Vitest) rulează scenariul fără ecran și verifică:
 - în timpul headlinerului, coada de la Food Corner e scurtă (cel mult 5 minute); la 23:10, după ce mulțimea a ajuns de la Arena, a urcat la aproximativ 20 de minute (15–30) și zona e roșie, iar Central Stage rămâne sub 20% până la 23:30, fără quest;
-- aceeași seară, cu același seed, rulată cu și fără intervenții, pe 6 seed-uri: cu intervenții, Central Stage trece de 30% (32–37%, față de 15–20% fără), iar între 23:00 și 23:40 se pierd cu 2–5% mai puține vânzări. Comparăm cu aceeași seară, nu cu un prag fix, pentru că fără intervenții coada scade și singură: de la 27 de minute la 23:10, la 10 la 23:25;
-- **ce am măsurat și nu atinge ținta inițială:** Central Stage trece de 40% doar dacă un quest e acceptat de 20% dintre cei care îl primesc; cu rata prudentă de 12%, ajunge la 32–37%. Cozile la vârf se scurtează doar cu 1–2 minute (Food Corner 31 → 30, Bar Arena 27 → 25), pentru că locurile cu mâncare se umplu toate odată. Sponsorii vor primi mai multe vizite abia când catalogul are oferte de sponsor. Detaliile și sensibilitatea sunt în `docs/FAZA-3.md`;
+- aceeași seară, cu același seed, rulată cu și fără intervenții, pe 6 seed-uri: cu intervenții, Central Stage trece de 30% (30–36%, față de 13–17% fără), iar între 23:00 și 23:40 se pierd mai puține vânzări (0–3%). Comparăm cu aceeași seară, nu cu un prag fix, pentru că fără intervenții coada scade și singură: de la 27 de minute la 23:10, la 14 la 23:24;
+- **ce am măsurat și nu atinge ținta inițială:** Central Stage trece de 40% doar dacă un quest e acceptat de 20% dintre cei care îl primesc; cu rata prudentă de 12%, ajunge la 30–36%. Cozile la vârf aproape nu se scurtează, pentru că locurile cu mâncare (Food Corner și Berăria) se umplu toate odată, iar barurile sunt în nord, departe de Arena. Sponsorii vor primi mai multe vizite abia când catalogul are oferte de sponsor. Cifrele sunt măsurate pe pinii reali ai lui Sebi; detaliile și sensibilitatea sunt în `docs/FAZA-3.md`;
 - la plecare, fără coada virtuală, la stație se stă aproape o oră; cu ea, sub 15 minute, iar barurile vând mai mult în ultima oră.
 
 Reglăm parametrii până trece testul. Orice schimbare care strică demo-ul se vede imediat.
@@ -207,8 +207,8 @@ Reguli pentru mesaje:
 - fiecare om primește cel mult un mesaj la 30 de minute.
 
 **Situațiile pe care le tratează:**
-1. **O coadă lungă, cu loc liber în altă parte.** În primele minute după headliner, Bar Arena ajunge la 35 de minute, iar Berăria e la 0 și Bar Central la sub 5. Motorul trimite un pont spre barurile cu loc.
-2. **Toate cozile pline.** După 23:08, toate barurile și Food Corner au 25–33 de minute de coadă. Un pont spre alt bar nu mai ajută, așa că pontul spune când scade coada („acum 25 de minute, pe la 23:30 cam 10”), calculat din ritmul în care scade în ultimele minute. Celor care nu se grăbesc le dă un motiv să aștepte în altă parte: quest-ul de la punctul 3.
+1. **O coadă lungă, cu loc liber în altă parte.** În primele minute după headliner, Berăria ajunge la 33 de minute, iar Bar Arena, la 40 de metri de ea, e la 3. Motorul trimite un pont celor care vor să bea: „Pentru băuturi: la Bar Arena se așteaptă 3 min.”
+2. **Toate cozile pline.** La 23:10, Food Corner are 27 de minute, Berăria 34, iar Bar Central, cel mai aproape, 21. Un pont spre alt loc nu mai ajută, așa că pontul spune când scade coada („acum 25 de minute, pe la 23:30 cam 10”), calculat din ritmul în care scade în ultimele minute. Celor care nu se grăbesc le dă un motiv să aștepte în altă parte: quest-ul de la punctul 3.
 3. **O scenă goală în timpul unui set.** La 23:00, Central Stage are un artist nou și sub 20% public. Motorul trimite un quest celor care ies de la Arena și celor de pe alei.
 4. **Un sponsor fără vizitatori.** De exemplu, Nova Bank are ~20%. Motorul trimite un quest celor de pe alei.
 5. **Plecarea:** coada virtuală la autobuz (secțiunea următoare).

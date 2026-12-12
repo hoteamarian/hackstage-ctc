@@ -1,22 +1,27 @@
 /**
- * How far what the organizer sees is from what really happens (docs/FAZA-2.md), on the demo's seed.
- * Sampled every 5 minutes from 21:00 to 23:30.
+ * How far what the organizer sees is from what really happens (docs/FAZA-2.md), on the demo's seed and seeds 1–5.
+ * Sampled every 5 minutes from 21:00 to 23:30: 31 moments a night, 186 in all.
+ *
+ * On one night alone, 31 moments are too few for "85% of the time": with the same model, a zone came out between
+ * 81% and 100% depending on the seed. Six nights measure the estimate, not the luck of one.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { hm, ZONES, type ZoneId } from "@/data/zones";
 import { createSim, type Truth } from "@/sim/engine";
 import { appShare, estimate } from "@/sim/estimate";
-import { APP_SHARE } from "@/sim/params";
+import { APP_SHARE, SEED } from "@/sim/params";
 import type { FestivalSnapshot } from "@/store/festival";
 
 const samples: { truth: Truth; seen: FestivalSnapshot; share: number }[] = [];
 
 beforeAll(() => {
-  const sim = createSim();
-  for (let m = hm(21); m <= hm(23, 30); m += 5) {
-    sim.runUntil(m);
-    const signals = sim.signals();
-    samples.push({ truth: sim.truth(), seen: estimate(signals), share: appShare(signals) });
+  for (const seed of [SEED, 1, 2, 3, 4, 5]) {
+    const sim = createSim(seed);
+    for (let m = hm(21); m <= hm(23, 30); m += 5) {
+      sim.runUntil(m);
+      const signals = sim.signals();
+      samples.push({ truth: sim.truth(), seen: estimate(signals), share: appShare(signals) });
+    }
   }
 });
 

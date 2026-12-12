@@ -26,32 +26,13 @@ export interface Zone {
  * around it. So tills are counted for the area (sized against demand in src/sim/params.ts, NEED_FULL_MIN).
  */
 
-/** Until Sebi exports the pins, approximate spots on the official map (letters from its legend). */
-const PROVISIONAL: Record<string, { x: number; y: number }> = {
-  arena: { x: 47, y: 75 }, // A
-  "central-stage": { x: 73, y: 17 }, // B
-  beraria: { x: 12.5, y: 20 }, // C
-  "the-fool": { x: 62, y: 56 }, // D
-  "parc-distractii": { x: 25, y: 9 }, // F
-  "muzeul-planetelor": { x: 32, y: 58 }, // G
-  "food-corner": { x: 52, y: 28 },
-  promenada: { x: 66, y: 40 },
-  "sponsor-1": { x: 79, y: 27 },
-  "sponsor-2": { x: 29, y: 36 },
-  "sponsor-3": { x: 40, y: 46 },
-  "bar-1": { x: 54, y: 72 },
-  "bar-2": { x: 65, y: 18 },
-  "bar-3": { x: 74, y: 44 },
-  "bar-4": { x: 74, y: 69 },
-  "intrare-nord": { x: 4, y: 3 },
-  "intrare-sud": { x: 82, y: 85 },
-};
-
 const PINS = new Map((pinsFile as MapPinsFile).pins.map((p) => [p.id, p]));
 
+/** A zone's spot is Sebi's pin; a zone without one is a broken contract, not something to guess. */
 function at(id: string): { x: number; y: number } {
   const pin = PINS.get(id);
-  return pin ? { x: pin.x, y: pin.y } : PROVISIONAL[id];
+  if (!pin) throw new Error(`zones.ts: no pin for "${id}" in map-pins.json`);
+  return { x: pin.x, y: pin.y };
 }
 
 const tills = (id: string, name: string, n: number, sells: Product[]) => [{ id: `${id}-pos`, name, tills: n, sells }];

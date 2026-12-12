@@ -84,7 +84,7 @@ Declarația organizatorului înlocuiește estimarea zonei timp de 10 minute. Aș
 - aglomerarea din aplicație;
 - declarația organizatorului, care ține 10 minute, spre deosebire de cea a echipei.
 
-**Precizia, pe seed-ul demo-ului, la fiecare 5 minute între 21:00 și 23:30** (`test/accuracy.test.ts`):
+**Precizia, pe seed-ul demo-ului și pe seed-urile 1–5, la fiecare 5 minute între 21:00 și 23:30** (`test/accuracy.test.ts`, 186 de momente). Pe o singură seară, 31 de momente sunt prea puține pentru „85% din momente”: cu același model și pe pinii reali ai lui Sebi, o zonă ieșea între 81% și 100%, după seed. Pe toate șase, fiecare zonă iese la 91–96%.
 - oamenii din festival sunt exacți;
 - fiecare zonă e sub 15% eroare din capacitate în cel puțin 90% din momente;
 - ponderea măsurată a aplicației e la mai puțin de 3 puncte de cea reală;

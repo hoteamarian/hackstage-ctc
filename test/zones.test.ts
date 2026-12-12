@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { MapPinsFile } from "@/data/map";
 import { MAP_CATALOG } from "@/data/map-catalog";
+import pinsFile from "@/data/map-pins.json";
 import { hasQueueSensor, SCHEDULE, ZONES } from "@/data/zones";
 
 describe("zones (the contract with Sebi)", () => {
@@ -11,6 +13,13 @@ describe("zones (the contract with Sebi)", () => {
       expect(catalog.has(z.id), z.id).toBe(true);
       expect(catalog.get(z.id)?.name).toBe(z.name);
     }
+  });
+
+  it("is exactly the locations Sebi's catalog marks as simulated, each at its pin", () => {
+    const simulated = MAP_CATALOG.filter((c) => c.zone).map((c) => c.id);
+    expect([...simulated].sort()).toEqual(ZONES.map((z) => z.id).sort());
+    const pins = new Map((pinsFile as MapPinsFile).pins.map((p) => [p.id, p]));
+    for (const z of ZONES) expect({ x: z.x, y: z.y }, z.id).toEqual({ x: pins.get(z.id)?.x, y: pins.get(z.id)?.y });
   });
 
   it("places every zone on the map, with room for people", () => {

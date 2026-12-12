@@ -260,15 +260,17 @@ Cifrele vin din ce s-a întâmplat în cele două seri simulate, nu din estimare
 
 | | fără intervenții | cu intervenții |
 |---|---|---|
-| Central Stage, vârful între 23:05 și 23:40 | 15–20% | 32–37% |
-| Vânzări pierdute între 23:00 și 23:40 (vizitatori) | 6.540–7.070 | 6.350–6.870, adică 2–5% mai puține |
-| Coada la vârf, pe seed-ul demo-ului: Food Corner / Bar Arena | 31 / 27 min | 30 / 25 min |
+| Central Stage, vârful între 23:05 și 23:40 | 13–17% | 30–36% |
+| Vânzări pierdute între 23:00 și 23:40 | | 0–3% mai puține |
+| Coada la vârf, pe seed-ul demo-ului: Food Corner / Berăria / Bar Arena | 31 / 34 / 11 min | 31 / 34 / 11 min |
+
+Cifrele sunt pe pinii reali ai lui Sebi (harta v2). Cu pozițiile provizorii de dinainte, Central Stage ajungea la 32–37%, iar vânzările pierdute scădeau cu 2–5%: barurile erau atunci lângă Arena, iar ponturile între baruri aveau mai mult de mutat.
 
 Pragurile testelor sunt puse sub cifrele măsurate pe toate cele 6 seed-uri, nu peste ele.
 
 **Ce nu atingem:**
 - **Central Stage peste 40%** (ținta din planul inițial) se atinge doar dacă un quest e acceptat de 20% dintre cei care îl primesc, nu de 12%. Vezi sensibilitatea, mai jos.
-- **Cozile de la mâncare abia se scurtează.** La vârf, cei mai mulți flămânzi sunt deja la coadă la Food Corner, iar celelalte locuri cu mâncare se umplu în același timp. Ponturile ajută mai ales între baruri.
+- **Cozile abia se scurtează.** La vârf, cei mai mulți flămânzi sunt deja la coadă la Food Corner și la Berăria, care se umplu în același timp. Barurile sunt în nord, departe de Arena, deci mulțimea de la headliner nu le umple pe toate odată, iar ponturile între ele au puțin de mutat.
 - **Sponsorii nu au mai multe plăți,** pentru că în catalog nu e încă nicio ofertă de sponsor. Vine cu lista lui Sebi.
 
 **Ruta Claude** (`test/quest-route.test.ts`), cu clientul simulat, fără nicio cerere reală:
@@ -285,9 +287,11 @@ Pragurile testelor sunt puse sub cifrele măsurate pe toate cele 6 seed-uri, nu 
 
 | Acceptarea unui quest | Central Stage, vârful, fără | cu | Au ajuns la quest | Vânzări pierdute, mai puține cu |
 |---|---|---|---|---|
-| 5% | 15–20% | 23–30% | 320–480 | 1–3% |
-| 12% (de bază) | 15–20% | 32–37% | 720–870 | 2–5% |
-| 20% | 15–20% | 42–45% | 1.080–1.290 | 3–5% |
+| 5% | 13–17% | 22–27% | 300–470 | −1–2% |
+| 12% (de bază) | 13–17% | 30–36% | 620–890 | 0–3% |
+| 20% | 13–17% | 39–44% | 1.010–1.200 | 1–4% |
+
+La 5%, pe un seed se pierd cu 1% mai multe vânzări decât fără intervenții. Cauza n-am cercetat-o încă; la rata de bază (12%), toate cele 6 seed-uri pierd mai puțin, iar testul o verifică.
 
 Efectul pe scenă crește aproape proporțional cu rata, iar efectul pe cozi abia se mișcă. Juriului îi spunem deci: „cu o rată prudentă de 12%, scena goală se umple de două ori mai mult; dacă oamenii acceptă mai des, efectul crește”.
 
