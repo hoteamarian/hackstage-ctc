@@ -3,17 +3,23 @@
 **Planul echipei e `docs/PLAN.md` (Marian) și are prioritate.** Fișierul ăsta descrie doar partea lui Sebi din el, cu detaliile de implementare. Rolurile și workflow-ul Claude/Gemini sunt în CLAUDE.md și GEMINI.md.
 
 ## Firul proiectului (din planul echipei)
-Festivalul vede unde e lumea (plăți, declarații, cozi) și o trimite, prin quest-uri în Fan Pass, acolo unde e nevoie de ea. Marian face simulatorul, heatmap-ul 2D, motorul de quest-uri cu Claude, panoul organizatorului și Fan Pass-ul minimal.
+Festivalul vede unde e lumea (plăți, declarații, cozi) și o trimite, prin quest-uri în Fan Pass, acolo unde **și când** e nevoie de ea. Marian face simulatorul, harta 2D cu heatmap-ul, motorul de quest-uri cu Claude, panoul organizatorului, Fan Pass-ul minimal și **coada virtuală la autobuz** (la 03:00 lumea pleacă; fanul stă la coadă virtual, rămâne în festival și primește mesaj când să pornească spre stație).
 
 ## Ce face Sebi
 | # | Livrabil | Prioritate | Când e gata |
 |---|---|---|---|
-| 1 | **Harta 3D** (`src/components/map3d/`): zonele din `zones.ts`, aglomerarea din store, heatmap-ul lui Marian ca textură pe sol, quest-urile active ca arce între zone | P0 | Același scenariu (vârf → quest → echilibrare) se vede pe 3D (faza 5, 22:00–00:00) |
-| 2 | **Indiciul de la destinație** (`DestinationClue`): fanul ajuns la țintă rezolvă indiciul de pe ecranul scenei/standului și primește punctele | P0 | În telefon, quest-ul se închide cu indiciul rezolvat și punctele intră în sold (faza 4) |
+| 0 | **Harta oficială și pinii** (făcut: editorul `/dev/map-editor`, T-002): pozițiile zonelor în `src/data/map-pins.json`, imaginea și decupajul în `src/data/map.ts`, folosite și de harta 2D a lui Marian | P0 | Pinii exportați și dați lui Marian pentru `zones.ts` |
+| 1 | **Drumul până la destinație** pe telefonul fanului: harta oficială cu „Tu ești aici”, ținta quest-ului (sau stația de autobuz), distanța și minutele de mers | P0 | Cardul quest-ului din faza 4 arată drumul (faza 4, 19:30–21:30, cu Marian) |
+| 2 | **Indiciul de la destinație** (`DestinationClue`): fanul ajuns la țintă rezolvă indiciul de pe ecranul scenei/standului și primește punctele | P0 | Quest-ul se închide cu indiciul rezolvat și punctele intră în sold (faza 4) |
 | 3 | **Ghicește artistul** (`ArtistGuessCard`): jocul de indicii din pre-sezon, ca un card în Fan Pass | P1 | Cardul arată indiciile lansate, primește o ghicire pe indiciu și dă puncte (faza 4) |
-| 4 | Ajutor la **Fan Pass minimal** și la **scenariul demo** (fazele 4 și 6), cum se înțeleg cu Marian | — | — |
+| 4 | **Harta 3D**: zonele, heatmap-ul lui Marian ca textură, quest-urile ca arce; buton 2D/3D | P1 | Același scenariu se vede pe 3D (faza 6, 23:30–01:30) |
+| 5 | Ajutor la **scenariul demo** (faza 7, 01:30–03:30) | — | Scenariul rulează de 3 ori la rând |
 
-Până la faza 5, Sebi lucrează în paralel: scena 3D, zonele puse pe hartă, camera, `DestinationClue`, `ArtistGuessCard`. Sincronizare cu Marian la finalul fazelor 0, 3 și 5.
+Până la faza 6, Sebi lucrează în paralel: pinii, drumul pe telefon, `DestinationClue`, `ArtistGuessCard`, apoi scena 3D. Sincronizare cu Marian la finalul fazelor 0, 3 și 6.
+
+**Pentru coada la autobuz (Marian), din partea noastră:** pinul `statie-autobuz` (stația e în afara decupajului, se pune la marginea din stânga, lângă Intrare nord) și `walkMinutes(a, b)` / `distanceM(a, b)` din `src/data/map.ts`, pentru mesajul „pornește spre stație”. Scara (`MAP_WIDTH_M = 700`) e estimată; de calibrat. Numele porților („poarta B” în planul lui Marian) se aliniază cu pinii `intrare-nord` / `intrare-sud`.
+
+**Atenție la suprapunere:** harta 2D a organizatorului (cu heatmap-ul) e a lui Marian (`src/components/map2d/`). Noi îi dăm baza (`MapBase` din `src/components/map/`, `map.ts`, pinii), nu o facem a doua oară.
 
 **Scos din scope** față de planul de dimineață: misiuni QR, treasure hunt, battle pass și shop (nivelul, punctele și reducerile sunt în Fan Pass-ul minimal al lui Marian, cu date fixe), punct de întâlnire, squad-uri. Rămân idei; se fac doar după faza 6 și doar cu acordul lui Marian.
 

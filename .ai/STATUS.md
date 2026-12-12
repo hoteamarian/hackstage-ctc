@@ -1,19 +1,23 @@
 # STATUS.md
 
-**Rezumat (12 dec):** urmăm planul echipei (`docs/PLAN.md`, Marian). Partea lui Sebi (`PLAN.md`): harta 3D (react-three-fiber), indiciul de la destinație, cardul „Ghicește artistul”. Pe `sebi` e deja designul NIBIRU din eps (temă, componente UI, poze), propus ca bază pentru scheletul lui Marian.
+**Rezumat (12 dec):** urmăm planul echipei (`docs/PLAN.md` v2, Marian: quest-uri + coada virtuală la autobuz). Partea lui Sebi (`PLAN.md`): harta oficială și pinii, drumul până la destinație pe telefon, `DestinationClue`, `ArtistGuessCard`, harta 3D la final (faza 6).
 
 ## Gata
-- Design NIBIRU copiat din eps-main (vezi DECISIONS). Shell provizoriu (header, tab bar, footer, home cu poza hero). Rulează local: `npm run dev` → http://localhost:3000.
-- CLAUDE.md, GEMINI.md, PLAN.md aliniate la planul echipei.
+- Design NIBIRU din eps-main. Shell provizoriu. Rulează: `npm run dev` → http://localhost:3000.
+- T-002 editorul de pini (`/dev/map-editor`): REVIEW OK.
+- Contractul hărții (`src/data/map.ts`: imagine, decupaj, scară estimată, `distanceM`, `walkMinutes`), catalog de 25 de locații (inclusiv `statie-autobuz`).
 
-## Blocat / de lămurit cu Marian
-- Scheletul (faza 0): al lui sau pornind de la designul de pe `sebi`; altfel conflict la `layout.tsx` / `page.tsx`.
-- Confirmare react-three-fiber + `zones.ts` ca în contract.
-- pnpm nu e instalat pe laptopul lui Sebi (`npm i -g pnpm` sau `corepack enable`).
+## De făcut de Sebi
+- Pune cei 25 de pini, „Exportă”, înlocuiește `src/data/map-pins.json`, apoi push ca Marian să-i folosească în `zones.ts`.
+
+## De lămurit cu Marian
+- Id-urile din `map-catalog.ts` = id-urile din `zones.ts`; numele porților (planul lui zice „poarta B”).
+- Harta lui 2D folosește `MapBase` + `map.ts` (aceeași imagine și decupaj).
+- Scara hărții (700 m lățime, estimat).
 
 ## În lucru
 - —
 
 ## Următorul
-- T-002 editorul de pini (2D, harta oficială): scris, de dat lui Gemini. T-001 (data layer): făcut, dar anulat de planul echipei.
-- Apoi: harta 2D pentru fan și organizator cu pinii exportați; `DestinationClue`, `ArtistGuessCard`.
+- T-003: drumul până la destinație pe telefonul fanului (harta oficială, „Tu ești aici”, țintă, distanță, minute).
+- Apoi: `DestinationClue`, `ArtistGuessCard`; harta 3D în faza 6.

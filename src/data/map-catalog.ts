@@ -1,7 +1,7 @@
 import type { PinCategory } from "./map";
 
 /**
- * Locațiile demo de pe hartă (24). Id-urile sunt cele din zones.ts (Marian).
+ * Locațiile demo de pe hartă (25). Id-urile sunt cele din zones.ts (Marian).
  * `code` = litera din legenda hărții oficiale. Sponsorii și barurile au nume inventate.
  */
 export interface CatalogItem {
@@ -31,6 +31,8 @@ export const MAP_CATALOG: CatalogItem[] = [
   { id: "bar-4", name: "Bar Intrare", category: "bar" },
   { id: "intrare-nord", name: "Intrare nord", category: "entrance" },
   { id: "intrare-sud", name: "Intrare sud", category: "entrance" },
+  // Stația e în afara decupajului (peste calea ferată): pinul se pune la marginea din stânga, lângă Intrare nord.
+  { id: "statie-autobuz", name: "Stație autobuz", category: "entrance" },
   { id: "wc-1", name: "Toalete nord", category: "facility" },
   { id: "wc-2", name: "Toalete sud", category: "facility" },
   { id: "medic", name: "Punct medical", category: "facility" },
