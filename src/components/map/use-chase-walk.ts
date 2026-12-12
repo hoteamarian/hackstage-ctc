@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { distanceM } from "@/data/map";
 import { DEMO_SPEED_MPS } from "./friends";
+import { findPath, pointAlong } from "./pathfinding";
 
 export interface MapPoint {
   x: number;
@@ -95,22 +95,17 @@ export function useChaseWalk(start: MapPoint, target: MapPoint | null) {
         return;
       }
 
-      const dist = distanceM(currPos, currTarget);
-      if (dist < 10) {
+      const route = findPath(currPos, currTarget);
+      if (route.lengthM < 10) {
         clearTimer();
         setChase({ startKey, pos: currPos, walking: false });
         return;
       }
 
-      const ratio = Math.min(1, stepM / dist);
-      const nextPos: MapPoint = {
-        x: currPos.x + (currTarget.x - currPos.x) * ratio,
-        y: currPos.y + (currTarget.y - currPos.y) * ratio,
-      };
+      const nextPos = pointAlong(route, stepM);
       posRef.current = nextPos;
 
-      const nextDist = distanceM(nextPos, currTarget);
-      if (nextDist < 10) {
+      if (route.lengthM - stepM < 10) {
         clearTimer();
         setChase({ startKey, pos: nextPos, walking: false });
         return;

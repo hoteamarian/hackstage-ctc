@@ -33,7 +33,7 @@ export function FriendMarker({
     selected
       ? "z-20 size-10 ring-2 ring-foreground"
       : "z-10 size-8 opacity-70",
-    onClick ? "cursor-pointer ui-hover:opacity-100" : "pointer-events-none",
+    onClick ? "cursor-pointer ui-hover:opacity-100" : "cursor-default",
   );
 
   const content = (
@@ -70,6 +70,7 @@ export function FriendMarker({
   return (
     <span
       role="img"
+      data-map-ui
       aria-label={friend.name}
       style={{ left: `${x}%`, top: `${y}%` }}
       className={classes}

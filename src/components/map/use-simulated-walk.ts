@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { findPath, pointAlong } from "./pathfinding";
 
 export interface MapPoint {
   x: number;
@@ -50,8 +51,9 @@ export function useSimulatedWalk(
     const from = { x: start.x, y: start.y };
     const to = { x: target.x, y: target.y };
     const key = makeKey(from, to);
+    const route = findPath(from, to);
 
-    if (durationMs <= 0) {
+    if (durationMs <= 0 || route.lengthM <= 0) {
       setWalk({ key, pos: to, walking: false });
       return;
     }
@@ -79,10 +81,7 @@ export function useSimulatedWalk(
         lastEmitAt = nowMs;
         setWalk({
           key,
-          pos: {
-            x: from.x + (to.x - from.x) * progress,
-            y: from.y + (to.y - from.y) * progress,
-          },
+          pos: pointAlong(route, progress * route.lengthM),
           walking: true,
         });
       }

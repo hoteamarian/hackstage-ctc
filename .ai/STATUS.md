@@ -25,6 +25,7 @@
 - T-005 cadru iPhone 13 + pinch zoom + acces de pe telefon: REVIEW OK pe cod, de confirmat pe iPhone.
 - T-005-fix harta pe tot ecranul + destinația mereu în cadru: REVIEW OK, confirmat pe iPhone.
 - T-006 găsește-ți prietenul (`/dev/friends`) + T-006-fix (tap-urile pe butoane/card): REVIEW OK.
-- T-007 editorul de alei (`/dev/path-editor`): REVIEW OK; graful desenat (141 noduri), de legat parcarea (n23–n24) și reexportat.
-- Apoi T-008: drumul cu A* pe alei (linia, distanța și mersul prietenilor urmează aleile).
+- T-007 editorul de alei (`/dev/path-editor`): REVIEW OK. Graful în `src/data/map-paths.json`: 179 noduri, 204 muchii, o bucată (legătura parcare–festival n23–n24 adăugată la copiere). Arena e la 86 m de cea mai apropiată alee (opțional: o alee până la pin).
+- T-008 drumul cu A* pe alei: REVIEW OK (merge pe telefon).
+- T-008-fix click pe prietenul ales de pe hartă: REVIEW OK.
 - Apoi: `DestinationClue`, `ArtistGuessCard`; harta 3D în faza 6.

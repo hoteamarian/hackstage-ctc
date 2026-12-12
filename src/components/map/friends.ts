@@ -1,5 +1,6 @@
-import { clampPct, distanceM } from "@/data/map";
+import { clampPct } from "@/data/map";
 import { getLocation } from "./locations";
+import { findPath, pointAlong, type RoutePath } from "./pathfinding";
 
 export type FriendTone = "blue" | "gold" | "primary" | "neutral";
 
@@ -88,9 +89,29 @@ function offsetFor(friendId: string): { dx: number; dy: number } {
   return FRIEND_OFFSETS[(idx >= 0 ? idx : 0) % FRIEND_OFFSETS.length];
 }
 
-export function friendPosition(friend: Friend, elapsedMs: number): FriendPosition | null {
+interface ResolvedStop {
+  id: string;
+  x: number;
+  y: number;
+  stayMs: number;
+}
+
+interface CachedFriendCycle {
+  stops: ResolvedStop[];
+  routes: RoutePath[];
+  walkDurations: number[];
+  totalMs: number;
+}
+
+const cycleCache = new Map<string, CachedFriendCycle | null>();
+
+function getFriendCycle(friend: Friend): CachedFriendCycle | null {
+  if (cycleCache.has(friend.id)) {
+    return cycleCache.get(friend.id) ?? null;
+  }
+
   const offset = offsetFor(friend.id);
-  const stops: { id: string; x: number; y: number; stayMs: number }[] = [];
+  const stops: ResolvedStop[] = [];
 
   for (const stop of friend.itinerary) {
     const loc = getLocation(stop.zoneId);
@@ -103,7 +124,39 @@ export function friendPosition(friend: Friend, elapsedMs: number): FriendPositio
     });
   }
 
-  if (stops.length === 0) return null;
+  if (stops.length === 0) {
+    cycleCache.set(friend.id, null);
+    return null;
+  }
+
+  const routes: RoutePath[] = [];
+  const walkDurations: number[] = [];
+  let totalMs = 0;
+
+  if (stops.length > 1) {
+    for (let i = 0; i < stops.length; i++) {
+      const curr = stops[i];
+      const next = stops[(i + 1) % stops.length];
+      const route = findPath({ x: curr.x, y: curr.y }, { x: next.x, y: next.y });
+      const walkMs = (route.lengthM / DEMO_SPEED_MPS) * 1000;
+      routes.push(route);
+      walkDurations.push(walkMs);
+      totalMs += curr.stayMs + walkMs;
+    }
+  } else {
+    totalMs = stops[0].stayMs;
+  }
+
+  const built: CachedFriendCycle = { stops, routes, walkDurations, totalMs };
+  cycleCache.set(friend.id, built);
+  return built;
+}
+
+export function friendPosition(friend: Friend, elapsedMs: number): FriendPosition | null {
+  const cycle = getFriendCycle(friend);
+  if (!cycle) return null;
+
+  const { stops, routes, walkDurations, totalMs } = cycle;
 
   if (stops.length === 1) {
     return {
@@ -113,16 +166,6 @@ export function friendPosition(friend: Friend, elapsedMs: number): FriendPositio
       atId: stops[0].id,
       nextId: null,
     };
-  }
-
-  const walkDurations = stops.map((stop, i) => {
-    const next = stops[(i + 1) % stops.length];
-    return (distanceM(stop, next) / DEMO_SPEED_MPS) * 1000;
-  });
-
-  let totalMs = 0;
-  for (let i = 0; i < stops.length; i++) {
-    totalMs += stops[i].stayMs + walkDurations[i];
   }
 
   if (totalMs <= 0) {
@@ -154,10 +197,11 @@ export function friendPosition(friend: Friend, elapsedMs: number): FriendPositio
 
     const walkMs = walkDurations[i];
     if (t < walkMs) {
-      const progress = walkMs > 0 ? t / walkMs : 1;
+      const distWalkedM = (t / 1000) * DEMO_SPEED_MPS;
+      const pos = pointAlong(routes[i], distWalkedM);
       return {
-        x: curr.x + (next.x - curr.x) * progress,
-        y: curr.y + (next.y - curr.y) * progress,
+        x: pos.x,
+        y: pos.y,
         walking: true,
         atId: null,
         nextId: next.id,

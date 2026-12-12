@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { distanceM, MAP_ASPECT, walkMinutes } from "@/data/map";
+import { MAP_ASPECT } from "@/data/map";
 import { Button } from "@/components/ui/button";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { fitView, fullMapView } from "./fit-view";
+import { fitView, fullMapView, type ViewTransform } from "./fit-view";
 import { HotColdMeter } from "./HotColdMeter";
 import { MapBase } from "./MapBase";
+import { findPath, pathWalkMinutes } from "./pathfinding";
 import { useMapGestures } from "./use-map-gestures";
+import type { MapPoint } from "./use-simulated-walk";
 
 export interface RouteTarget {
   key: string;
@@ -32,6 +34,19 @@ interface RouteMapProps {
   className?: string;
 }
 
+function isPointVisible(
+  p: { x: number; y: number },
+  view: ViewTransform,
+  Av: number,
+  H: number,
+  cardReservePx: number,
+): boolean {
+  const fx = (view.left + view.scale * p.x) / 100;
+  const fy = (view.top + view.scale * (Av / MAP_ASPECT) * p.y) / 100;
+  const maxFy = H > 0 ? Math.max(0.05, (H - cardReservePx) / H) : 0.97;
+  return fx >= 0.03 && fx <= 0.97 && fy >= 0.03 && fy <= maxFy;
+}
+
 export function RouteMap({
   from,
   target,
@@ -47,14 +62,16 @@ export function RouteMap({
   const viewportRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
+  const path = useMemo(
+    () => (target ? findPath(from, { x: target.x, y: target.y }) : null),
+    [from, target],
+  );
+
   const [showFullMap, setShowFullMap] = useState(false);
   const [zoomAnchor, setZoomAnchor] = useState<{
     key: string;
-    from: { x: number; y: number };
-    to: { x: number; y: number };
-  } | null>(() =>
-    target ? { key: target.key, from, to: { x: target.x, y: target.y } } : null,
-  );
+    points: MapPoint[];
+  } | null>(() => (target && path ? { key: target.key, points: path.points } : null));
 
   const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>({
     width: 0,
@@ -62,8 +79,8 @@ export function RouteMap({
   });
   const [cardReservePx, setCardReservePx] = useState(132);
 
-  if (target && zoomAnchor?.key !== target.key) {
-    setZoomAnchor({ key: target.key, from, to: { x: target.x, y: target.y } });
+  if (target && path && zoomAnchor?.key !== target.key) {
+    setZoomAnchor({ key: target.key, points: path.points });
     setShowFullMap(false);
   } else if (!target && zoomAnchor !== null) {
     setZoomAnchor(null);
@@ -81,7 +98,9 @@ export function RouteMap({
       const w = Math.round(vpRect.width);
       const h = Math.round(vpRect.height);
       if (w > 0 && h > 0) {
-        setViewportSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
+        setViewportSize((prev) =>
+          prev.width === w && prev.height === h ? prev : { width: w, height: h },
+        );
       }
       if (card && h > 0) {
         const cardRect = card.getBoundingClientRect();
@@ -110,7 +129,7 @@ export function RouteMap({
         : 600;
 
   const targetKey = target?.key ?? null;
-  const dist = target ? distanceM(from, target) : Infinity;
+  const dist = path ? path.lengthM : Infinity;
   const arrived = target !== null && dist < 15;
 
   const arrivedForRef = useRef<string | null>(null);
@@ -142,7 +161,7 @@ export function RouteMap({
 
     const availH = Math.max(80, viewportHeightPx - cardReservePx);
     const availAspect = effectiveAspect * (viewportHeightPx / availH);
-    const v = fitView([zoomAnchor.from, zoomAnchor.to], availAspect);
+    const v = fitView(zoomAnchor.points, availAspect);
     const topReal = v.top * (availH / viewportHeightPx);
     const hPct = 100 * v.scale * (effectiveAspect / MAP_ASPECT);
     const clampedTop =
@@ -179,8 +198,15 @@ export function RouteMap({
     viewRef.current = view;
   }, [view]);
 
-  const roundedDist = target ? Math.round(dist / 10) * 10 : 0;
-  const minutes = target ? walkMinutes(from, target) : 0;
+  const outOfView =
+    target !== null &&
+    (!isPointVisible(from, view, effectiveAspect, viewportHeightPx, cardReservePx) ||
+      !isPointVisible(target, view, effectiveAspect, viewportHeightPx, cardReservePx));
+
+  const showCenter = adjusted || (!showFullMap && outOfView);
+
+  const roundedDist = path ? Math.round(dist / 10) * 10 : 0;
+  const minutes = path ? pathWalkMinutes(dist) : 0;
 
   return (
     <div
@@ -205,22 +231,21 @@ export function RouteMap({
         }}
       >
         <MapBase className="rounded-none">
-          {target && (
+          {path && path.points.length >= 2 && (
             <svg
               viewBox="0 0 100 100"
               preserveAspectRatio="none"
               aria-hidden
               className="pointer-events-none absolute inset-0 size-full"
             >
-              <line
-                x1={from.x}
-                y1={from.y}
-                x2={target.x}
-                y2={target.y}
+              <polyline
+                points={path.points.map((p) => `${p.x},${p.y}`).join(" ")}
+                fill="none"
                 stroke="var(--primary)"
                 strokeWidth={3}
                 strokeDasharray="6 6"
                 strokeLinecap="round"
+                strokeLinejoin="round"
                 vectorEffect="non-scaling-stroke"
               />
             </svg>
@@ -243,16 +268,17 @@ export function RouteMap({
       </div>
 
       <div data-map-ui className="absolute top-3 right-3 z-40 flex items-center gap-2">
-        {adjusted && (
+        {showCenter && (
           <Button
             type="button"
             variant="secondary"
             size="sm"
             onClick={(e) => {
               e.stopPropagation();
-              if (target) {
-                setZoomAnchor({ key: target.key, from, to: { x: target.x, y: target.y } });
+              if (target && path) {
+                setZoomAnchor({ key: target.key, points: path.points });
               }
+              setShowFullMap(false);
               reset();
             }}
           >
@@ -268,7 +294,9 @@ export function RouteMap({
               e.stopPropagation();
               reset();
               if (showFullMap) {
-                setZoomAnchor({ key: target.key, from, to: { x: target.x, y: target.y } });
+                if (path) {
+                  setZoomAnchor({ key: target.key, points: path.points });
+                }
                 setShowFullMap(false);
               } else {
                 setShowFullMap(true);
