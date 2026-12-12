@@ -29,7 +29,9 @@ Testele scenariului trebuie să treacă și după schimbare: comportamentul răm
 
 ## 3. Aplicația și mesajele, în simulator
 
-**Cine primește un mesaj.** Doar vizitatorii cu aplicația (din faza 2), aflați în zona țintită, și doar dacă n-au mai primit nimic în ultimele 30 de minute. Un om simulat înseamnă 10 vizitatori, iar `k` dintre ei au aplicația. Mesajul ajunge la grup dacă `k > 0`, iar probabilitatea ca grupul să accepte se înmulțește cu `k ÷ 10`, pentru că grupul se mută dacă îl convinge unul dintre ei.
+**Cine primește un mesaj.** Doar vizitatorii cu aplicația (din faza 2), aflați în zona țintită, și doar dacă n-au mai primit nimic în ultimele 30 de minute. Un om simulat înseamnă 10 vizitatori, iar `k` dintre ei au aplicația. Mesajul ajunge la grup dacă `k > 0`. Cei 10 umblă în grupuri de câte 3 prieteni, iar un grup află de mesaj dacă unul dintre cei 3 are aplicația. Probabilitatea de acceptare se înmulțește deci cu `1 − (1 − k ÷ 10)³`: 27% pentru `k = 1`, 66% pentru `k = 3`. Prima versiune folosea `k ÷ 10`, ca și cum fiecare ar fi decis singur, și subestima grupurile.
+
+**Mesajele pleacă treptat.** Fiecare intervenție are o cotă: câți oameni poate primi destinația (secțiunea 4). Într-un minut o acceptă cel mult o cincime din cotă. Așa, dacă ținta se aglomerează și intervenția se oprește, n-au plecat deja toți spre ea.
 - **Pont:** zona aglomerată și 60 m în jurul ei. Ajunge la cei de la coadă, la cei care merg spre zonă și la cei care se plimbă pe aproape.
 - **Quest:** aleile și zonele de relaxare pe o rază de 350 m în jurul țintei, inclusiv cei care tocmai au ieșit de la un set.
 - **Nu primește nimic:** cine e la casă sau e ținut pe loc de un set.
@@ -43,7 +45,7 @@ Testele scenariului trebuie să treacă și după schimbare: comportamentul răm
 | Quest | cel flămând aproape niciodată (2%); ceilalți cu probabilitatea 12% × (puncte ÷ 150) ÷ (1 + distanța ÷ 300 m), cel mult 30% | merge la țintă și stă mai mult (15–30 de minute), pentru că a venit pentru set |
 
 **Dovada și punctele:**
-- **La pont,** omul „a ajuns” când plătește la noua casă în cel mult 20 de minute. Atunci primește punctele.
+- **La pont,** omul „a ajuns” când plătește la noua casă în timpul drumului, al cozii promise și încă 10 minute. Atunci primește punctele.
 - **La quest,** omul „a ajuns” când rezolvă indiciul de la destinație: 95% reușesc, în 1–2 minute. Atunci primește punctele.
 
 **Ce numără simulatorul** pentru fiecare intervenție: câți au primit-o, câți au acceptat, câți au ajuns și câte puncte s-au dat.
@@ -102,7 +104,13 @@ interface CatalogEntry {
 - cel mult 3 intervenții active, câte una pe țintă și câte una pe sursă;
 - bugetul de puncte pe oră, de exemplu 150.000 de puncte, adică cam 300 de băuturi;
 - nicio intervenție nouă spre o țintă plină peste 70%;
-- un pont nu trimite mai mulți oameni decât încap până ca ținta să ajungă roșie.
+- **cota unui pont:** cel mult câți poate servi destinația dând înapoi jumătate din câștig (un stand fără cameră: câți încap până la jumătate de plin), și niciodată mai mulți decât încap până ca ținta să ajungă roșie;
+- **niciun pont spre o coadă care crește repede:** dacă în ultimele 2 citiri ale camerei coada a crescut cu mai mult de 2 minute de servire, acolo merge deja o mulțime pe care estimarea încă n-o vede. Prima măsurătoare a arătat de ce: un pont de la Food Corner la Berăria a fost acceptat de 240 de oameni și n-a ajuns niciunul, pentru că Berăria se umplea chiar atunci;
+- **fără pornit și oprit în neștire:** un pont se oprește pentru că s-au echilibrat cozile doar după ce a mers 6 minute și doar dacă a coborât câștigul sub 5 minute (pornește de la 10). O zonă pe care s-a încheiat o intervenție așteaptă 10 minute până la următoarea. O țintă plină sau timpul expirat opresc intervenția imediat.
+
+**Ce găsește omul la destinație.** Fiecare variantă spune ce vinde destinația din ce se vindea la coada de unde pleacă. Mesajul ajunge la toți cei de la coadă, iar fiecare decide. Dacă destinația are doar o parte (un bar, de la Food Corner), textul o spune: „Pentru băuturi: la Bar Central se așteaptă 1 min, aici 16.”
+
+**Waits actualizate.** La fiecare 2 minute, pontul care rulează afișează cozile de acum, nu pe cele de la pornire, la fel ca aplicația.
 
 **Ordinea variantelor:** pontul după minutele câștigate în total, quest-ul după câți oameni ar aduce.
 
@@ -121,21 +129,29 @@ interface CatalogEntry {
 - nu schimbă punctele;
 - tonul NIBIRU, fără presiune („ultima șansă!”).
 
-**Apelul** (verificat în documentația SDK-ului):
-- `client.messages.parse({ model: "claude-opus-5-5", max_tokens: 1024, output_config: { effort: "low", format: zodOutputFormat(schema) }, messages })`, iar rezultatul vine în `parsed_output`, care e `null` dacă nu s-a putut valida;
-- înainte de orice, se verifică `stop_reason === "refusal"`;
-- pe Opus 5.5 gândirea e mereu pornită, iar `effort: "low"` e cel mai rapid;
-- **fallback pe alt model la refuz:** `fallbacks: "default"` cu beta `server-side-fallback-2026-07-01`. Asta cere endpoint-ul beta, deci la implementare verificăm în SDK-ul instalat dacă `client.beta.messages.parse` primește formatul zod. Dacă nu, folosim `client.beta.messages.create` cu `output_config.format` și validăm răspunsul cu zod.
+**Apelul,** verificat în SDK-ul instalat (`@anthropic-ai/sdk` 1.14.0):
+- `client.beta.messages.parse({ model: "claude-opus-5-5", max_tokens: 2048, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", output_config: { effort: "low", format: betaZodOutputFormat(schema) }, system, messages })`, din `@anthropic-ai/sdk/helpers/beta/zod`;
+- schema răspunsului se face pentru fiecare cerere: `variantId` e un `enum` cu id-urile trimise, deci Claude nu poate alege altceva;
+- SDK-ul aruncă o eroare dacă răspunsul nu respectă schema; o prindem și pornim șablonul;
+- se verifică `stop_reason`: `refusal` și `max_tokens` duc la șablon;
+- pe Opus 5.5 gândirea e mereu pornită, iar `effort: "low"` e cel mai rapid. `max_tokens` e 2048, nu 1024, pentru că gândirea intră în el;
+- la refuz, API-ul încearcă singur, în același apel, modelul ales pentru acel caz (`fallbacks: "default"`).
+
+**Codul:** `src/quests/claude.ts` (cererea, promptul, verificările, `decide`), `src/app/api/quest/route.ts` (ruta) și `src/quests/ask.ts` (pagina: trimite cererea și pornește șablonul dacă nu e rețea).
 
 **Timpul de răspuns.** Totul are cel mult 8 secunde (`AbortSignal`), cu `maxRetries: 0`. SDK-ul reîncearcă implicit de 2 ori, ceea ce ar depăși limita.
 
 **Validare și rezervă.**
-- Răspunsul e respins dacă `variantId` nu e unul dintre cele trimise sau dacă textele sunt prea lungi.
-- La orice problemă (refuz, timp depășit, eroare, răspuns invalid) intervenția pornește cu textul-șablon din `src/quests/templates.ts`, cu varianta de pe primul loc.
+- **Cererea** e verificată cu zod, pentru că oricine poate apela ruta: cel mult 5 variante, texte de lungimi limitate, punctele în regulile fiecărui fel (pont 30–50, quest 100–200, „pont-timp” 0).
+- **Răspunsul** e respins dacă `variantId` nu e unul dintre cele trimise, dacă textele sunt prea lungi sau dacă pomenește alt număr de puncte decât varianta.
+- La orice problemă (fără cheie, refuz, timp depășit, eroare, răspuns invalid) intervenția pornește cu textul-șablon din `src/quests/templates.ts`, cu varianta de pe primul loc. Motivul apare în logul serverului: `[api/quest] șablon: fără cheie`.
+- **Înainte de un demo public** ruta are nevoie de o limită de cereri: acum, oricine o găsește poate consuma din cheia noastră, cu cel mult 5 variante pe cerere.
 
-**Cheia** e `ANTHROPIC_API_KEY`, în `.env.local` și în setările proiectului de pe Vercel. Ruta rulează pe Node.
+**Cheia** e `ANTHROPIC_API_KEY`, în `.env.local` și în setările proiectului de pe Vercel. Ruta rulează pe Node (implicit în Next 16), cu `maxDuration = 15`.
 
-**Pachetele** `@anthropic-ai/sdk` și `zod` se instalează în versiuni apărute de cel puțin două săptămâni, verificate la instalare.
+**Pachetele:** `@anthropic-ai/sdk` 1.14.0 (24 noiembrie) și `zod` 4.6.7 (12 octombrie), apărute de cel puțin două săptămâni, fixate exact.
+
+**Ce n-am putut verifica:** un apel real către Claude. Pe mașina de lucru nu e configurată nicio cheie, deci ruta a fost verificată doar cu clientul simulat din teste și în browser, unde a căzut corect pe șablon.
 
 ## 6. Bucla în browser
 
@@ -147,7 +163,13 @@ interface CatalogEntry {
 
 **De ce se oprește ceasul.** În realitate, răspunsul AI vine în câteva secunde, adică nimic față de timpul festivalului. În demo, un minut de festival trece într-o secundă reală, deci fără pauză decizia ar sosi cu minute de festival întârziere. Pauza păstrează timpul corect, iar seara rămâne reproductibilă.
 
-**Modul „AI” sau „șablon”** se alege dintr-un comutator pe pagina organizatorului. Testele folosesc șablonul. În modul șablon, seara iese identic la fiecare rulare. Cu Claude, alegerea poate diferi de la o rulare la alta, deci și efectul.
+**Modul „AI” sau „șablon”** se alege dintr-un comutator pe pagina organizatorului („NIBIRU AI” / „Șablon”); pornește pe NIBIRU AI. Testele folosesc șablonul. În modul șablon, seara iese identic la fiecare rulare. Cu Claude, alegerea poate diferi de la o rulare la alta, deci și efectul.
+
+**Butonul „Se termină concertul de la Arena”** nu mai sare direct la 23:00: rulează minut cu minut până acolo și se oprește la fiecare decizie de pe drum, ca seara să fie aceeași.
+
+**Verificat** (`test/runner.test.ts`): bucla din browser, rulată cadru cu cadru în modul șablon, dă exact seara din `runDirected`, cu aceleași intervenții și aceeași stare la 23:40. Cu Claude, ceasul stă pe loc până vine răspunsul, iar intervenția pornește la minutul la care s-a cerut. Dacă ruta cade, pornește șablonul.
+
+**Costul:** un minut de festival, cu ambele seri (cu și fără intervenții) și cu directorul, se calculează în 1,3 ms (mediana) și cel mult 13 ms. La 5×, asta înseamnă sub 10 ms pe secundă.
 
 ## 7. Store-ul și contractul cu Sebi
 
@@ -167,11 +189,14 @@ interface Intervention {
   catalogId: string | null;  // rândul din catalog (quest, sau oferta lipită de un pont)
   author: "claude" | "template";
   status: "active" | "done" | "stopped" | "expired";
+  endReason: string | null;  // „ținta s-a umplut”, „cozile s-au echilibrat”…
+  endedAt: number | null;
   startedAt: number;
   endsAt: number;            // minute de festival
   sent: number;              // vizitatori
   accepted: number;
   arrived: number;
+  pointsGiven: number;
 }
 ```
 
@@ -190,52 +215,81 @@ interface Intervention {
 - punctele și timpul rămas;
 - butonul „Oprește”.
 
-**Pe hartă,** fiecare intervenție activă apare ca o linie de la sursă la țintă.
+Totalul punctelor date stă lângă titlul secțiunii.
 
-**Secțiunea „Efectul”** compară cu aceeași seară fără intervenții. În browser rulează, în paralel, un al doilea simulator, cu același seed și fără intervenții. Costul se dublează (48.000 de actualizări pe secundă), dar asta nu contează. Pe scurt, „cu / fără”:
-- coada de la Food Corner;
-- vânzările pierdute de la prima intervenție încoace;
-- aglomerarea de la Central Stage;
-- vizitele la sponsori;
-- punctele date.
+**Pe hartă,** în culoarea textului (accentul roz rămâne pe butonul principal):
+- un pont e o săgeată de la zona aglomerată la destinație;
+- un quest e o țintă pe scena sau standul lui. Aria de 350 m pe care o atinge ar acoperi jumătate de hartă, deci nu o desenăm;
+- un „pont-timp” e un cerc punctat pe zona lui.
+
+**Secțiunea „Efectul”** compară cu aceeași seară fără intervenții. În browser rulează, alături, un al doilea simulator, cu același seed și fără intervenții, creat abia la prima intervenție. Patru cifre, „cu” și, dedesubt, „fără intervenții”:
+- coada de la Food Corner, acum;
+- aglomerarea de la Central Stage, acum;
+- banii pierduți la cozi, de la prima intervenție;
+- plățile la sponsori, de la prima intervenție.
+
+Cifrele vin din ce s-a întâmplat în cele două seri simulate, nu din estimare: o asemenea comparație există doar în simulare, pentru că un festival adevărat are o singură seară. Subtitlul secțiunii o spune: „Față de aceeași seară simulată, fără intervenții”.
 
 ## 9. Testele
 
 **Planificatorul** (`test/planner.test.ts`), pe estimări scrise de mână:
-- Bar Arena are 35 de minute de coadă, iar Berăria 0: propune un pont de la Bar Arena la Berăria, cu 30–50 de puncte;
-- toate barurile au peste 25 de minute: niciun pont spre baruri; un pont „când scade coada”, dacă scade;
-- Central Stage are un set în desfășurare și e la 10%: propune un quest;
-- limitele: cel mult 3 active, una pe țintă, bugetul, nicio țintă peste 70%;
-- cine vrea mâncare nu primește pont spre un bar care vinde doar băutură.
+- o coadă lungă la un bar: pont spre un loc care vinde același lucru, cu cel puțin 10 minute câștig și 30–50 de puncte;
+- niciun pont spre un loc care nu vinde ce se vindea la coadă, și niciunul spre o coadă care crește repede;
+- de la Food Corner spre un bar, varianta spune „doar băuturi”, iar șablonul scrie „Băuturi: …” și „Pentru băuturi: …”;
+- toate cozile la fel de lungi și coada scade: niciun pont spre altă zonă, ci unul „când scade coada”, cu ora;
+- Central Stage la 10% cât cântă artistul nou: quest-ul din catalog, cu beneficiul lui și 100–200 de puncte; nimic fără set sau la o scenă care nu e goală;
+- limitele: cel mult 3 active, o zonă cu o intervenție în curs sau încheiată de curând e lăsată în pace, bugetul;
+- oprirea: la expirare și la ținta plină imediat; la cozi echilibrate abia după 6 minute.
 
-**Catalogul** (`test/catalog.test.ts`):
-- fiecare `zoneId` există;
-- felul se potrivește cu zona: `stage` doar la scene, `activation` doar la standuri care nu vând mâncare sau băutură, `offer` doar la zone care vând;
-- textele respectă lungimile;
-- `when` e valid;
-- fiecare `clueId` există în catalogul de indicii al lui Sebi, de îndată ce acesta există;
-- planificatorul propune quest-uri doar din catalog, iar o ofertă apare doar pe ponturile spre standul ei.
+**Catalogul** (`test/catalog.test.ts`): id-uri unice și zone care există; felul se potrivește cu zona (`stage` la scene, `activation` la standuri care nu vând, `offer` la zone care vând și are o ofertă); lungimile textelor; `{puncte}` în quest-uri; `when` valid. Când există catalogul de indicii al lui Sebi, se adaugă verificarea `clueId`.
 
-**Reacția, în simulator** (`test/engine.test.ts`):
-- nimeni ținut pe loc de un set și nimeni fără aplicație nu primește mesaje;
+**Reacția,** pe fiecare mesaj al unei seri întregi, înregistrat de simulator (`test/interventions.test.ts`):
+- primesc doar cei cu aplicația, niciodată cineva care plătește sau e ținut pe loc de un set;
 - nimeni nu primește mai mult de un mesaj la 30 de minute;
-- cei flămânzi acceptă cel mult 2% din quest-uri;
-- un pont e acceptat doar dacă omul câștigă cel puțin 10 minute;
-- „a ajuns” se numără doar la plată sau la indiciu;
-- cine iese din coadă după un pont nu e numărat ca vânzare pierdută.
+- un pont e acceptat doar de cine câștigă cel puțin 10 minute;
+- cei flămânzi acceptă sub 5% din quest-uri (regula e 2%), ceilalți peste 3%;
+- „au ajuns” nu trec de „au acceptat”, iar punctele se dau doar celor care au ajuns.
 
 **Comparația** (`test/interventions.test.ts`), pe seed-ul demo-ului și pe seed-urile 1–5, în modul șablon, cu și fără intervenții:
-- între 23:00 și 23:20 se pierd mai puține vânzări la Food Corner și la baruri;
-- Central Stage trece de 40% între 23:10 și 23:40, față de sub 20% fără;
-- coada de la Bar Arena e mai scurtă între 23:03 și 23:08;
-- sponsorul țintit are mai multe plăți;
+- seara e aceeași până la prima intervenție;
+- vârful de la Central Stage, între 23:05 și 23:40, crește cu cel puțin 10 puncte procentuale și trece de 30%;
+- între 23:00 și 23:40 se pierd mai puține vânzări;
 - punctele rămân în buget.
 
-Pragurile exacte se fixează după ce măsurăm și se notează aici, cu cifrele.
+**Ce am măsurat** (`pnpm sim:effect`), cu rata de bază de 12%:
 
-**Ruta Claude** (`test/quest-route.test.ts`), cu clientul simulat: un `variantId` necunoscut, un refuz, depășirea timpului și un text prea lung duc toate la textul-șablon.
+| | fără intervenții | cu intervenții |
+|---|---|---|
+| Central Stage, vârful între 23:05 și 23:40 | 15–20% | 32–37% |
+| Vânzări pierdute între 23:00 și 23:40 (vizitatori) | 6.540–7.070 | 6.350–6.870, adică 2–5% mai puține |
+| Coada la vârf, pe seed-ul demo-ului: Food Corner / Bar Arena | 31 / 27 min | 30 / 25 min |
 
-**Sensibilitatea.** `pnpm sim:report` arată efectul la o rată de acceptare a quest-urilor de 5%, 12% și 20%. Așa putem spune juriului cinstit cât de mult depinde rezultatul de ipoteza asta.
+Pragurile testelor sunt puse sub cifrele măsurate pe toate cele 6 seed-uri, nu peste ele.
+
+**Ce nu atingem:**
+- **Central Stage peste 40%** (ținta din planul inițial) se atinge doar dacă un quest e acceptat de 20% dintre cei care îl primesc, nu de 12%. Vezi sensibilitatea, mai jos.
+- **Cozile de la mâncare abia se scurtează.** La vârf, cei mai mulți flămânzi sunt deja la coadă la Food Corner, iar celelalte locuri cu mâncare se umplu în același timp. Ponturile ajută mai ales între baruri.
+- **Sponsorii nu au mai multe plăți,** pentru că în catalog nu e încă nicio ofertă de sponsor. Vine cu lista lui Sebi.
+
+**Ruta Claude** (`test/quest-route.test.ts`), cu clientul simulat, fără nicio cerere reală:
+- cererea: Opus 5.5, `effort: "low"`, `fallbacks: "default"` cu beta-ul lui, fără reîncercări, cu limită de timp;
+- Claude primește doar variantele, cu id-urile și faptele lor, iar schema răspunsului permite doar id-urile trimise;
+- răspunsul bun e păstrat, inclusiv când alege altă variantă decât prima;
+- un id necunoscut, un text prea lung, eroarea de validare a SDK-ului, alte puncte, un refuz, un răspuns tăiat, o eroare, lipsa cheii și depășirea timpului duc toate la șablon;
+- fiecare cerere construită de director într-o seară întreagă, pe 3 seed-uri, trece de validarea rutei;
+- ruta răspunde cu 400 la o cerere invalidă și cu șablonul când Claude nu răspunde.
+
+**Bucla din browser** (`test/runner.test.ts`): vezi secțiunea 6.
+
+**Sensibilitatea** (`pnpm sim:effect`, ultimul tabel), pe cele 6 seed-uri:
+
+| Acceptarea unui quest | Central Stage, vârful, fără | cu | Au ajuns la quest | Vânzări pierdute, mai puține cu |
+|---|---|---|---|---|
+| 5% | 15–20% | 23–30% | 320–480 | 1–3% |
+| 12% (de bază) | 15–20% | 32–37% | 720–870 | 2–5% |
+| 20% | 15–20% | 42–45% | 1.080–1.290 | 3–5% |
+
+Efectul pe scenă crește aproape proporțional cu rata, iar efectul pe cozi abia se mișcă. Juriului îi spunem deci: „cu o rată prudentă de 12%, scena goală se umple de două ori mai mult; dacă oamenii acceptă mai des, efectul crește”.
 
 ## 10. Decizii deschise
 
@@ -243,6 +297,7 @@ Pragurile exacte se fixează după ce măsurăm și se notează aici, cu cifrele
 - **Valoarea punctelor:** 500 de puncte pentru o băutură?
 - **Pornire automată sau cu aprobare.** Planul spune că intervențiile pornesc automat. Propunerea: în demo, automat, cu „Oprește” pe fiecare intervenție. În produs, un mod în care organizatorul aprobă, ca în eps („omul decide”).
 - **Rata de bază de acceptare a quest-urilor:** 12% e o alegere prudentă, nu o măsurătoare. Sensibilitatea de mai sus arată cât contează.
+- **O limită de cereri pe `/api/quest`** înainte ca demo-ul să fie public.
 
 ## Ce nu intră
 

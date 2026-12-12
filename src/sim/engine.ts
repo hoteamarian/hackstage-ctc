@@ -190,8 +190,13 @@ function nextIn(states: Uint32Array, i: number): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, options: { trace?: boolean } = {}): Sim {
+/**
+ * `trace`: record every message received (for the tests of the reaction rules). `questAccept`: the base rate at which
+ * a quest is taken, QUEST_ACCEPT by default; only the sensitivity report changes it.
+ */
+export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, options: { trace?: boolean; questAccept?: number } = {}): Sim {
   const n = agents;
+  const questAccept = options.questAccept ?? P.QUEST_ACCEPT;
   const trace: MessageTrace[] = [];
   /** Each person's own generator, and a second one for their reactions to messages. */
   const own = new Uint32Array(n);
@@ -620,7 +625,7 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
     const t = launchTo[k];
     const hungry = want[i] !== NONE || need[i] >= 1;
     const d = distM(x[i], y[i], zx[t], zy[t]);
-    const chance = hungry ? P.QUEST_ACCEPT_HUNGRY : Math.min(P.QUEST_ACCEPT_MAX, (P.QUEST_ACCEPT * (L.points / P.QUEST_POINTS_REF)) / (1 + d / P.QUEST_DIST_M));
+    const chance = hungry ? P.QUEST_ACCEPT_HUNGRY : Math.min(P.QUEST_ACCEPT_MAX, (questAccept * (L.points / P.QUEST_POINTS_REF)) / (1 + d / P.QUEST_DIST_M));
     if (rr(i) >= chance * groupsReached(i)) return false;
     if (state[i] === QUEUE) leaveQueue(i, zone[i]);
     walkTo(i, t, QUEST);

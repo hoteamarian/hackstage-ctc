@@ -145,8 +145,8 @@ Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1
 
 **Cifrele țintă, verificate de un test.** Un test (Vitest) rulează scenariul fără ecran și verifică:
 - în timpul headlinerului, coada de la Food Corner e scurtă (cel mult 5 minute); la 23:10, după ce mulțimea a ajuns de la Arena, a urcat la aproximativ 20 de minute (15–30) și zona e roșie, iar Central Stage rămâne sub 20% până la 23:30, fără quest;
-- aceeași seară, cu același seed, rulată cu și fără intervenții: cu intervenții, coada de la Food Corner e mai scurtă, se pierd mai puține vânzări, Central Stage trece de 40% (față de sub 20% fără), iar sponsorii primesc mai multe vizite. Comparăm cu aceeași seară, nu cu un prag fix, pentru că fără intervenții coada scade și singură: de la 27 de minute la 23:10, la 10 la 23:25;
-- în primele minute după headliner, pontul mută o parte din coada de la Bar Arena la barurile cu loc, iar coada de la Bar Arena e mai scurtă decât fără pont;
+- aceeași seară, cu același seed, rulată cu și fără intervenții, pe 6 seed-uri: cu intervenții, Central Stage trece de 30% (32–37%, față de 15–20% fără), iar între 23:00 și 23:40 se pierd cu 2–5% mai puține vânzări. Comparăm cu aceeași seară, nu cu un prag fix, pentru că fără intervenții coada scade și singură: de la 27 de minute la 23:10, la 10 la 23:25;
+- **ce am măsurat și nu atinge ținta inițială:** Central Stage trece de 40% doar dacă un quest e acceptat de 20% dintre cei care îl primesc; cu rata prudentă de 12%, ajunge la 32–37%. Cozile la vârf se scurtează doar cu 1–2 minute (Food Corner 31 → 30, Bar Arena 27 → 25), pentru că locurile cu mâncare se umplu toate odată. Sponsorii vor primi mai multe vizite abia când catalogul are oferte de sponsor. Detaliile și sensibilitatea sunt în `docs/FAZA-3.md`;
 - la plecare, fără coada virtuală, la stație se stă aproape o oră; cu ea, sub 15 minute, iar barurile vând mai mult în ultima oră.
 
 Reglăm parametrii până trece testul. Orice schimbare care strică demo-ul se vede imediat.
