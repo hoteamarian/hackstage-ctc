@@ -14,7 +14,7 @@ Construcția ține de sâmbătă, 12 decembrie, ora 10:00, până duminică, 13 
 
 **Festivalul vede unde e lumea și o trimite, prin Fan Pass, acolo unde și când e nevoie de ea.**
 
-1. **Vedem:** heatmap-ul din plăți și din declarațiile echipelor, plus timpul de așteptare la baruri.
+1. **Vedem:** heatmap-ul din plăți și din declarațiile echipelor, plus timpul de așteptare la baruri, din plăți și din senzorii de coadă.
 2. **Decidem:** AI-ul alege din ce zonă mută oameni și spre ce zonă.
 3. **Trimitem:** quest-ul ajunge la fani în Fan Pass.
 4. **Răsplătim:** la destinație, fanul rezolvă un indiciu și primește puncte.
@@ -32,6 +32,7 @@ La final de noapte, același motor organizează plecarea. Fanul se pune la coada
 
 **Pentru întrebările juriului:**
 - **„La scene nu există POS. De unde știți câți oameni sunt?”** Din declarațiile echipei de la scenă și din scanările quest-urilor. Pe viitor, se pot adăuga camere sau senzori la intrări.
+- **„Cum știți câți oameni stau la coadă la bar?”** Plățile arată cât de repede servește barul, iar o cameră deasupra cozii numără oamenii. Din cele două iese timpul de așteptare. În demo, camera e simulată, la fel ca plățile.
 - **„Chiar se mută oamenii pentru puncte?”** Nu îi mutăm pe cei de la headliner, ci pe cei care stau la coadă sau se plimbă. Quest-ul se oprește înainte ca zona țintă să se umple.
 - **„Cine plătește?”** Traficul adus la sponsori devine ceva ce NIBIRU poate vinde, măsurat prin plăți.
 - **„Ce se întâmplă dacă cineva nu vine la autobuz?”** Locul lui trece la următorul din coadă, ca la standby, iar el urcă primul în autobuzul următor.
@@ -52,7 +53,6 @@ La final de noapte, același motor organizează plecarea. Fanul se pune la coada
 |---|---|---|
 | `/` | Organizatorul, pe desktop și pe proiector | Harta 2D cu heatmap-ul, zonele și cozile, butoanele de scenariu, quest-urile și efectul lor, plecarea (coada virtuală, autobuzele, coada de la stație); în dreapta, telefonul fanului |
 | `/app` | Fanul, pe telefon | Ecranele fanului, ca un tab din aplicația NIBIRU |
-| `/bar` | Barmanul | Trei butoane pentru cât de lungă e coada |
 
 Telefonul din panou și `/app` folosesc aceleași componente. Juriul poate deschide `/app` pe telefon dintr-un QR; fără server, acolo rulează o simulare separată.
 
@@ -96,7 +96,6 @@ src/exit/                    coada virtuală la autobuz
 src/app/api/quest/route.ts   Claude alege una și scrie quest-ul
 src/components/map2d/        harta 2D și heatmap-ul (Marian)src/app/page.tsx             ecranul organizatorului, cu telefonul alături
 src/app/app/                 ecranele fanului: Hartă, Wallet, Fan Pass
-src/app/bar/                 ecranul barmanului
 src/components/fan/          componentele ecranelor fanului, folosite și în telefonul din panou
 ```
 
@@ -132,6 +131,7 @@ Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1
 - **Nu știu ce se întâmplă în alte zone.** Oamenii aleg fără să vadă unde e aglomerat; văd doar coada din fața lor. Exact golul ăsta îl umple Fan Pass-ul.
 - **Nu oricine poate fi mutat.** Cine se uită la un concert rămâne pe loc. Quest-ul îi atinge doar pe cei care stau la coadă sau se plimbă.
 - **Plățile.** Fiecare casă de marcat servește în jur de 1,5 plăți pe minut. Fiecare plată devine un eveniment cu zona, casa și suma, exact ca de la un POS real.
+- **Senzorii de coadă.** La fiecare bar și la Food Corner, un senzor simulat, ca o cameră deasupra cozii, numără o dată pe minut câți oameni stau la coadă.
 - **Renunțarea la coadă.** Fiecare om are o răbdare. Dacă așteptarea trece de ea, pleacă fără să cumpere, iar simulatorul numără aceste vânzări pierdute.
 - **Scenariul.** La 22:00 cântă headlinerul la Arena. La 23:00 concertul se termină și mii de oameni pleacă spre mâncare și baruri, în timp ce la Central Stage începe un artist nou, aproape fără public. La 03:00 se termină ultimul set și oamenii pleacă, cei mai mulți cu autobuzul, restul cu mașina sau pe jos. Stația are o capacitate fixă (autobuze × locuri la fiecare 10 minute). Un buton sare direct la 02:50.
 
@@ -144,7 +144,7 @@ Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1
 Reglăm parametrii până trece testul. Orice schimbare care strică demo-ul se vede imediat.
 
 **Estimarea.** Harta nu arată ce știe simulatorul, ci ce s-ar vedea în realitate:
-- **timpul de așteptare** = oamenii de la coadă ÷ plățile pe minut (legea lui Little); dacă barmanul a declarat coada, folosim declarația lui;
+- **timpul de așteptare** = oamenii de la coadă, numărați de senzor, ÷ plățile pe minut, din casele de marcat (legea lui Little);
 - **aglomerarea zonei** vine din ritmul plăților, iar la scene, din declarațiile echipei și din scanările quest-urilor;
 - **pragurile:** peste 85% zona e roșie, sub 30% e considerată goală.
 
@@ -190,7 +190,7 @@ Fiecare fază se termină cu ceva ce se poate arăta. La finalul ei, facem commi
 |---|---|---|---|---|
 | **0. Schelet și contract** | sâm. 11:45–12:30 | Marian | Aplicația Next.js, shadcn/ui, Zustand, `zones.ts` cu zonele, store-ul cu date fixe, `heatColor`, pagina organizatorului cu loc pentru hartă și telefon, ruta `/app` cu cele două tab-uri goale | Sebi poate citi zonele și aglomerarea din store |
 | **1. Simulator și heatmap 2D** | 12:30–15:30 | Marian | Simulatorul, harta 2D cu zonele, heatmap-ul, timpii de așteptare, controalele de timp, butonul „Se termină concertul de la Arena” | Testul scenariului trece pentru vârf: la apăsarea butonului, Food Corner se înroșește și cozile cresc, la fel de fiecare dată |
-| **2. Estimarea din semnale** | 15:30–16:00 | Marian | Calculul din plăți și un ecran simplu pentru declarațiile barmanilor și ale echipelor de la scene | Ce apare pe hartă vine din plăți și declarații, nu direct din simulator |
+| **2. Estimarea din semnale** | 15:30–16:00 | Marian | Calculul din plăți și din senzorii de coadă, plus un ecran simplu pentru declarațiile echipelor de la scene | Ce apare pe hartă vine din plăți, senzori și declarații, nu direct din simulator |
 | **3. Motorul de quest-uri** | 16:00–19:00 | Marian | Planificatorul, ruta către Claude, textul-șablon, reacția oamenilor, oprirea automată, panoul organizatorului | Scenariul merge cap-coadă (vârf, quest, mutare, echilibrare), și cu Claude, și fără internet, iar testul trece și pentru cifrele de după quest |
 | **4. Quest-ul în telefon** | 19:00–19:45 | Marian, Sebi | Cardul quest-ului, indiciul de la destinație, punctele, bara de nivel | În telefon se vede quest-ul de la primire până la puncte |
 | **5. Predarea anticipată** | 19:45–20:30 | amândoi | Deploy pe Vercel, un README scurt și ce mai cere predarea | Bucla principală merge pe link-ul public și e predată, cel târziu la 22:00 |
