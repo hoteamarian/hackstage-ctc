@@ -103,6 +103,22 @@ describe("with Claude", () => {
     expect(launched).toMatchObject({ id: variantId, author: "claude", title: "Titlu", startedAt: minute });
   });
 
+  it("never asks Claude when the fan's app runs the night, and keeps the organizer's choice", async () => {
+    useSimControls.setState({ mode: "ai" });
+    const fetch = vi.fn();
+    globalThis.fetch = fetch as unknown as typeof globalThis.fetch;
+    runner.startRunner({ templateOnly: true });
+    runner.endArenaSet();
+    frame();
+    await vi.waitFor(() => expect(useSimControls.getState().deciding).toBe(false));
+    expect(fetch).not.toHaveBeenCalled();
+    expect(getDirector().interventions.at(-1)?.author).toBe("template");
+    expect(useSimControls.getState().mode).toBe("ai");
+    expect(runner.nightRanHere()).toBe(true);
+    // Back to the organizer's page: Claude decides again.
+    runner.startRunner();
+  });
+
   it("starts with the template when the route fails", async () => {
     useSimControls.setState({ mode: "ai" });
     globalThis.fetch = (async () => new Response("", { status: 500 })) as typeof globalThis.fetch;

@@ -36,6 +36,16 @@ export function heatColor(load: number): string {
   return HEAT_STOPS[HEAT_STOPS.length - 1][1];
 }
 
+/** Black or white, whichever reads better on a heat color (WCAG contrast), for text on a colored pin. */
+export function readableOn(hex: string): "#000000" | "#ffffff" {
+  const [r, g, b] = rgb(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? "#000000" : "#ffffff";
+}
+
 function mix(a: string, b: string, t: number): string {
   const ca = rgb(a);
   const cb = rgb(b);

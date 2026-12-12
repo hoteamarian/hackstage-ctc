@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { OrganizerNav } from "./nav";
-import { OpenFanApp } from "./open-fan-app";
 
 /**
  * The organizer's shell, after the eps Studio shell: the pages in a side navigation from 1536 px (a top bar below),
- * the clock beside them so it stays in view, the time controls above every page, and a link that opens the fan's
- * app in its own window. It is the layout of the organizer's pages, so the night keeps running as you switch pages.
+ * the clock beside them so it stays in view, the time controls above every page. It is the layout of the organizer's
+ * pages, so the night keeps running as you switch pages. The way to the fan's app is in the demo band.
  */
 export function OrganizerShell({ children, toolbar, clock }: { children: ReactNode; toolbar: ReactNode; clock: ReactNode }) {
   return (
@@ -15,15 +14,13 @@ export function OrganizerShell({ children, toolbar, clock }: { children: ReactNo
         <Logo className="mx-2" />
         <div className="mx-3 mt-6">{clock}</div>
         <OrganizerNav className="mt-4 space-y-0.5" />
-        <OpenFanApp className="mt-auto" />
       </aside>
 
       <div className="min-w-0 flex-1">
         <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-separator bg-background/90 px-4 backdrop-blur-md sm:gap-4 2xl:hidden">
           <Logo />
           <OrganizerNav className="flex gap-1 overflow-x-auto" />
-          <OpenFanApp className="ml-auto hidden md:inline-flex" />
-          <div className="ml-auto md:ml-0">{clock}</div>
+          <div className="ml-auto">{clock}</div>
         </div>
         <div className="mx-auto max-w-[1440px] px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-8">
           {toolbar}

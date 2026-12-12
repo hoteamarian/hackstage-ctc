@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FRIENDS, type FriendPosition } from "./friends";
 import { getLocation, getLocations } from "./locations";
-import { PinMarker } from "./PinMarker";
+import { PinMarker, type PinTone } from "./PinMarker";
 import { RouteMap } from "./RouteMap";
 import { useChaseWalk } from "./use-chase-walk";
 import { useFriendFinder } from "./use-friend-finder";
@@ -19,13 +19,15 @@ import type { MapPoint } from "./use-simulated-walk";
 interface MapScreenProps {
   /** Sizes the screen from outside (the fan's Hartă tab). */
   className?: string;
-  /** More layers on the map, under the pins (the live crowd). Positioned in percent of MAP_CROP. */
-  layers?: ReactNode;
+  /** Pins shown another way, by location id (the live crowd recolors them); the rest keep their category color. */
+  pins?: Record<string, { tone?: PinTone; note?: string }>;
   /** More controls, under "Punct de întâlnire" (the crowd switch). */
   controls?: ReactNode;
 }
 
-export function MapScreen({ className, layers, controls }: MapScreenProps = {}) {
+export function MapScreen({ className, pins, controls }: MapScreenProps = {}) {
+  /** The pin whose label is open: tapping a pin shows its name (and its note), tapping the map closes it. */
+  const [openPin, setOpenPin] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const locations = useMemo(() => getLocations(), []);
 
@@ -118,15 +120,22 @@ export function MapScreen({ className, layers, controls }: MapScreenProps = {}) 
     () =>
       locations.map((loc) => (
         <div key={loc.id} data-map-ui className="contents">
-          <PinMarker item={loc} x={loc.x} y={loc.y} />
+          <PinMarker
+            item={loc}
+            x={loc.x}
+            y={loc.y}
+            tone={pins?.[loc.id]?.tone}
+            note={pins?.[loc.id]?.note}
+            selected={openPin === loc.id}
+            onClick={() => setOpenPin((open) => (open === loc.id ? null : loc.id))}
+          />
         </div>
       )),
-    [locations],
+    [locations, pins, openPin],
   );
 
   const extraMarkers = (
     <>
-      {layers}
       {pinMarkers}
       {meetup.mode === "active" && focus === "friend" ? meetup.marker : null}
       {(meetup.mode === "composing" || isMeetupFocused) && friendFinder.target?.marker}
@@ -293,6 +302,7 @@ export function MapScreen({ className, layers, controls }: MapScreenProps = {}) 
 
   const handleMapClick = useCallback(
     (p: MapPoint) => {
+      setOpenPin(null);
       if (meetup.mode === "picking") {
         switchFocus("friend");
         meetup.placeDraft(p);

@@ -1,13 +1,14 @@
 "use client";
 
 import { MapScreen } from "@/components/map/MapScreen";
-import { CrowdLayer, CrowdToggle, useCrowdVisible } from "./crowd";
+import { CrowdToggle, useCrowdPins, useCrowdVisible } from "./crowd";
 
 /**
- * Hartă, „ce fac acum”: Sebi's map, with the route along the walkways, the friend finder and the meeting point, and
- * the live crowd on the same map when the fan turns it on: how full each place is and how long its queue.
+ * Hartă, „ce fac acum”: Sebi's map, with the friends, the meeting point and the route along the walkways. With
+ * "Aglomerație" on, the same pins show how full each place is; tapping a bar tells its queue.
  */
 export function FanMap() {
   const [crowd, setCrowd] = useCrowdVisible();
-  return <MapScreen className="h-full" layers={crowd ? <CrowdLayer /> : null} controls={<CrowdToggle on={crowd} onChange={setCrowd} />} />;
+  const pins = useCrowdPins(crowd);
+  return <MapScreen className="h-full" pins={pins} controls={<CrowdToggle on={crowd} onChange={setCrowd} />} />;
 }

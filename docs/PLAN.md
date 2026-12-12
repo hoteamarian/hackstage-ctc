@@ -62,13 +62,15 @@ La final de noapte, același motor organizează plecarea. Fanul se pune la coada
 
 Pe toate paginile organizatorului, ceasul și butoanele de scenariu stau sus. **Nu există telefon desenat în panou,** ca în producție: organizatorul are dashboard-ul, fanul aplicația.
 
+**Trecerea între organizator și fan** e în banda de demo de sus, pe toate paginile: „Organizator | Fan”. În aceeași fereastră, seara continuă de unde era, cu viteza și alegerile organizatorului. „Fan alături” deschide aplicația fanului într-o fereastră de mărimea unui telefon, lângă panou.
+
 **Aceeași seară pentru organizator și fan.** Simularea rulează într-un singur loc, în pagina organizatorului, care joacă rolul serverului. La fiecare jumătate de secundă publică rezumatul serii: pentru fiecare zonă, cât e de plină și cât se stă la coadă, plus ponturile și quest-urile (`src/sync/`). Aplicația fanului doar îl arată.
-- **În pitch:** butonul „Aplicația fanului” din panou deschide aplicația într-o fereastră de mărimea unui telefon, alături. Cele două ferestre văd aceleași cozi în aceeași secundă, prin `BroadcastChannel`, fără server și fără internet. Ferestrele trebuie să rămână vizibile: browserul oprește animația într-un tab ascuns.
+- **În pitch:** „Fan alături” deschide aplicația într-o fereastră de mărimea unui telefon, lângă panou. Cele două ferestre văd aceleași cozi în aceeași secundă, prin `BroadcastChannel`, fără server și fără internet. Ferestrele trebuie să rămână vizibile: browserul oprește animația într-un tab ascuns.
 - **Pe telefonul unui jurat:** `/app` deschis singur rulează aceeași seară pe telefon, cu șablonul pentru ponturi și quest-uri, deci telefonul nu apelează niciodată Claude. Nu e sincronizat cu proiectorul.
 - **Telefoane sincronizate, mai târziu, dacă vrem:** același rezumat, trimis printr-un canal realtime (de exemplu Supabase Realtime), fără altă schimbare.
 
 **Ecranele fanului: două tab-uri, Hartă și Wallet.**
-- **Hartă, „ce fac acum”:** harta lui Sebi, cu prietenii, punctul de întâlnire și drumul pe alei. Butonul „Aglomerație” pune pe aceeași hartă culoarea fiecărei zone și minutele de coadă la baruri și la mâncare; alegerea se ține minte pe telefon. Apoi pontul sau quest-ul activ, care vine ca notificare și deschide harta. Indiciul de la destinație se deschide din cardul quest-ului.
+- **Hartă, „ce fac acum”:** harta lui Sebi, cu prietenii, punctul de întâlnire și drumul pe alei. Implicit, harta e exact a lui Sebi. Butonul „Aglomerație” e al doilea mod de a vedea aceeași hartă: pinii zonelor iau culoarea cât de pline sunt, punctele fără date (toalete, help desk) se estompează, iar atingerea unui pin spune coada lui („Bar Central · 11 min la coadă”). Nu se adaugă nimic pe hartă, ca să rămână lizibilă. Alegerea se ține minte pe telefon. Apoi pontul sau quest-ul activ, care vine ca notificare și deschide harta. Indiciul de la destinație se deschide din cardul quest-ului.
 - **Wallet, „cum intru, cum plec”:** biletul, cardul Fan Pass și, la final de noapte, cardul de autobuz.
 - **Fan Pass, „ce am câștigat”,** deschis din cardul lui din Wallet: nivelul, punctele, istoricul, trofeele, reducerile și jocul de indicii.
 

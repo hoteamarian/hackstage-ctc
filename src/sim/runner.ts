@@ -32,6 +32,10 @@ let pending = 0; // festival seconds not yet stepped
 let target: number | null = null;
 /** Changes on "Ia-o de la capăt": a decision that comes back for an earlier night is dropped. */
 let night = 0;
+/** Run by the fan's app: the template decides, whatever the organizer's switch says, so a phone never asks Claude. */
+let templateOnly = false;
+/** Whether the night has already run in this window (the organizer's page, before the fan's): then it goes on. */
+let ranHere = false;
 /** On the organizer's page: the channel the fan's windows listen to. */
 let channel: ReturnType<typeof createPublisher> | null = null;
 /** The totals at the first pont or quest, and its minute: until then the two nights are the same. */
@@ -81,7 +85,7 @@ async function decide(variants: Variant[]) {
   const director = getDirector();
   const startedFor = night;
   controls.setDeciding(true);
-  const decision = controls.mode === "ai" ? await askClaude(director.request(variants)) : templateDecision(variants);
+  const decision = controls.mode === "ai" && !templateOnly ? await askClaude(director.request(variants)) : templateDecision(variants);
   if (startedFor !== night) return;
   const chosen = variants.find((v) => v.id === decision.choice.variantId) ?? variants[0];
   first ??= { totals: totals(director.sim), minute: Math.floor(director.sim.minute()) };
@@ -113,11 +117,18 @@ export function stopIntervention(id: string) {
   publish();
 }
 
+/** Whether this window has run the night already: switching to the fan's app here goes on with it at once. */
+export function nightRanHere(): boolean {
+  return ranHere;
+}
+
 /**
  * Starts the loop; returns the function that stops it. `broadcast`: the organizer's page, whose summary the fan's
- * windows in the same browser show.
+ * windows in the same browser show. `templateOnly`: the fan's app, which never asks Claude.
  */
-export function startRunner(options: { broadcast?: boolean } = {}): () => void {
+export function startRunner(options: { broadcast?: boolean; templateOnly?: boolean } = {}): () => void {
+  templateOnly = options.templateOnly ?? false;
+  ranHere = true;
   if (options.broadcast && !channel) channel = createPublisher();
   if (!frame) {
     last = performance.now();

@@ -1,22 +1,20 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { Layers } from "lucide-react";
+import type { PinTone } from "@/components/map/PinMarker";
 import { Button } from "@/components/ui/button";
-import { MAP_WIDTH_M } from "@/data/map";
-import { ZONES, type Zone, type ZoneId } from "@/data/zones";
+import { MAP_CATALOG } from "@/data/map-catalog";
 import { festivalClock } from "@/lib/format";
-import { heatColor, loadLevel } from "@/lib/heat";
+import { heatColor, loadLevel, readableOn } from "@/lib/heat";
 import { cn } from "@/lib/utils";
-import { zoneRadiusM } from "@/sim/geometry";
 import { useFestival, type ZoneState } from "@/store/festival";
 
 /**
- * "Aglomerație" on the fan's map (docs/PLAN.md, "Ecranele fanului"): each zone in the color of how full it is and,
- * where a camera counts the queue, the minutes of waiting. What NIBIRU knows, never the heatmap of people.
- * The entrances are left out: the fan comes in once.
+ * "Aglomerație" on the fan's map (docs/PLAN.md, "Ecranele fanului"): a second way to see the same map. Off, it is
+ * Sebi's map as it is (friends and places); on, the places' pins take the color of how full each is, and tapping one
+ * tells its queue. Nothing is added on the map. What NIBIRU knows, never the heatmap of people.
  */
-const SHOWN = ZONES.filter((z) => z.kind !== "entrance") as (Zone & { id: ZoneId })[];
 
 const STORAGE_KEY = "nibiru:crowd";
 const listeners = new Set<() => void>();
@@ -87,40 +85,29 @@ export function CrowdToggle({ on, onChange }: { on: boolean; onChange: (on: bool
   );
 }
 
-/** The layer itself, under the pins: a disc in the zone's color, the queue's minutes under the pin. */
-export function CrowdLayer() {
+/**
+ * The pins as the crowd shows them: each simulated zone in the color of how full it is, with its queue (or how full
+ * it is) in its label; the other points (toilets, help desk) muted, since nothing is known of their crowd.
+ */
+export function useCrowdPins(on: boolean): Record<string, { tone: PinTone; note?: string }> | undefined {
   const zones = useFestival((s) => s.zones);
-  return (
-    <>
-      {SHOWN.map((z) => (
-        <CrowdSpot key={z.id} zone={z} state={zones[z.id]} />
-      ))}
-    </>
-  );
+  return useMemo(() => {
+    if (!on) return undefined;
+    const pins: Record<string, { tone: PinTone; note?: string }> = {};
+    for (const item of MAP_CATALOG) {
+      const z = (zones as Record<string, ZoneState | undefined>)[item.id];
+      if (!z) {
+        pins[item.id] = { tone: "muted" };
+        continue;
+      }
+      const background = heatColor(z.load);
+      pins[item.id] = { tone: { background, color: readableOn(background) }, note: noteFor(z) };
+    }
+    return pins;
+  }, [on, zones]);
 }
 
-function CrowdSpot({ zone, state }: { zone: Zone & { id: ZoneId }; state: ZoneState }) {
-  // The zone's own size on the map, but never smaller than the pin it sits under.
-  const diameterPct = ((zoneRadiusM(zone.capacity) * 2.5) / MAP_WIDTH_M) * 100;
-  const color = heatColor(state.load);
-  const wait = state.waitMin;
-  const label = `${zone.name}: ${loadLevel(state.load)}${wait !== null ? `, ${wait < 1 ? "fără coadă" : `${Math.round(wait)} min de coadă`}` : ""}`;
-  return (
-    <div role="img" aria-label={label} className="pointer-events-none absolute" style={{ left: `${zone.x}%`, top: `${zone.y}%` }}>
-      <span
-        aria-hidden
-        className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white/70 transition-colors duration-500"
-        style={{ width: `max(2.75rem, ${diameterPct}%)`, aspectRatio: "1", background: color, opacity: 0.55 }}
-      />
-      {wait !== null && (
-        <span
-          aria-hidden
-          className="absolute z-10 mt-1.5 flex -translate-x-1/2 items-center gap-1 rounded-full bg-background px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap tabular-nums shadow-sm ring-1 ring-black/10"
-        >
-          <span className="size-2 rounded-full" style={{ background: color }} />
-          {wait < 1 ? "fără coadă" : `${Math.round(wait)} min`}
-        </span>
-      )}
-    </div>
-  );
+function noteFor(z: ZoneState): string {
+  if (z.waitMin === null) return loadLevel(z.load);
+  return z.waitMin < 1 ? "fără coadă" : `${Math.round(z.waitMin)} min la coadă`;
 }
