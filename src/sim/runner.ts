@@ -5,8 +5,11 @@
  * Every PLAN_EVERY_MIN festival minutes the director looks at the night (docs/FAZA-3.md, "Bucla în browser"). When
  * something is worth sending, the clock waits for the decision (Claude, or the template) and the pont or quest starts
  * at that same minute: the steps are the ones runDirected takes in the tests, so the template's night is theirs.
+ *
+ * The night is a scenario (src/sim/scenario.ts): it opens paused, moves a minute at a time or to a chapter ahead,
+ * and never runs past its end.
  */
-import { hm, type ZoneId } from "@/data/zones";
+import type { ZoneId } from "@/data/zones";
 import { askClaude } from "@/quests/ask";
 import { isPlanningMinute } from "@/quests/director";
 import { nightEffect, totals, type Totals } from "@/quests/effect";
@@ -18,22 +21,24 @@ import { useFestival } from "@/store/festival";
 import { useSimControls } from "@/store/sim-controls";
 import { getDirector, getNightWithout, getSim, organizerView, resetSim } from "./instance";
 import { STEP_S } from "./params";
+import { SCENARIO } from "./scenario";
 
 const PUBLISH_MS = 500;
 /** After a hidden tab, do not catch up on all the time it missed at once. */
 const MAX_FRAME_MS = 250;
-export const ARENA_SET_END = hm(23);
 
 let frame = 0;
 let last = 0;
 let lastPublish = 0;
 let pending = 0; // festival seconds not yet stepped
-/** Run at once up to this minute ("Se termină concertul de la Arena"), stopping for decisions on the way. */
+/** Run at once up to this minute ("+1 min", a chapter ahead), stopping for decisions on the way. */
 let target: number | null = null;
 /** Changes on "Ia-o de la capăt": a decision that comes back for an earlier night is dropped. */
 let night = 0;
 /** Run by the fan's app: the template decides, whatever the organizer's switch says, so a phone never asks Claude. */
 let templateOnly = false;
+/** The fan's app opened alone: at the end, the night starts over, so the map stays alive. */
+let loop = false;
 /** Whether the night has already run in this window (the organizer's page, before the fan's): then it goes on. */
 let ranHere = false;
 /** On the organizer's page: the channel the fan's windows listen to. */
@@ -53,13 +58,14 @@ function tick(now: number) {
       pending = 0;
     } else if (controls.playing) {
       pending += (dt / 1000) * 60 * controls.speed;
-      while (pending >= STEP_S && !useSimControls.getState().deciding) {
+      while (pending >= STEP_S && sim.minute() < SCENARIO.end && !useSimControls.getState().deciding) {
         stepOnce();
         pending -= STEP_S;
       }
       // The clock stops for the decision: what was left of this frame does not run after it.
       if (useSimControls.getState().deciding) pending = 0;
     }
+    if (getSim().minute() >= SCENARIO.end) atEnd();
   }
   if (now - lastPublish >= PUBLISH_MS) {
     lastPublish = now;
@@ -124,10 +130,12 @@ export function nightRanHere(): boolean {
 
 /**
  * Starts the loop; returns the function that stops it. `broadcast`: the organizer's page, whose summary the fan's
- * windows in the same browser show. `templateOnly`: the fan's app, which never asks Claude.
+ * windows in the same browser show. `templateOnly`: the fan's app, which never asks Claude. `loop`: the fan's app
+ * opened alone, whose night starts over at the end.
  */
-export function startRunner(options: { broadcast?: boolean; templateOnly?: boolean } = {}): () => void {
+export function startRunner(options: { broadcast?: boolean; templateOnly?: boolean; loop?: boolean } = {}): () => void {
   templateOnly = options.templateOnly ?? false;
+  loop = options.loop ?? false;
   ranHere = true;
   if (options.broadcast && !channel) channel = createPublisher();
   if (!frame) {
@@ -142,12 +150,29 @@ export function startRunner(options: { broadcast?: boolean; templateOnly?: boole
   };
 }
 
-/** "Se termină concertul de la Arena": the same steps, run at once up to 23:00, with the decisions on the way. */
-export function endArenaSet() {
-  if (getSim().minute() < ARENA_SET_END) target = ARENA_SET_END;
+/** The end of the scenario: the night stops there (the fan's app alone starts it over). */
+function atEnd() {
+  pending = 0;
+  target = null;
+  if (loop) {
+    restart();
+    useSimControls.getState().setPlaying(true);
+  } else if (useSimControls.getState().playing) useSimControls.getState().setPlaying(false);
 }
 
-/** Back to 22:40, with the same seed. */
+/** "+1 min": exactly one festival minute, with its decisions. Only while paused, and not past the end. */
+export function stepMinute() {
+  if (useSimControls.getState().deciding) return;
+  const next = Math.floor(getSim().minute()) + 1;
+  if (next <= SCENARIO.end) target = next;
+}
+
+/** To a minute ahead (a chapter): the same steps, run at once, with the decisions on the way. Never backwards. */
+export function jumpTo(minute: number) {
+  if (minute > getSim().minute()) target = Math.min(minute, SCENARIO.end);
+}
+
+/** Back to the start of the scenario, with the same seed, paused. */
 export function restart() {
   night += 1;
   first = null;
@@ -155,5 +180,6 @@ export function restart() {
   pending = 0;
   target = null;
   useSimControls.getState().setDeciding(false);
+  useSimControls.getState().setPlaying(false);
   publish();
 }

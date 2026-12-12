@@ -7,6 +7,7 @@ import { hm } from "@/data/zones";
 import { Director, runDirected } from "@/quests/director";
 import { createSim } from "@/sim/engine";
 import { SEED } from "@/sim/params";
+import { SCENARIO } from "@/sim/scenario";
 
 let frames: FrameRequestCallback[] = [];
 vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
@@ -70,12 +71,60 @@ describe("with the template", () => {
   });
 
   it("stops on the way at 23:00 for the decisions, when the Arena set ends", () => {
-    runner.endArenaSet();
+    runner.jumpTo(hm(23));
     frame();
     expect(getSim().minute()).toBe(hm(23));
     const expected = new Director(createSim(SEED));
     runDirected(expected, hm(23));
     expect(summary(getDirector())).toEqual(summary(expected));
+  });
+});
+
+describe("the scenario", () => {
+  it("opens paused at 22:40, and stays there until started", () => {
+    expect(useSimControls.getInitialState().playing).toBe(false);
+    runner.restart();
+    expect(useSimControls.getState().playing).toBe(false);
+    runFrames(10);
+    expect(getSim().minute()).toBe(SCENARIO.start);
+  });
+
+  it("moves exactly one minute at a time with +1 min", () => {
+    runner.restart();
+    runner.stepMinute();
+    frame();
+    expect(getSim().minute()).toBe(SCENARIO.start + 1);
+    runner.stepMinute();
+    frame();
+    expect(getSim().minute()).toBe(SCENARIO.start + 2);
+  });
+
+  it("jumps to a chapter ahead, never back", () => {
+    useSimControls.setState({ playing: false });
+    runner.jumpTo(hm(23, 10));
+    frame();
+    expect(getSim().minute()).toBe(hm(23, 10));
+    runner.jumpTo(hm(23));
+    frame();
+    expect(getSim().minute()).toBe(hm(23, 10));
+  });
+
+  it("stops at its end, and goes no further", () => {
+    runFrames(60);
+    expect(getSim().minute()).toBe(SCENARIO.end);
+    expect(useSimControls.getState().playing).toBe(false);
+    runner.stepMinute();
+    useSimControls.setState({ playing: true });
+    runFrames(5);
+    expect(getSim().minute()).toBe(SCENARIO.end);
+  });
+
+  it("starts over at its end when the fan's app runs it alone", () => {
+    runner.startRunner({ templateOnly: true, loop: true });
+    runFrames(60);
+    expect(getSim().minute()).toBeLessThan(SCENARIO.end);
+    expect(useSimControls.getState().playing).toBe(true);
+    runner.startRunner();
   });
 });
 
@@ -86,7 +135,7 @@ describe("with Claude", () => {
     const fetch = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)));
     globalThis.fetch = fetch as unknown as typeof globalThis.fetch;
 
-    runner.endArenaSet();
+    runner.jumpTo(hm(23));
     frame();
     // 23:00, the first planning minute with something worth sending in this night: the clock waits.
     const minute = getSim().minute();
@@ -108,7 +157,7 @@ describe("with Claude", () => {
     const fetch = vi.fn();
     globalThis.fetch = fetch as unknown as typeof globalThis.fetch;
     runner.startRunner({ templateOnly: true });
-    runner.endArenaSet();
+    runner.jumpTo(hm(23));
     frame();
     await vi.waitFor(() => expect(useSimControls.getState().deciding).toBe(false));
     expect(fetch).not.toHaveBeenCalled();
@@ -122,7 +171,7 @@ describe("with Claude", () => {
   it("starts with the template when the route fails", async () => {
     useSimControls.setState({ mode: "ai" });
     globalThis.fetch = (async () => new Response("", { status: 500 })) as typeof globalThis.fetch;
-    runner.endArenaSet();
+    runner.jumpTo(hm(23));
     frame();
     await vi.waitFor(() => expect(useSimControls.getState().deciding).toBe(false));
     expect(getDirector().interventions.at(-1)?.author).toBe("template");

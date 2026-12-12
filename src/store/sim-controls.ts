@@ -20,7 +20,8 @@ interface SimControls {
 }
 
 export const useSimControls = create<SimControls>()((set) => ({
-  playing: true,
+  // The night opens paused (docs/DASHBOARD.md, "Scenariul"); the fan's app opened alone sets it going.
+  playing: false,
   speed: 1,
   mode: "ai",
   deciding: false,

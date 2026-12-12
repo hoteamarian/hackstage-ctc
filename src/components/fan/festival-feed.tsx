@@ -5,6 +5,7 @@ import { nightRanHere, startRunner } from "@/sim/runner";
 import { subscribe } from "@/sync/festival-channel";
 import { startFanFeed } from "@/sync/fan-feed";
 import { useFestival } from "@/store/festival";
+import { useSimControls } from "@/store/sim-controls";
 
 /**
  * Where the fan's app gets the night: the organizer's window in the same browser when there is one; otherwise the
@@ -17,7 +18,13 @@ export function FestivalFeed() {
       startFanFeed({
         subscribe,
         apply: (snapshot) => useFestival.getState().setSnapshot(snapshot),
-        startLocal: () => startRunner({ templateOnly: true }),
+        startLocal: () => {
+          // Opened alone (a juror's phone): the night goes, and starts over at its end. Coming from the organizer's
+          // page in this window: it goes on as it was, paused or not.
+          const alone = !nightRanHere();
+          if (alone) useSimControls.getState().setPlaying(true);
+          return startRunner({ templateOnly: true, loop: alone });
+        },
         waitMs: nightRanHere() ? 0 : 1_500,
         silentMs: 4_000,
       }),
