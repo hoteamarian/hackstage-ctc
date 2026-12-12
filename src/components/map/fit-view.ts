@@ -64,6 +64,18 @@ export function fullMapView(viewportAspect: number, bottomInsetPct = 0): ViewTra
   return clampView(1, 50, 50, viewportAspect, bottomInsetPct);
 }
 
+export function centerOnView(
+  x: number,
+  y: number,
+  scale: number,
+  viewportAspect: number,
+  bottomInsetPct = 0,
+): ViewTransform {
+  const left = 50 - scale * x;
+  const top = (100 - bottomInsetPct) / 2 - scale * (viewportAspect / MAP_ASPECT) * y;
+  return clampTransform(scale, left, top, viewportAspect, bottomInsetPct);
+}
+
 /** Fills the whole viewport, with no empty bands: the map is as tall as the viewport, centred on (cx, cy) in map %. */
 export function coverView(
   viewportAspect: number,

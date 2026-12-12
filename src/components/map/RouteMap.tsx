@@ -531,7 +531,7 @@ export function RouteMap({
     [clientFracToMap],
   );
 
-  const { view, gesturing, adjusted, reset } = useMapGestures({
+  const { view, adjusted, reset, centerOn } = useMapGestures({
     viewportRef,
     layerRef,
     base: baseView,
@@ -566,7 +566,7 @@ export function RouteMap({
   const minutes = path ? pathWalkMinutes(dist) : 0;
   const collapsedBadge = hotColdBadgeFor(dist);
 
-  const showingOverview = overview && focusPoint === null;
+  const showingOverview = overview && focusPoint === null && !adjusted;
   const targetToggleLabel = coverMode
     ? viewMode === "map"
       ? "Vezi drumul"
@@ -581,17 +581,14 @@ export function RouteMap({
       className={cn(
         "relative w-full touch-none overflow-hidden bg-surface select-none",
         fill ? "h-full" : "rounded-xl border border-card-border",
-        gesturing ? "cursor-grabbing" : "cursor-grab",
+        "cursor-grab active:cursor-grabbing",
         className,
       )}
       style={fill ? undefined : { aspectRatio: viewportAspect }}
     >
       <div
         ref={layerRef}
-        className={cn(
-          "absolute",
-          !gesturing && "transition-[left,top,width] duration-500 ease-out-quart",
-        )}
+        className="absolute will-change-transform transition-[left,top,width] duration-500 ease-out-quart"
         style={{
           width: `${view.scale * 100}%`,
           left: `${view.left}%`,
@@ -684,9 +681,7 @@ export function RouteMap({
             aria-label="Centrează"
             onClick={(e) => {
               e.stopPropagation();
-              setFocusPoint({ x: from.x, y: from.y, radiusM: 120 });
-              setOverview(false);
-              reset();
+              centerOn(from.x, from.y, Math.max(1, MAP_ASPECT / effectiveAspect));
             }}
             className="size-11 px-0 md:h-9 md:w-auto md:px-4"
           >

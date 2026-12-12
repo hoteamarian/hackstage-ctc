@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { MAP_ASPECT } from "@/data/map";
-import { clampTransform, type ViewTransform } from "./fit-view";
+import { centerOnView, clampTransform, type ViewTransform } from "./fit-view";
 
 interface UseMapGesturesOpts {
   viewportRef: RefObject<HTMLDivElement | null>;
@@ -55,7 +55,6 @@ export function useMapGestures({
   onTap,
 }: UseMapGesturesOpts) {
   const [userView, setUserView] = useState<ViewTransform | null>(null);
-  const [gesturing, setGesturing] = useState(false);
 
   const [prevBase, setPrevBase] = useState(base);
   const [prevInset, setPrevInset] = useState(bottomInsetPct);
@@ -86,11 +85,13 @@ export function useMapGestures({
   const view = userView ?? base;
 
   const latestViewRef = useRef<ViewTransform>(view);
+  const layoutRef = useRef<ViewTransform>(view);
   const latestAspectRef = useRef(viewportAspect);
   const latestBottomInsetRef = useRef(bottomInsetPct);
   const latestOnTapRef = useRef(onTap);
   const latestBaseRef = useRef(base);
-  const gesturingRef = useRef(gesturing);
+  const activeRef = useRef(false);
+  const rectRef = useRef<DOMRect | null>(null);
 
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const modeRef = useRef<"none" | "pan" | "pinch">("none");
@@ -103,18 +104,51 @@ export function useMapGestures({
   const rafRef = useRef<number | null>(null);
   const animRef = useRef<AnimState>({ kind: "none" });
 
-  const applyView = useCallback(
+  const writeLayout = useCallback(
     (v: ViewTransform) => {
+      layoutRef.current = v;
       latestViewRef.current = v;
       const layer = layerRef.current;
       if (layer) {
         layer.style.width = `${v.scale * 100}%`;
         layer.style.left = `${v.left}%`;
         layer.style.top = `${v.top}%`;
+        layer.style.transform = "";
       }
     },
     [layerRef],
   );
+
+  const applyFrame = useCallback(
+    (v: ViewTransform) => {
+      const layer = layerRef.current;
+      if (layer) {
+        layer.style.transition = "none";
+        const L = layoutRef.current;
+        const rect = rectRef.current;
+        if (Math.abs(v.scale - L.scale) < 1e-6 && rect && rect.width > 0 && rect.height > 0) {
+          const dx = ((v.left - L.left) / 100) * rect.width;
+          const dy = ((v.top - L.top) / 100) * rect.height;
+          layer.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+        } else {
+          writeLayout(v);
+        }
+      }
+      latestViewRef.current = v;
+    },
+    [layerRef, writeLayout],
+  );
+
+  const settle = useCallback(() => {
+    const layer = layerRef.current;
+    if (!layer) return;
+    if (layer.style.transform || layer.style.transition) {
+      layer.style.transition = "none";
+      writeLayout(latestViewRef.current);
+      void layer.offsetWidth;
+      layer.style.transition = "";
+    }
+  }, [layerRef, writeLayout]);
 
   const stopAnim = useCallback(() => {
     if (rafRef.current !== null) {
@@ -129,34 +163,65 @@ export function useMapGestures({
     latestBottomInsetRef.current = bottomInsetPct;
     latestOnTapRef.current = onTap;
     latestBaseRef.current = base;
-    gesturingRef.current = gesturing;
-    if (!gesturing) {
+    if (!activeRef.current) {
       latestViewRef.current = view;
+      layoutRef.current = view;
     }
   });
 
   useLayoutEffect(() => {
-    if (gesturing) {
-      applyView(latestViewRef.current);
+    if (!activeRef.current) return;
+    const layer = layerRef.current;
+    if (!layer) return;
+    const L = layoutRef.current;
+    if (
+      Math.abs(parseFloat(layer.style.left) - L.left) > 0.01 ||
+      Math.abs(parseFloat(layer.style.top) - L.top) > 0.01 ||
+      Math.abs(parseFloat(layer.style.width) - L.scale * 100) > 0.01
+    ) {
+      layer.style.transition = "none";
+      writeLayout(latestViewRef.current);
     }
   });
 
   const reset = useCallback(() => {
     stopAnim();
-    // The layer may hold an uncommitted frame from an animation; React alone would not overwrite it.
-    applyView(latestBaseRef.current);
+    settle();
+    activeRef.current = false;
+    writeLayout(latestBaseRef.current);
     setUserView(null);
-    setGesturing(false);
-  }, [applyView, stopAnim]);
+  }, [settle, stopAnim, writeLayout]);
+
+  const centerOn = useCallback(
+    (x: number, y: number, minScale = 1) => {
+      stopAnim();
+      settle();
+      const s = Math.max(latestViewRef.current.scale, minScale);
+      const v = centerOnView(x, y, s, latestAspectRef.current, latestBottomInsetRef.current);
+      activeRef.current = false;
+      writeLayout(v);
+      setUserView(v);
+    },
+    [settle, stopAnim, writeLayout],
+  );
 
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
 
     const commitView = (v: ViewTransform) => {
-      applyView(v);
+      const layer = layerRef.current;
+      if (layer) {
+        layer.style.transition = "none";
+        writeLayout(v);
+        void layer.offsetWidth;
+        layer.style.transition = "";
+      } else {
+        layoutRef.current = v;
+        latestViewRef.current = v;
+      }
+      activeRef.current = false;
       setUserView(v);
-      setGesturing(false);
     };
 
     const zoomAtFraction = (
@@ -204,7 +269,7 @@ export function useMapGestures({
           return;
         }
 
-        applyView(next);
+        applyFrame(next);
         rafRef.current = requestAnimationFrame(stepAnim);
         return;
       }
@@ -212,8 +277,8 @@ export function useMapGestures({
       if (anim.kind === "inertia") {
         const dt = Math.min(48, Math.max(1, now - anim.lastTime));
         anim.lastTime = now;
-        const rect = el.getBoundingClientRect();
-        if (!rect.width || !rect.height) {
+        const rect = rectRef.current;
+        if (!rect || !rect.width || !rect.height) {
           animRef.current = { kind: "none" };
           commitView(latestViewRef.current);
           return;
@@ -237,7 +302,7 @@ export function useMapGestures({
           anim.vy = 0;
         }
 
-        applyView(clamped);
+        applyFrame(clamped);
 
         const decay = Math.exp(-dt / 325);
         anim.vx *= decay;
@@ -267,7 +332,9 @@ export function useMapGestures({
       }
     };
 
-    const startPinch = (rect: DOMRect) => {
+    const startPinch = () => {
+      const rect = rectRef.current;
+      if (!rect || !rect.width || !rect.height) return;
       const pts = Array.from(pointersRef.current.values());
       if (pts.length < 2) return;
       const [p1, p2] = pts;
@@ -288,7 +355,7 @@ export function useMapGestures({
       hadPinchRef.current = true;
       tapCandidateRef.current = null;
       panSamplesRef.current = [];
-      setGesturing(true);
+      activeRef.current = true;
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -296,6 +363,7 @@ export function useMapGestures({
       if (e.button !== 0 && e.pointerType === "mouse") return;
       const rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
+      rectRef.current = rect;
 
       if (animRef.current.kind !== "none") {
         // A touch that stops inertia or wheel zoom keeps the map where it is now.
@@ -319,7 +387,7 @@ export function useMapGestures({
           moved: false,
         };
       } else if (pointersRef.current.size === 2) {
-        startPinch(rect);
+        startPinch();
       }
     };
 
@@ -327,8 +395,8 @@ export function useMapGestures({
       if (!pointersRef.current.has(e.pointerId)) return;
       pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-      const rect = el.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
+      const rect = rectRef.current;
+      if (!rect || !rect.width || !rect.height) return;
 
       if (pointersRef.current.size >= 2 && modeRef.current === "pinch" && pinchStartRef.current) {
         const [p1, p2] = Array.from(pointersRef.current.values());
@@ -346,7 +414,7 @@ export function useMapGestures({
           my,
           latestAspectRef.current,
         );
-        applyView(next);
+        applyFrame(next);
         return;
       }
 
@@ -359,7 +427,7 @@ export function useMapGestures({
           }
           tap.moved = true;
           prevPointerRef.current = { x: tap.startX, y: tap.startY };
-          setGesturing(true);
+          activeRef.current = true;
         }
 
         const dx = e.clientX - prevPointerRef.current.x;
@@ -375,13 +443,13 @@ export function useMapGestures({
           latestAspectRef.current,
           latestBottomInsetRef.current,
         );
-        applyView(next);
+        applyFrame(next);
       }
     };
 
     const onPointerEnd = (e: PointerEvent) => {
       if (!pointersRef.current.has(e.pointerId)) return;
-      const rect = el.getBoundingClientRect();
+      const rect = rectRef.current;
       const now = performance.now();
 
       const tap = tapCandidateRef.current;
@@ -395,6 +463,7 @@ export function useMapGestures({
         tap.pointerId === e.pointerId &&
         !tap.moved &&
         now - tap.startTime < 300 &&
+        rect &&
         rect.width > 0 &&
         rect.height > 0
       ) {
@@ -427,7 +496,7 @@ export function useMapGestures({
                 pinchStartRef.current = null;
                 panSamplesRef.current = [];
                 animRef.current = { kind: "inertia", vx, vy, lastTime: now };
-                setGesturing(true);
+                activeRef.current = true;
                 ensureAnimLoop();
                 return;
               }
@@ -447,7 +516,7 @@ export function useMapGestures({
         if (didMove) {
           commitView(latestViewRef.current);
         } else {
-          setGesturing(false);
+          activeRef.current = false;
         }
       } else if (pointersRef.current.size === 1) {
         const [remaining] = Array.from(pointersRef.current.values());
@@ -464,6 +533,7 @@ export function useMapGestures({
       e.preventDefault();
       const rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
+      rectRef.current = rect;
 
       if (animRef.current.kind === "inertia") {
         stopAnim();
@@ -492,7 +562,7 @@ export function useMapGestures({
       }
 
       animRef.current = { kind: "wheel", target, lastTime: performance.now() };
-      setGesturing(true);
+      activeRef.current = true;
       ensureAnimLoop();
     };
 
@@ -520,12 +590,12 @@ export function useMapGestures({
       pointers.clear();
       stopAnim();
     };
-  }, [applyView, stopAnim, viewportRef]);
+  }, [applyFrame, layerRef, stopAnim, viewportRef, writeLayout]);
 
   return {
     view,
-    gesturing,
     adjusted: userView !== null,
     reset,
+    centerOn,
   };
 }
