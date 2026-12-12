@@ -9,7 +9,7 @@ Festivalul vede unde e lumea (plăți, declarații, cozi) și o trimite, prin qu
 | # | Livrabil | Prioritate | Când e gata |
 |---|---|---|---|
 | 0 | **Harta oficială și pinii** (făcut: editorul `/dev/map-editor`, T-002): pozițiile zonelor în `src/data/map-pins.json`, imaginea și decupajul în `src/data/map.ts`, folosite și de harta 2D a lui Marian | P0 | Pinii exportați și dați lui Marian pentru `zones.ts` |
-| 1 | **Drumul până la destinație** pe telefonul fanului: harta oficială cu „Tu ești aici”, ținta quest-ului (sau stația de autobuz), distanța și minutele de mers | P0 | Cardul quest-ului din faza 4 arată drumul (faza 4, 19:30–21:30, cu Marian) |
+| 1 | **Găsește-ți prietenul** pe telefonul fanului: harta oficială cu „Tu ești aici” și prietenii simulați, distanța până la prietenul ales (metri, minute), indicatorul cald/rece. Drumul spre punctele de interes există deja pe harta 3D a site-ului NIBIRU; componenta (`RouteMap`) rămâne generică și poate arăta și ținta quest-ului | P0 | `/dev/friends` merge pe iPhone; apoi intră în Fan Pass (faza 4, 19:30–21:30, cu Marian) |
 | 2 | **Indiciul de la destinație** (`DestinationClue`): fanul ajuns la țintă rezolvă indiciul de pe ecranul scenei/standului și primește punctele | P0 | Quest-ul se închide cu indiciul rezolvat și punctele intră în sold (faza 4) |
 | 3 | **Ghicește artistul** (`ArtistGuessCard`): jocul de indicii din pre-sezon, ca un card în Fan Pass | P1 | Cardul arată indiciile lansate, primește o ghicire pe indiciu și dă puncte (faza 4) |
 | 4 | **Harta 3D**: zonele, heatmap-ul lui Marian ca textură, quest-urile ca arce; buton 2D/3D | P1 | Același scenariu se vede pe 3D (faza 6, 23:30–01:30) |

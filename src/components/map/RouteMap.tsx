@@ -1,0 +1,308 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { distanceM, MAP_ASPECT, walkMinutes } from "@/data/map";
+import { Button } from "@/components/ui/button";
+import { num } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { fitView, fullMapView } from "./fit-view";
+import { HotColdMeter } from "./HotColdMeter";
+import { MapBase } from "./MapBase";
+import { useMapGestures } from "./use-map-gestures";
+
+export interface RouteTarget {
+  key: string;
+  name: string;
+  x: number;
+  y: number;
+  detail?: string;
+  marker: ReactNode;
+}
+
+interface RouteMapProps {
+  from: { x: number; y: number };
+  target: RouteTarget | null;
+  viewportAspect?: number;
+  fill?: boolean;
+  extraMarkers?: ReactNode;
+  cardTop?: ReactNode;
+  arrivedLabel?: string;
+  onArrive?: () => void;
+  onMapClick?: (p: { x: number; y: number }) => void;
+  className?: string;
+}
+
+export function RouteMap({
+  from,
+  target,
+  viewportAspect = 4 / 5,
+  fill = false,
+  extraMarkers,
+  cardTop,
+  arrivedLabel = "Ai ajuns",
+  onArrive,
+  onMapClick,
+  className,
+}: RouteMapProps) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  const [showFullMap, setShowFullMap] = useState(false);
+  const [zoomAnchor, setZoomAnchor] = useState<{
+    key: string;
+    from: { x: number; y: number };
+    to: { x: number; y: number };
+  } | null>(() =>
+    target ? { key: target.key, from, to: { x: target.x, y: target.y } } : null,
+  );
+
+  const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>({
+    width: 0,
+    height: 0,
+  });
+  const [cardReservePx, setCardReservePx] = useState(132);
+
+  if (target && zoomAnchor?.key !== target.key) {
+    setZoomAnchor({ key: target.key, from, to: { x: target.x, y: target.y } });
+    setShowFullMap(false);
+  } else if (!target && zoomAnchor !== null) {
+    setZoomAnchor(null);
+    setShowFullMap(false);
+  }
+
+  const hasTarget = target !== null;
+  useEffect(() => {
+    const vp = viewportRef.current;
+    const card = cardRef.current;
+    if (!vp) return;
+
+    const measure = () => {
+      const vpRect = vp.getBoundingClientRect();
+      const w = Math.round(vpRect.width);
+      const h = Math.round(vpRect.height);
+      if (w > 0 && h > 0) {
+        setViewportSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
+      }
+      if (card && h > 0) {
+        const cardRect = card.getBoundingClientRect();
+        const reserve = Math.max(0, Math.round(vpRect.bottom - cardRect.top + 12));
+        setCardReservePx((prev) => (prev === reserve ? prev : reserve));
+      }
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(vp);
+    if (card) ro.observe(card);
+    return () => ro.disconnect();
+  }, [fill, hasTarget]);
+
+  const effectiveAspect =
+    fill && viewportSize.width > 0 && viewportSize.height > 0
+      ? viewportSize.width / viewportSize.height
+      : viewportAspect;
+
+  const viewportHeightPx =
+    viewportSize.height > 0
+      ? viewportSize.height
+      : viewportSize.width > 0
+        ? viewportSize.width / effectiveAspect
+        : 600;
+
+  const targetKey = target?.key ?? null;
+  const dist = target ? distanceM(from, target) : Infinity;
+  const arrived = target !== null && dist < 15;
+
+  const arrivedForRef = useRef<string | null>(null);
+  const onArriveRef = useRef(onArrive);
+  const onMapClickRef = useRef(onMapClick);
+
+  useEffect(() => {
+    onArriveRef.current = onArrive;
+    onMapClickRef.current = onMapClick;
+  }, [onArrive, onMapClick]);
+
+  useEffect(() => {
+    if (!targetKey || !arrived) {
+      if (arrivedForRef.current === targetKey) {
+        arrivedForRef.current = null;
+      }
+      return;
+    }
+    if (arrivedForRef.current !== targetKey) {
+      arrivedForRef.current = targetKey;
+      onArriveRef.current?.();
+    }
+  }, [arrived, targetKey]);
+
+  const baseView = useMemo(() => {
+    if (showFullMap || !zoomAnchor) {
+      return fullMapView(effectiveAspect);
+    }
+
+    const availH = Math.max(80, viewportHeightPx - cardReservePx);
+    const availAspect = effectiveAspect * (viewportHeightPx / availH);
+    const v = fitView([zoomAnchor.from, zoomAnchor.to], availAspect);
+    const topReal = v.top * (availH / viewportHeightPx);
+    const hPct = 100 * v.scale * (effectiveAspect / MAP_ASPECT);
+    const clampedTop =
+      hPct <= 100
+        ? Math.min(100 - hPct, Math.max(0, topReal))
+        : Math.min(0, Math.max(100 - hPct, topReal));
+
+    return { scale: v.scale, left: v.left, top: clampedTop };
+  }, [cardReservePx, effectiveAspect, showFullMap, viewportHeightPx, zoomAnchor]);
+
+  const viewRef = useRef(baseView);
+
+  const handleTap = useCallback(
+    (fx: number, fy: number) => {
+      const cb = onMapClickRef.current;
+      if (!cb) return;
+      const v = viewRef.current;
+      const verticalRatio = effectiveAspect / MAP_ASPECT;
+      const mx = Math.min(100, Math.max(0, (fx * 100 - v.left) / v.scale));
+      const my = Math.min(100, Math.max(0, (fy * 100 - v.top) / (v.scale * verticalRatio)));
+      cb({ x: mx, y: my });
+    },
+    [effectiveAspect],
+  );
+
+  const { view, gesturing, adjusted, reset } = useMapGestures({
+    viewportRef,
+    base: baseView,
+    viewportAspect: effectiveAspect,
+    onTap: handleTap,
+  });
+
+  useEffect(() => {
+    viewRef.current = view;
+  }, [view]);
+
+  const roundedDist = target ? Math.round(dist / 10) * 10 : 0;
+  const minutes = target ? walkMinutes(from, target) : 0;
+
+  return (
+    <div
+      ref={viewportRef}
+      className={cn(
+        "relative w-full touch-none overflow-hidden bg-surface select-none",
+        fill ? "h-full" : "rounded-xl border border-card-border",
+        gesturing ? "cursor-grabbing" : "cursor-grab",
+        className,
+      )}
+      style={fill ? undefined : { aspectRatio: viewportAspect }}
+    >
+      <div
+        className={cn(
+          "absolute",
+          !gesturing && "transition-[left,top,width] duration-500 ease-out-quart",
+        )}
+        style={{
+          width: `${view.scale * 100}%`,
+          left: `${view.left}%`,
+          top: `${view.top}%`,
+        }}
+      >
+        <MapBase className="rounded-none">
+          {target && (
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden
+              className="pointer-events-none absolute inset-0 size-full"
+            >
+              <line
+                x1={from.x}
+                y1={from.y}
+                x2={target.x}
+                y2={target.y}
+                stroke="var(--primary)"
+                strokeWidth={3}
+                strokeDasharray="6 6"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          )}
+
+          {extraMarkers}
+
+          {target?.marker}
+
+          <span
+            role="img"
+            aria-label="Tu ești aici"
+            style={{ left: `${from.x}%`, top: `${from.y}%` }}
+            className="pointer-events-none absolute z-30 flex size-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+          >
+            <span className="absolute -inset-1.5 animate-ping rounded-full bg-foreground/30 motion-reduce:animate-none" />
+            <span className="relative size-4 rounded-full border-[3px] border-background bg-foreground" />
+          </span>
+        </MapBase>
+      </div>
+
+      <div data-map-ui className="absolute top-3 right-3 z-40 flex items-center gap-2">
+        {adjusted && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (target) {
+                setZoomAnchor({ key: target.key, from, to: { x: target.x, y: target.y } });
+              }
+              reset();
+            }}
+          >
+            Centrează
+          </Button>
+        )}
+        {target && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              reset();
+              if (showFullMap) {
+                setZoomAnchor({ key: target.key, from, to: { x: target.x, y: target.y } });
+                setShowFullMap(false);
+              } else {
+                setShowFullMap(true);
+              }
+            }}
+          >
+            {showFullMap ? "Drumul" : "Toată harta"}
+          </Button>
+        )}
+      </div>
+
+      <div
+        ref={cardRef}
+        data-map-ui
+        className="absolute inset-x-3 bottom-3 z-40 flex flex-col gap-2 rounded-xl border border-card-border bg-card/95 p-4 backdrop-blur-md md:bottom-6"
+      >
+        {cardTop}
+        {target ? (
+          <>
+            <div>
+              <p className="text-h3">{target.name}</p>
+              {target.detail && (
+                <p className="text-small text-muted-foreground">{target.detail}</p>
+              )}
+              <p className="text-small tabular-nums text-muted-foreground">
+                {arrived ? arrivedLabel : `${num(roundedDist)} m · ${minutes} min pe jos`}
+              </p>
+            </div>
+            <HotColdMeter distanceM={dist} />
+          </>
+        ) : (
+          <p className="text-small text-muted-foreground">Alege un prieten</p>
+        )}
+      </div>
+    </div>
+  );
+}

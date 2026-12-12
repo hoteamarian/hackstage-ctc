@@ -14,11 +14,17 @@
 - Id-urile din `map-catalog.ts` = id-urile din `zones.ts`; numele porților (planul lui zice „poarta B”).
 - Harta lui 2D folosește `MapBase` + `map.ts` (aceeași imagine și decupaj).
 - Scara hărții (700 m lățime, estimat).
+- Drumul spre punctele de interes există deja pe harta 3D a site-ului NIBIRU; noi facem distanța până la prieteni. `RouteMap` rămâne generic: cardul quest-ului din faza 4 îl poate folosi și pentru ținta quest-ului, dacă Marian vrea.
 
 ## În lucru
 - —
 
 ## Următorul
 - T-003 harta cu parcarea (v2, imagine campus): REVIEW OK.
-- T-004: drumul până la destinație pe telefonul fanului (scris, de dat lui Gemini).
+- T-004 drumul până la destinație (`/dev/route`): REVIEW OK pe cod, de confirmat vizual.
+- T-005 cadru iPhone 13 + pinch zoom + acces de pe telefon: REVIEW OK pe cod, de confirmat pe iPhone.
+- T-005-fix harta pe tot ecranul + destinația mereu în cadru: REVIEW OK, confirmat pe iPhone.
+- T-006 găsește-ți prietenul (`/dev/friends`) + T-006-fix (tap-urile pe butoane/card): REVIEW OK.
+- T-007 editorul de alei (`/dev/path-editor`): REVIEW OK; graful desenat (141 noduri), de legat parcarea (n23–n24) și reexportat.
+- Apoi T-008: drumul cu A* pe alei (linia, distanța și mersul prietenilor urmează aleile).
 - Apoi: `DestinationClue`, `ArtistGuessCard`; harta 3D în faza 6.
