@@ -129,17 +129,21 @@ export const WANT_FOOD_AFTER_SET = 0.65;
 
 /**
  * Ponts and quests (docs/FAZA-3.md). A message reaches the visitors with the app in the targeted area, at most one
- * every MESSAGE_COOLDOWN_MIN. A group of WEIGHT visitors moves if it is convinced, so the chances below are scaled
- * by the share of the group that has the app.
+ * every MESSAGE_COOLDOWN_MIN. A simulated person stands for WEIGHT visitors in groups of GROUP_SIZE friends; a group
+ * hears of a message when at least one of them has the app. So the chances below apply to the share of groups
+ * reached: 1 − (1 − k ÷ WEIGHT)^GROUP_SIZE, for k visitors with the app.
  */
 export const MESSAGE_COOLDOWN_MIN = 30;
+export const GROUP_SIZE = 3;
+/** A pont or a quest is sent gradually: at most this share of its quota takes it in one minute, so stopping it early helps. */
+export const SEND_PACE = 0.2;
 /** A pont reaches the crowded zone and this far around it. */
 export const PONT_RADIUS_M = 60;
 /** A pont is taken when walking there plus the queue there saves at least this much; then by this share. */
 export const PONT_MIN_GAIN_MIN = 10;
 export const PONT_ACCEPT = 0.7;
-/** To count as arrived, the visitor pays at the new tills within this time. */
-export const PONT_ARRIVE_WITHIN_MIN = 20;
+/** To count as arrived, the visitor pays at the new tills within the walk, the promised queue and this slack. */
+export const PONT_ARRIVE_SLACK_MIN = 10;
 /** A pont "the queue drops later": taken by this share of those not very hungry, who come back later. */
 export const PONT_LATER_ACCEPT = 0.3;
 export const PONT_LATER_MAX_NEED = 1.3;

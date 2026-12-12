@@ -112,6 +112,25 @@ export interface Launch {
   /** Festival minutes. */
   startedAt: number;
   endsAt: number;
+  /** At most this many visitors take it: beyond that, a pont would just move the queue (docs/FAZA-3.md). */
+  maxAccepted: number;
+}
+
+/** One message received, as recorded with `trace` on (for the tests of the reaction rules). */
+export interface MessageTrace {
+  minute: number;
+  person: number;
+  launchId: string;
+  kind: Launch["kind"];
+  took: boolean;
+  /** Visitors with the app in the group; whether hungry or thirsty; minutes since the previous message. */
+  app: number;
+  hungry: boolean;
+  sinceLast: number;
+  /** For a pont: the minutes it would save this person (their wait now − walk − the queue there). */
+  gainMin: number | null;
+  heldBySet: boolean;
+  paying: boolean;
 }
 
 export interface LaunchStats {
@@ -136,6 +155,8 @@ export interface Sim {
   declare(zoneId: ZoneId, level: number): void;
   /** Starts a pont or a quest now: from the next minute, it reaches people in its area. */
   launch(spec: Launch): void;
+  /** The waits a running pont states, refreshed as the queues change (the app shows them live). */
+  updateWaits(id: string, fromWaitMin: number, toWaitMin: number): void;
   stop(id: string): void;
   launches(): LaunchStats[];
   stats(): Record<ZoneId, ZoneStats>;
@@ -148,6 +169,8 @@ export interface Sim {
    */
   positions(): { x: Float64Array; y: Float64Array; state: Uint8Array; zone: Int8Array; app: Uint8Array; count: number };
   payments(): readonly PaymentEvent[];
+  /** Every message received, when created with `trace: true`; empty otherwise. */
+  messages(): readonly MessageTrace[];
 }
 
 const Z = ZONES.length;
@@ -167,8 +190,9 @@ function nextIn(states: Uint32Array, i: number): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim {
+export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, options: { trace?: boolean } = {}): Sim {
   const n = agents;
+  const trace: MessageTrace[] = [];
   /** Each person's own generator, and a second one for their reactions to messages. */
   const own = new Uint32Array(n);
   const react = new Uint32Array(n);
@@ -529,6 +553,15 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     }
   }
 
+  /** The share of person i's groups that hear of a message: at least one of GROUP_SIZE friends has the app. */
+  function groupsReached(i: number) {
+    // Repeated multiplication, not Math.pow: only exact arithmetic in the simulator.
+    const missed = 1 - app[i] / P.WEIGHT;
+    let none = 1;
+    for (let g = 0; g < P.GROUP_SIZE; g++) none *= missed;
+    return 1 - none;
+  }
+
   /** Can person i get a message now: has the app, is inside, not paying, not held by a set, not messaged lately. */
   function reachable(i: number, minute: number) {
     return app[i] > 0 && state[i] !== OUT && state[i] !== SERVED && afterSet[i] === 0 && follows[i] < 0 && minute - messagedAt[i] >= P.MESSAGE_COOLDOWN_MIN;
@@ -561,18 +594,20 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     const t = launchTo[k];
     if (want[i] === NONE || !(sells[t] & WANT_BIT[want[i]])) return false;
     const gain = ownWaitMin(i, s, L.fromWaitMin) - (walkMin(distM(x[i], y[i], zx[t], zy[t])) + L.toWaitMin);
-    if (gain < P.PONT_MIN_GAIN_MIN || rr(i) >= P.PONT_ACCEPT * (app[i] / P.WEIGHT)) return false;
+    lastGain = gain;
+    if (gain < P.PONT_MIN_GAIN_MIN || rr(i) >= P.PONT_ACCEPT * groupsReached(i)) return false;
+    const walking = walkMin(distM(x[i], y[i], zx[t], zy[t]));
     if (state[i] === QUEUE) leaveQueue(i, s);
     walkTo(i, t, NEED);
     follows[i] = k;
-    followUntil[i] = minuteNow() + P.PONT_ARRIVE_WITHIN_MIN;
+    followUntil[i] = minuteNow() + walking + L.toWaitMin + P.PONT_ARRIVE_SLACK_MIN;
     return true;
   }
 
   function reactToPontLater(i: number, k: number) {
     const s = launchFrom[k];
     if (want[i] === NONE || need[i] >= P.PONT_LATER_MAX_NEED) return false;
-    if (rr(i) >= P.PONT_LATER_ACCEPT * (app[i] / P.WEIGHT)) return false;
+    if (rr(i) >= P.PONT_LATER_ACCEPT * groupsReached(i)) return false;
     if (state[i] === QUEUE) leaveQueue(i, s);
     need[i] = P.PONT_LATER_NEED;
     want[i] = NONE;
@@ -586,13 +621,15 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     const hungry = want[i] !== NONE || need[i] >= 1;
     const d = distM(x[i], y[i], zx[t], zy[t]);
     const chance = hungry ? P.QUEST_ACCEPT_HUNGRY : Math.min(P.QUEST_ACCEPT_MAX, (P.QUEST_ACCEPT * (L.points / P.QUEST_POINTS_REF)) / (1 + d / P.QUEST_DIST_M));
-    if (rr(i) >= chance * (app[i] / P.WEIGHT)) return false;
+    if (rr(i) >= chance * groupsReached(i)) return false;
     if (state[i] === QUEUE) leaveQueue(i, zone[i]);
     walkTo(i, t, QUEST);
     follows[i] = k;
     followUntil[i] = L.endsAt;
     return true;
   }
+
+  let lastGain: number | null = null;
 
   /** Once a minute, every active pont and quest reaches the people newly inside its area. */
   function deliverMessages(minute: number) {
@@ -601,14 +638,23 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
       const st = launchStats[k];
       if (st.active && minute >= L.endsAt) st.active = false;
       if (!st.active) continue;
+      // Sent gradually: those not reached this minute may be reached the next.
+      const limit = Math.min(L.maxAccepted, st.accepted + Math.max(P.WEIGHT, Math.ceil(L.maxAccepted * P.SEND_PACE)));
       for (let i = 0; i < n; i++) {
+        if (st.accepted >= limit) break;
         if (!reachable(i, minute)) continue;
         const inArea = L.kind === "quest" ? nearQuest(i, launchTo[k]) : nearPont(i, launchFrom[k]);
         if (!inArea) continue;
+        const sinceLast = minute - messagedAt[i];
+        const hungry = want[i] !== NONE || need[i] >= 1;
+        const heldBySet = afterSet[i] === 1;
+        const paying = state[i] === SERVED;
         messagedAt[i] = minute;
         st.sent += app[i];
+        lastGain = null;
         const took = L.kind === "pont" ? reactToPont(i, k) : L.kind === "pont-timp" ? reactToPontLater(i, k) : reactToQuest(i, k);
         if (took) st.accepted += P.WEIGHT;
+        if (options.trace) trace.push({ minute, person: i, launchId: L.id, kind: L.kind, took, app: app[i], hungry, sinceLast, gainMin: lastGain, heldBySet, paying });
       }
     }
     // A pont not followed by a payment in time no longer counts.
@@ -746,6 +792,13 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
       launchTo.push(to);
       launchStats.push({ id: spec.id, active: true, sent: 0, accepted: 0, arrived: 0, points: 0 });
     },
+    updateWaits(id, fromWaitMin, toWaitMin) {
+      const L = launched.find((l) => l.id === id);
+      if (L) {
+        L.fromWaitMin = fromWaitMin;
+        L.toWaitMin = toWaitMin;
+      }
+    },
     stop(id) {
       const st = launchStats.find((s) => s.id === id);
       if (st) st.active = false;
@@ -764,6 +817,9 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     },
     payments() {
       return events;
+    },
+    messages() {
+      return trace;
     },
   };
 }

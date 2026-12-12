@@ -1,0 +1,120 @@
+/** The planner on hand-made estimates (docs/FAZA-3.md, "Planificatorul"): each rule on its own. */
+import { describe, expect, it } from "vitest";
+import { hm, ZONES, type ZoneId } from "@/data/zones";
+import { plan, queueGrowing, stopReason, type PlanInput } from "@/quests/planner";
+import * as R from "@/quests/rules";
+import type { FestivalSnapshot, ZoneState } from "@/store/festival";
+
+const quiet = (z: (typeof ZONES)[number]): ZoneState => ({
+  people: Math.round(z.capacity * 0.4),
+  load: 0.4,
+  waitMin: z.kind === "bar" || z.kind === "food" ? 0 : null,
+  source: "app",
+  updatedAt: hm(23),
+  declared: null,
+});
+
+function view(changes: Partial<Record<ZoneId, Partial<ZoneState>>>): FestivalSnapshot {
+  const zones = Object.fromEntries(ZONES.map((z) => [z.id, { ...quiet(z), ...changes[z.id] }])) as Record<ZoneId, ZoneState>;
+  if (changes["central-stage"] === undefined) zones["central-stage"] = { ...zones["central-stage"], load: 0.5, people: 2_000 };
+  return { minute: hm(23, 4), people: 20_000, zones, interventions: [] };
+}
+
+const input = (v: FestivalSnapshot, extra: Partial<PlanInput> = {}): PlanInput => ({
+  minute: v.minute,
+  view: v,
+  queues: {},
+  active: [],
+  recent: [],
+  pointsLastHour: 0,
+  share: 0.4,
+  ...extra,
+});
+
+describe("planner: ponts", () => {
+  it("sends a long queue to a place that sells the same and saves at least 10 minutes", () => {
+    const variants = plan(input(view({ "bar-1": { waitMin: 35, load: 1 } }), { queues: { "bar-1": [600, 500, 400] } }));
+    const pont = variants.find((v) => v.kind === "pont" && v.from === "bar-1");
+    expect(pont).toBeDefined();
+    expect(pont!.points).toBeGreaterThanOrEqual(R.PONT_POINTS[0]);
+    expect(pont!.points).toBeLessThanOrEqual(R.PONT_POINTS[1]);
+    expect(pont!.gainMin).toBeGreaterThanOrEqual(R.PONT_MIN_GAIN_MIN);
+    expect(pont!.maxAccepted).toBeGreaterThan(0);
+  });
+
+  it("never sends people to a place that does not sell what the queue was for", () => {
+    const variants = plan(input(view({ "bar-1": { waitMin: 35, load: 1 } }), { queues: { "bar-1": [600, 500, 400] } }));
+    for (const v of variants.filter((v) => v.kind === "pont")) expect(["sponsor-2", "sponsor-3", "arena"]).not.toContain(v.to);
+  });
+
+  it("does not send people to a queue that is growing fast", () => {
+    const queues = { "bar-1": [600, 500, 400], beraria: [300, 150, 20] };
+    expect(queueGrowing("beraria", queues)).toBe(true);
+    const variants = plan(input(view({ "bar-1": { waitMin: 35, load: 1 } }), { queues }));
+    expect(variants.some((v) => v.to === "beraria")).toBe(false);
+  });
+
+  it("tells when the queue drops, when every other place is just as full", () => {
+    const full = Object.fromEntries(ZONES.filter((z) => z.kind === "bar" || z.kind === "food").map((z) => [z.id, { waitMin: 28, load: 1 }]));
+    full["sponsor-1"] = { load: 1 };
+    const falling = [500, 540, 580, 620, 660];
+    const variants = plan(input(view(full), { queues: { "food-corner": falling } }));
+    expect(variants.some((v) => v.kind === "pont")).toBe(false);
+    const later = variants.find((v) => v.kind === "pont-timp" && v.from === "food-corner");
+    expect(later?.forecastAt).toBeGreaterThan(hm(23, 4));
+  });
+});
+
+describe("planner: quests", () => {
+  it("proposes the catalog's quest for an almost empty stage while a set plays", () => {
+    const v = view({ "central-stage": { load: 0.1, people: 400 } });
+    const quest = plan(input({ ...v, minute: hm(23, 10) })).find((x) => x.kind === "quest");
+    expect(quest).toMatchObject({ to: "central-stage", catalogId: "central-artist-nou", perk: "Loc în primele rânduri" });
+    expect(quest!.points).toBeGreaterThanOrEqual(R.QUEST_POINTS[0]);
+    expect(quest!.points).toBeLessThanOrEqual(R.QUEST_POINTS[1]);
+  });
+
+  it("does not propose it when no set plays there, or when the stage is not empty", () => {
+    const empty = view({ "central-stage": { load: 0.1, people: 400 } });
+    expect(plan(input({ ...empty, minute: hm(22, 30) })).some((x) => x.kind === "quest")).toBe(false);
+    const busy = view({ "central-stage": { load: 0.5, people: 2_000 } });
+    expect(plan(input({ ...busy, minute: hm(23, 10) })).some((x) => x.kind === "quest")).toBe(false);
+  });
+});
+
+describe("planner: limits", () => {
+  const crowded = view({ "bar-1": { waitMin: 35, load: 1 }, "central-stage": { load: 0.1, people: 400 } });
+  const base = input({ ...crowded, minute: hm(23, 10) }, { queues: { "bar-1": [600, 500, 400] } });
+
+  it("proposes nothing with MAX_ACTIVE running", () => {
+    const active = Array.from({ length: R.MAX_ACTIVE }, () => ({ kind: "quest" as const, from: null, to: "parc-distractii" as ZoneId }));
+    expect(plan({ ...base, active })).toEqual([]);
+  });
+
+  it("leaves alone a zone with one running, or one that ended a moment ago", () => {
+    const busy = [{ kind: "quest" as const, from: null, to: "central-stage" as ZoneId }];
+    expect(plan({ ...base, active: busy }).some((v) => v.to === "central-stage")).toBe(false);
+    expect(plan({ ...base, recent: busy }).some((v) => v.to === "central-stage")).toBe(false);
+  });
+
+  it("keeps within the hourly budget of points", () => {
+    expect(plan({ ...base, pointsLastHour: R.POINTS_PER_HOUR })).toEqual([]);
+  });
+});
+
+describe("planner: stopping", () => {
+  const pont = { kind: "pont" as const, from: "bar-1" as ZoneId, to: "beraria" as ZoneId, startedAt: hm(23), endsAt: hm(23, 15) };
+
+  it("stops at the end of its time, or when its target fills", () => {
+    expect(stopReason(pont, view({}), hm(23, 15))).toBe("a expirat");
+    expect(stopReason(pont, view({ beraria: { load: 0.9 } }), hm(23, 2))).toBe("ținta s-a umplut");
+    const quest = { kind: "quest" as const, from: null, to: "central-stage" as ZoneId, startedAt: hm(23), endsAt: hm(23, 30) };
+    expect(stopReason(quest, view({ "central-stage": { load: 0.75 } }), hm(23, 10))).toBe("ținta s-a umplut");
+  });
+
+  it("does not flicker: balanced queues stop a pont only after it has run a while", () => {
+    const balanced = view({ "bar-1": { waitMin: 5 } });
+    expect(stopReason(pont, balanced, hm(23, 2))).toBeNull();
+    expect(stopReason(pont, balanced, hm(23, R.MIN_ACTIVE_MIN))).toBe("cozile s-au echilibrat");
+  });
+});

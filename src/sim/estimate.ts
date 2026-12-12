@@ -54,5 +54,5 @@ export function estimate(signals: Signals): FestivalSnapshot {
   const zones = {} as Record<ZoneId, ZoneState>;
   for (const z of ZONES) zones[z.id] = zoneEstimate(z.id, z.capacity, signals.zones[z.id], signals.minute, share);
   // Gate scans count everyone exactly; leaving through the gates comes in phase 7.
-  return { minute: signals.minute, people: signals.entered, zones, quests: [] };
+  return { minute: signals.minute, people: signals.entered, zones, interventions: [] };
 }

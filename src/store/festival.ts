@@ -1,5 +1,5 @@
 /**
- * The shared state (docs/PLAN.md): zone crowding, queues, quests and the fan's points.
+ * The shared state (docs/PLAN.md): zone crowding, queues, ponts and quests, and the fan's points.
  * Twice a second it receives what the organizer sees: an estimate made from signals (docs/FAZA-2.md), never what
  * the simulator knows. It starts from the demo's night at 22:40. Read one zone at a time: useFestival((s) => s.zones[id]).
  */
@@ -24,19 +24,41 @@ export interface ZoneState {
   declared: Declaration | null;
 }
 
-export type QuestStatus = "active" | "done" | "stopped";
+export type InterventionKind = "pont" | "pont-timp" | "quest";
 
-export interface Quest {
+/**
+ * A pont or a quest (docs/FAZA-3.md): where it sends people and why, what the fan reads, what it promises, how it
+ * went. Sebi's clue opens from the card of a quest (`catalogId` names its row in src/data/quests.ts).
+ */
+export interface Intervention {
   id: string;
-  from: ZoneId;
-  to: ZoneId;
+  kind: InterventionKind;
+  /** The crowded zone (pont); null for a quest. */
+  from: ZoneId | null;
+  /** The destination; null for "pont-timp". */
+  to: ZoneId | null;
+  /** For the fan. */
   title: string;
+  text: string;
+  /** For the organizer: why this one. */
+  reason: string;
   points: number;
-  status: QuestStatus;
+  /** The benefit at the destination (quest) or the stand's offer (pont). */
+  perk: string | null;
+  catalogId: string | null;
+  author: "claude" | "template";
+  status: "active" | "done" | "stopped" | "expired";
+  /** Why it ended, and when (festival minute). */
+  endReason: string | null;
+  endedAt: number | null;
+  /** Festival minutes. */
+  startedAt: number;
+  endsAt: number;
+  /** Visitors with the app who got it, who took it, who arrived; points given. */
+  sent: number;
   accepted: number;
   arrived: number;
-  /** Festival minute when it started. */
-  startedAt: number;
+  pointsGiven: number;
 }
 
 export interface FestivalSnapshot {
@@ -45,7 +67,7 @@ export interface FestivalSnapshot {
   /** Everyone inside the festival, walking between zones included. */
   people: number;
   zones: Record<ZoneId, ZoneState>;
-  quests: Quest[];
+  interventions: Intervention[];
 }
 
 export type PointsSource = "quest" | "clue" | "puzzle" | "offer";
@@ -68,7 +90,7 @@ export interface FestivalState extends FestivalSnapshot {
 export const useFestival = create<FestivalState>()((set) => ({
   ...organizerView(),
   points: { total: 0, history: [] },
-  setSnapshot: (snapshot) => set({ minute: snapshot.minute, people: snapshot.people, zones: snapshot.zones, quests: snapshot.quests }),
+  setSnapshot: (snapshot) => set({ minute: snapshot.minute, people: snapshot.people, zones: snapshot.zones, interventions: snapshot.interventions }),
   addPoints: (source, amount, label) =>
     set((s) => ({
       points: {
