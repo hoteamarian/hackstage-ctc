@@ -1,17 +1,19 @@
 # STATUS.md
 
-**Rezumat (12 dec):** proiect curat în `hackstage-ctc`, cu designul NIBIRU luat din `eps-main` (temă, componente UI, shell, poze). Inventarul și motivele sunt în `DECISIONS.md`. Scope-ul: cele 6 feature-uri din `PLAN.md`; bilet/Fan Pass/conturi sunt la coleg.
+**Rezumat (12 dec):** urmăm planul echipei (`docs/PLAN.md`, Marian). Partea lui Sebi (`PLAN.md`): harta 3D (react-three-fiber), indiciul de la destinație, cardul „Ghicește artistul”. Pe `sebi` e deja designul NIBIRU din eps (temă, componente UI, poze), propus ca bază pentru scheletul lui Marian.
 
 ## Gata
-- Inventar eps-main + copiere design (vezi DECISIONS).
-- Shell: header + tab bar + meniu cont + footer, pe rutele din PLAN. Home placeholder cu poza hero.
+- Design NIBIRU copiat din eps-main (vezi DECISIONS). Shell provizoriu (header, tab bar, footer, home cu poza hero). Rulează local: `npm run dev` → http://localhost:3000.
+- CLAUDE.md, GEMINI.md, PLAN.md aliniate la planul echipei.
 
-## Blocat / de făcut înainte de primul task
-- **Node.js nu e instalat** pe mașina asta: `npm install` și `npm run build` nu au fost rulate. Instalează Node ≥ 22, apoi `npm install && npm run build`.
-- Repo git: `hackstage-ctc` local nu e încă clonă git. Remote: github.com/hoteamarian/hackstage-ctc, branch `sebi`. Push doar la semnalul lui Sebastian.
+## Blocat / de lămurit cu Marian
+- Scheletul (faza 0): al lui sau pornind de la designul de pe `sebi`; altfel conflict la `layout.tsx` / `page.tsx`.
+- Confirmare react-three-fiber + `zones.ts` ca în contract.
+- pnpm nu e instalat pe laptopul lui Sebi (`npm i -g pnpm` sau `corepack enable`).
 
 ## În lucru
 - —
 
 ## Următorul
-- Primul task (T-001) după confirmarea inventarului: setup Supabase + schema de bază (`grant_rewards`, ledger-e).
+- T-002 editorul de pini (2D, harta oficială): scris, de dat lui Gemini. T-001 (data layer): făcut, dar anulat de planul echipei.
+- Apoi: harta 2D pentru fan și organizator cu pinii exportați; `DestinationClue`, `ArtistGuessCard`.

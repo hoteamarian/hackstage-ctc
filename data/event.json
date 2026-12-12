@@ -1,0 +1,12 @@
+{
+  "id": "nibiru-2027",
+  "name": "NIBIRU Fest 2027",
+  "center": [28.637, 43.95],
+  "zoom": 16.5,
+  "pitch": 60,
+  "bearing": -20,
+  "me": {
+    "id": "me",
+    "name": "Alex Pop"
+  }
+}

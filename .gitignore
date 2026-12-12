@@ -14,3 +14,6 @@ npm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 .claude/settings.local.json
+
+# Surse externe salvate local (pagini, JS terț): nu intră în repo
+external-sources/

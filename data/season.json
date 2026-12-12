@@ -1,0 +1,24 @@
+{
+  "id": "s1-2027",
+  "name": "Sezonul 1",
+  "levels": [
+    { "level": 1, "xpRequired": 0, "fanTier": "Fan", "perks": "" },
+    { "level": 2, "xpRequired": 100, "fanTier": "Fan", "perks": "" },
+    { "level": 3, "xpRequired": 400, "fanTier": "Fan", "perks": "" },
+    { "level": 4, "xpRequired": 900, "fanTier": "Fan", "perks": "" },
+    { "level": 5, "xpRequired": 1600, "fanTier": "Insider", "perks": "Presale cu 24 h înainte" },
+    { "level": 6, "xpRequired": 2500, "fanTier": "Insider", "perks": "" },
+    { "level": 7, "xpRequired": 3600, "fanTier": "Insider", "perks": "" },
+    { "level": 8, "xpRequired": 4900, "fanTier": "Insider", "perks": "" },
+    { "level": 9, "xpRequired": 6400, "fanTier": "Insider", "perks": "" },
+    { "level": 10, "xpRequired": 8100, "fanTier": "Legend", "perks": "−15% la shop" }
+  ],
+  "rewards": [
+    { "id": "r2", "level": 2, "type": "coins", "value": 50, "label": "50 Beach Coins" },
+    { "id": "r3", "level": 3, "type": "perk", "value": "fast-lane-solar", "label": "Acces rapid Barul Solar" },
+    { "id": "r5", "level": 5, "type": "coins", "value": 150, "label": "150 Beach Coins" },
+    { "id": "r7", "level": 7, "type": "shop_item", "value": "cap-solaris", "label": "Șapcă Solaris Waves" },
+    { "id": "r9", "level": 9, "type": "coins", "value": 300, "label": "300 Beach Coins" },
+    { "id": "r10", "level": 10, "type": "perk", "value": "legend-lounge", "label": "Acces Legend Lounge & −15% shop" }
+  ]
+}

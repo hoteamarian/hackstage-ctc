@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Saved third-party pages (not in git).
+    "external-sources/**",
   ]),
 ]);
 

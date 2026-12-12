@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "@base-ui/react/menu";
-import { User } from "lucide-react";
+import { Check, QrCode, RotateCcw, User } from "lucide-react";
+import { toast } from "sonner";
+import { checkInTicket, getLevel, resetDemo, totals, useFanState } from "@/lib/data";
+import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/logo";
 import { MAIN_NAV, MORE_NAV } from "@/components/nav";
@@ -69,9 +72,35 @@ export function SiteHeader() {
   );
 }
 
-/** Account menu: secondary destinations. Sign-in/profile come from the colleague's part (contract: profiles). */
+/** Account menu: XP/level status, secondary destinations, and demo controls. */
 function AccountMenu() {
-  const item = "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-sm font-medium outline-none select-none data-[highlighted]:bg-muted";
+  const state = useFanState();
+  const { xp, coins } = totals(state);
+  const levelInfo = getLevel(xp);
+
+  const item =
+    "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-sm font-medium outline-none select-none data-[highlighted]:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+
+  function handleCheckIn() {
+    const res = checkInTicket();
+    if (!res.ok) {
+      toast.error(res.reason);
+      return;
+    }
+    const xpLabel = `+${num(res.result.xp)} XP`;
+    if (res.result.levelUp) {
+      const nextLevel = getLevel(xp + res.result.xp).level;
+      toast(`${xpLabel} · Nivel ${nextLevel}`);
+    } else {
+      toast(xpLabel);
+    }
+  }
+
+  function handleReset() {
+    resetDemo();
+    toast("Demo resetat");
+  }
+
   return (
     <Menu.Root>
       <Menu.Trigger
@@ -83,6 +112,25 @@ function AccountMenu() {
       <Menu.Portal>
         <Menu.Positioner sideOffset={8} align="end" className="z-50">
           <Menu.Popup className="min-w-64 rounded-lg border border-separator bg-popover p-2 text-popover-foreground shadow-[0_8px_32px_#0000001f] outline-none">
+            <div className="px-3 py-2">
+              <p className="text-h3 flex items-center gap-2">
+                <span>Nivel {levelInfo.level} ·</span>
+                <span
+                  className={cn(
+                    "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                    levelInfo.fanTier === "Legend"
+                      ? "bg-brand-gold text-black"
+                      : "bg-surface text-foreground",
+                  )}
+                >
+                  {levelInfo.fanTier}
+                </span>
+              </p>
+              <p className="text-small mt-0.5 tabular-nums text-muted-foreground">
+                {num(xp)} XP · {num(coins)} Beach Coins
+              </p>
+            </div>
+            <Menu.Separator className="my-1.5 h-px bg-separator" />
             {MORE_NAV.map((d) => {
               const Icon = d.icon;
               return (
@@ -91,6 +139,19 @@ function AccountMenu() {
                 </Menu.LinkItem>
               );
             })}
+            <Menu.Separator className="my-1.5 h-px bg-separator" />
+            <Menu.Item disabled={state.checkedIn} onClick={handleCheckIn} className={item}>
+              {state.checkedIn ? (
+                <Check className="size-4" aria-hidden />
+              ) : (
+                <QrCode className="size-4" aria-hidden />
+              )}
+              {state.checkedIn ? "Bilet scanat" : "Check-in bilet (demo)"}
+            </Menu.Item>
+            <Menu.Item onClick={handleReset} className={item}>
+              <RotateCcw className="size-4" aria-hidden />
+              Resetează demo
+            </Menu.Item>
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
