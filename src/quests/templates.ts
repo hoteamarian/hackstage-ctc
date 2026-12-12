@@ -5,7 +5,9 @@
 import { CATALOG } from "@/data/quests";
 import { ZONE_BY_ID, type Product } from "@/data/zones";
 import { count, festivalClock } from "@/lib/format";
-import type { Variant } from "./planner";
+import { PONT_RADIUS_M, QUEST_RADIUS_M } from "@/sim/params";
+import { setPlaying, type Variant } from "./planner";
+import { LATER_TARGET_WAIT_MIN, QUEST_STOP_LOAD, QUEST_TARGET_MAX_LOAD } from "./rules";
 
 export interface Choice {
   variantId: string;
@@ -39,6 +41,20 @@ function onlyPart(v: Variant): Product | null {
   return sold.size > 1 ? v.products[0] : null;
 }
 
+const pct = (load: number) => `${Math.round(load * 100)}%`;
+
+/** Who a pont reaches: those at its crowded zone, those walking to it and those around it (the simulator's rule). */
+const pontReach = (from: string) => `Destinatari: cei de la ${from}, cei care merg spre zonă și cei aflați la cel mult ${PONT_RADIUS_M} m de ea.`;
+
+/** The festival minute a variant was planned at: its id ends in "@minute" (see Variant.id). */
+function plannedAt(v: Variant): number {
+  return Number(v.id.slice(v.id.lastIndexOf("@") + 1));
+}
+
+/**
+ * The texts without Claude. The fan's title and text in the app's voice (docs/EDITORIAL.md); the reason, for the
+ * organizer, as a line of data: the measure, its value, the threshold, who receives it (docs/EDITORIAL-DASHBOARD.md).
+ */
 export function templateFor(v: Variant): Choice {
   const from = v.from ? ZONE_BY_ID[v.from].name : "";
   const to = v.to ? ZONE_BY_ID[v.to].name : "";
@@ -46,29 +62,36 @@ export function templateFor(v: Variant): Choice {
     const offer = v.perk ? ` ${v.perk}.` : "";
     const here = Math.round(v.fromWaitMin);
     const there = Math.round(v.toWaitMin);
-    const waits = there < 1 ? `la ${to} nu e coadă, aici se așteaptă ${here} min.` : `la ${to} se așteaptă ${there} min, aici ${here}.`;
+    const waits = there < 1 ? `la ${to} nu e coadă, aici se așteaptă ${here} min.` : `la ${to} se așteaptă ${there} min, aici ${here} min.`;
     // The message reaches everyone in the queue and each decides: say what is there when it is only part of it.
     const part = onlyPart(v);
     return {
       variantId: v.id,
       title: part ? `${LABEL[part].title}: coadă scurtă la ${to}` : `Coadă scurtă la ${to}`,
       text: `${part ? `Pentru ${LABEL[part].text}: ${waits}` : waits.charAt(0).toUpperCase() + waits.slice(1)}${offer} Primești ${puncte(v.points)} când plătești acolo.`,
-      reason: `${from}: ${here} min de coadă. La ${to} se ajunge la rând cu ${Math.round(v.gainMin ?? 0)} min mai repede, cu drum cu tot.`,
+      reason: `Coadă la ${from}: ${here} min. La ${to}: ${there < 1 ? "fără coadă" : `${there} min`}. Câștig: ${Math.round(v.gainMin ?? 0)} min cu tot cu drumul. ${pontReach(from)}`,
     };
   }
   if (v.kind === "pont-timp") {
+    const at = festivalClock(v.forecastAt ?? 0);
     return {
       variantId: v.id,
-      title: "Coada scade în curând",
-      text: `Acum se așteaptă ${Math.round(v.fromWaitMin)} min la ${from}. Pe la ${festivalClock(v.forecastAt ?? 0)} vor fi sub 10.`,
-      reason: `Nu e loc mai liber în altă parte, iar coada de la ${from} scade: cine poate aștepta revine mai târziu.`,
+      title: `Coada scade sub ${LATER_TARGET_WAIT_MIN} min pe la ${at}`,
+      text: `Acum se așteaptă ${Math.round(v.fromWaitMin)} min la ${from}. Pe la ${at} vei aștepta sub ${LATER_TARGET_WAIT_MIN} min.`,
+      reason: `Nicio coadă mai scurtă în apropiere. Coada la ${from} ajunge sub ${LATER_TARGET_WAIT_MIN} min la ${at} (estimare). ${pontReach(from)}`,
     };
   }
   const entry = CATALOG.find((e) => e.id === v.catalogId);
+  const set = v.to ? setPlaying(v.to, plannedAt(v)) : null;
+  const fill = (t: string) =>
+    t
+      .replace("{puncte}", puncte(v.points))
+      .replace("{artist}", set?.artist ?? "")
+      .replace("{pana_la}", set ? festivalClock(set.end) : "");
   return {
     variantId: v.id,
-    title: entry?.title ?? `Quest la ${to}`,
-    text: (entry?.text ?? `Vino la ${to}: {puncte}.`).replace("{puncte}", puncte(v.points)),
-    reason: `${to} e aproape gol, iar cine se plimbă prin apropiere poate veni.`,
+    title: fill(entry?.title ?? `Quest la ${to}`),
+    text: fill(entry?.text ?? `Primești {puncte} când ajungi la ${to}.`),
+    reason: `Ocupare ${pct(v.toLoad ?? 0)}, sub pragul de ${pct(QUEST_TARGET_MAX_LOAD)}. Destinatari: fanii care se plimbă sau stau la scene și experiențe, pe o rază de ${QUEST_RADIUS_M} m. Se oprește la ${pct(QUEST_STOP_LOAD)}.`,
   };
 }

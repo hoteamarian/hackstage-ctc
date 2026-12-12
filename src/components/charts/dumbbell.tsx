@@ -16,6 +16,7 @@ export function Dumbbell({
   contextName,
   storyName,
   title,
+  subtitle,
 }: {
   rows: readonly DumbbellRow[];
   max: number;
@@ -23,12 +24,17 @@ export function Dumbbell({
   contextName: string;
   storyName: string;
   title: string;
+  /** The measure and its unit, under the title. */
+  subtitle?: string;
 }) {
   const at = (v: number) => `${(Math.min(max, Math.max(0, v)) / Math.max(max, 1e-9)) * 100}%`;
   return (
     <figure>
-      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="font-semibold">{title}</span>
+      <figcaption className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <span>
+          <span className="block font-semibold">{title}</span>
+          {subtitle && <span className="mt-0.5 block text-sm text-muted-foreground">{subtitle}</span>}
+        </span>
         <span className="flex gap-4 text-sm text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <span aria-hidden className="size-2.5 rounded-full" style={{ background: "var(--chart-context)" }} />

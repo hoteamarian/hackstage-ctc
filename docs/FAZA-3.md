@@ -222,7 +222,7 @@ Totalul punctelor date stă lângă titlul secțiunii.
 - un quest e o țintă pe scena sau standul lui. Aria de 350 m pe care o atinge ar acoperi jumătate de hartă, deci nu o desenăm;
 - un „pont-timp” e un cerc punctat pe zona lui.
 
-**„Cu și fără NIBIRU”** (pagina Rezultate, `docs/DASHBOARD.md`, secțiunea 6) compară cu aceeași seară fără intervenții. În browser rulează, alături, un al doilea simulator, cu același seed și fără intervenții, pornit abia de la prima intervenție, pentru că până atunci cele două seri sunt aceeași. Pagina arată:
+**„Cu și fără intervenții”** (pagina Rezultate, `docs/DASHBOARD.md`, secțiunea 6) compară cu aceeași seară fără intervenții. În browser rulează, alături, un al doilea simulator, cu același seed și fără intervenții, pornit abia de la prima intervenție, pentru că până atunci cele două seri sunt aceeași. Pagina arată:
 - patru cifre mari: minute în roșu, ore la coadă, câți au renunțat, vârful de la Central Stage;
 - două grafice în timp, în care cele două seri merg împreună până la prima intervenție și apoi se despart;
 - minutele în roșu pe zone;

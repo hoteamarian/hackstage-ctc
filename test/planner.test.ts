@@ -89,6 +89,17 @@ describe("planner: quests", () => {
     expect(quest!.points).toBeLessThanOrEqual(R.QUEST_POINTS[1]);
   });
 
+  it("writes the quest's template with the set playing, and its reason as data with the real thresholds", () => {
+    const v = view({ "central-stage": { load: 0.13, people: 520 } });
+    const quest = plan(input({ ...v, minute: hm(23, 10) })).find((x) => x.kind === "quest")!;
+    const text = templateFor(quest);
+    expect(text.title).toBe("Trupa Apogeu cântă la Central Stage până la 00:30");
+    expect(text.text).not.toMatch(/\{\w+\}/);
+    expect(text.reason).toBe(
+      `Ocupare 13%, sub pragul de ${Math.round(R.QUEST_TARGET_MAX_LOAD * 100)}%. Destinatari: fanii care se plimbă sau stau la scene și experiențe, pe o rază de 350 m. Se oprește la ${Math.round(R.QUEST_STOP_LOAD * 100)}%.`,
+    );
+  });
+
   it("does not propose it when no set plays there, or when the stage is not empty", () => {
     const empty = view({ "central-stage": { load: 0.1, people: 400 } });
     expect(plan(input({ ...empty, minute: hm(22, 30) })).some((x) => x.kind === "quest")).toBe(false);
@@ -122,14 +133,14 @@ describe("planner: stopping", () => {
 
   it("stops at the end of its time, or when its target fills", () => {
     expect(stopReason(pont, view({}), hm(23, 15))).toBe("a expirat");
-    expect(stopReason(pont, view({ beraria: { load: 0.9 } }), hm(23, 2))).toBe("ținta s-a umplut");
+    expect(stopReason(pont, view({ beraria: { load: 0.9 } }), hm(23, 2))).toBe("destinația a trecut de 85%");
     const quest = { kind: "quest" as const, from: null, to: "central-stage" as ZoneId, startedAt: hm(23), endsAt: hm(23, 30) };
-    expect(stopReason(quest, view({ "central-stage": { load: 0.75 } }), hm(23, 10))).toBe("ținta s-a umplut");
+    expect(stopReason(quest, view({ "central-stage": { load: 0.75 } }), hm(23, 10))).toBe("destinația a ajuns la 70%");
   });
 
   it("does not flicker: balanced queues stop a pont only after it has run a while", () => {
     const balanced = view({ "bar-1": { waitMin: 5 } });
     expect(stopReason(pont, balanced, hm(23, 2))).toBeNull();
-    expect(stopReason(pont, balanced, hm(23, R.MIN_ACTIVE_MIN))).toBe("cozile s-au echilibrat");
+    expect(stopReason(pont, balanced, hm(23, R.MIN_ACTIVE_MIN))).toBe(`câștigul a scăzut sub ${R.PONT_STOP_GAIN_MIN} min`);
   });
 });

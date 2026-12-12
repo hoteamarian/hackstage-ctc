@@ -4,9 +4,9 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { festivalClock } from "@/lib/format";
 
 /**
- * One measure over the festival's minutes, for a few series (docs/DASHBOARD.md, "Cu și fără NIBIRU"): 2px lines on
- * hairline gridlines, the names at the lines' ends and in a legend above, an optional threshold (dashed, named) and a
- * vertical marker (a moment, named). A crosshair follows the pointer or the arrow keys and lists every series at that
+ * One measure over the festival's minutes, for a few series (docs/DASHBOARD.md, "Cu și fără intervenții"): 2px lines
+ * on hairline gridlines, the names at the lines' ends (no legend as well: docs/EDITORIAL-DASHBOARD.md, rule 29), an
+ * optional threshold (dashed, named) and a vertical marker (a moment, named). The subtitle carries the unit. A crosshair follows the pointer or the arrow keys and lists every series at that
  * minute; a table carries every value for screen readers. Never two y-axes: one measure per chart.
  */
 export interface LineSeries {
@@ -19,6 +19,8 @@ export interface LineSeries {
 
 interface LineChartProps {
   title: string;
+  /** The measure and its unit: "Ocupare (% din capacitate)". */
+  subtitle?: string;
   /** Festival minutes, ascending. */
   xs: readonly number[];
   series: readonly LineSeries[];
@@ -31,7 +33,7 @@ interface LineChartProps {
 }
 
 const COLOR = { story: "var(--foreground)", context: "var(--chart-context)" } as const;
-const PAD = { top: 16, right: 92, bottom: 26, left: 44 };
+const PAD = { top: 16, right: 124, bottom: 26, left: 44 };
 
 /** Round numbers for the y axis: 0 and 3–5 steps up to at least `max`. */
 function ticks(max: number): number[] {
@@ -44,7 +46,7 @@ function ticks(max: number): number[] {
   return out;
 }
 
-export function LineChart({ title, xs, series, yMax, format, threshold, marker, height = 220 }: LineChartProps) {
+export function LineChart({ title, subtitle, xs, series, yMax, format, threshold, marker, height = 220 }: LineChartProps) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
   const [hover, setHover] = useState<number | null>(null);
@@ -107,16 +109,9 @@ export function LineChart({ title, xs, series, yMax, format, threshold, marker, 
 
   return (
     <figure className="min-w-0">
-      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="font-semibold">{title}</span>
-        <span className="flex gap-4 text-sm text-muted-foreground">
-          {series.map((s) => (
-            <span key={s.name} className="flex items-center gap-1.5">
-              <span aria-hidden className="h-0.5 w-4 rounded-full" style={{ background: COLOR[s.tone] }} />
-              {s.name}
-            </span>
-          ))}
-        </span>
+      <figcaption>
+        <span className="block font-semibold">{title}</span>
+        {subtitle && <span className="mt-0.5 block text-sm text-muted-foreground">{subtitle}</span>}
       </figcaption>
       <div ref={box} className="relative mt-2">
         <svg
@@ -202,7 +197,7 @@ export function LineChart({ title, xs, series, yMax, format, threshold, marker, 
                     <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ background: COLOR[s.tone] }} />
                     {s.name}
                   </span>
-                  <span className="font-semibold tabular-nums">{v === null || v === undefined ? "–" : format(v)}</span>
+                  <span className="font-semibold tabular-nums">{v === null || v === undefined ? "—" : format(v)}</span>
                 </p>
               );
             })}
@@ -226,7 +221,7 @@ export function LineChart({ title, xs, series, yMax, format, threshold, marker, 
             <tr key={x}>
               <th scope="row">{festivalClock(x)}</th>
               {series.map((s) => (
-                <td key={s.name}>{s.values[i] === null || s.values[i] === undefined ? "–" : format(s.values[i] as number)}</td>
+                <td key={s.name}>{s.values[i] === null || s.values[i] === undefined ? "—" : format(s.values[i] as number)}</td>
               ))}
             </tr>
           ))}

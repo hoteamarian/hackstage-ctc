@@ -5,45 +5,55 @@ import { Button } from "@/components/ui/button";
 import { ZONE_BY_ID } from "@/data/zones";
 import { count, festivalClock, num } from "@/lib/format";
 import { stopIntervention } from "@/sim/runner";
+import { cn } from "@/lib/utils";
 import { useFestival, type Intervention } from "@/store/festival";
+import { useMapFocus } from "@/store/map-focus";
 
-const KIND: Record<Intervention["kind"], string> = { pont: "Pont", "pont-timp": "Pont: coada scade", quest: "Quest" };
+/** The stop button names what it stops (docs/EDITORIAL-DASHBOARD.md, rule 21). */
+const STOP: Record<Intervention["kind"], string> = { pont: "Oprește pontul", "pont-timp": "Oprește pontul", quest: "Oprește quest-ul" };
 
 /** The ponts and quests of the night: the active ones first, then those that ended, the latest first. */
 export function Interventions() {
   const interventions = useFestival((s) => s.interventions);
-  const minute = useFestival((s) => s.minute);
   if (interventions.length === 0) return <p className="mt-3 text-muted-foreground">Nicio intervenție încă.</p>;
   const ordered = [...interventions].reverse().sort((a, b) => Number(b.status === "active") - Number(a.status === "active"));
   return (
     <ul className="mt-3">
       {ordered.map((i) => (
-        <InterventionRow key={i.id} intervention={i} minute={minute} />
+        <InterventionRow key={i.id} intervention={i} />
       ))}
     </ul>
   );
 }
 
-/** On Live: the active ponts and quests as compact cards under the map, with "Oprește". */
+/**
+ * On Live: the active ponts and quests as compact cards beside the map, with their stop button. Pointing at a card
+ * (hover, or keyboard focus inside it) draws its shape stronger on the map (src/store/map-focus.ts).
+ */
 export function ActiveInterventions() {
   const interventions = useFestival((s) => s.interventions);
-  const minute = useFestival((s) => s.minute);
+  const focused = useMapFocus((s) => s.focused);
+  const setFocused = useMapFocus((s) => s.setFocused);
   const active = interventions.filter((i) => i.status === "active").reverse();
   if (active.length === 0) return <p className="mt-3 text-muted-foreground">Nicio intervenție activă.</p>;
   return (
     <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
       {active.map((i) => (
-        <li key={i.id} className="flex flex-col rounded-lg border border-separator p-4">
-          <p className="text-sm text-muted-foreground">{KIND[i.kind]}</p>
-          <Path intervention={i} />
+        <li
+          key={i.id}
+          onPointerEnter={() => setFocused(i.id)}
+          onPointerLeave={() => setFocused(null)}
+          onFocus={() => setFocused(i.id)}
+          onBlur={() => setFocused(null)}
+          className={cn("flex flex-col rounded-lg border p-4 transition-colors duration-150", focused === i.id ? "border-foreground/40" : "border-separator")}
+        >
+          <Title intervention={i} />
           <p className="mt-2 text-sm">{i.title}</p>
-          <p className="mt-2 text-sm tabular-nums text-muted-foreground">
-            {num(i.accepted)} au acceptat · {num(i.arrived)} au ajuns
-          </p>
+          <Figures className="mt-3" items={[["Acceptări", num(i.accepted)], ["Sosiri", num(i.arrived)]]} />
           <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-            <span className="text-sm tabular-nums text-muted-foreground">încă {Math.max(0, i.endsAt - minute)} min</span>
+            <span className="text-sm tabular-nums text-muted-foreground">Până la {festivalClock(i.endsAt)}</span>
             <Button variant="outline" onClick={() => stopIntervention(i.id)}>
-              Oprește
+              {STOP[i.kind]}
             </Button>
           </div>
         </li>
@@ -55,23 +65,21 @@ export function ActiveInterventions() {
 /** Totals for the section's title: points given over the night. */
 export function InterventionsAside() {
   const points = useFestival((s) => s.interventions.reduce((n, i) => n + i.pointsGiven, 0));
-  return points > 0 ? <>{count(points, "punct dat", "puncte date")}</> : null;
+  return points > 0 ? <>{count(points, "punct acordat", "puncte acordate")}</> : null;
 }
 
-function InterventionRow({ intervention: i, minute }: { intervention: Intervention; minute: number }) {
+function InterventionRow({ intervention: i }: { intervention: Intervention }) {
   const active = i.status === "active";
+  const nobodyYet = i.sent === 0 && i.accepted === 0 && i.arrived === 0 && i.pointsGiven === 0;
   return (
     <li className="border-b border-separator py-4 last:border-b-0">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <p className="text-sm text-muted-foreground">{KIND[i.kind]}</p>
-          <Path intervention={i} />
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <Title intervention={i} />
         {active ? (
           <div className="flex items-center gap-3">
-            <span className="text-sm tabular-nums text-muted-foreground">încă {Math.max(0, i.endsAt - minute)} min</span>
+            <span className="text-sm tabular-nums text-muted-foreground">Până la {festivalClock(i.endsAt)}</span>
             <Button variant="outline" onClick={() => stopIntervention(i.id)}>
-              Oprește
+              {STOP[i.kind]}
             </Button>
           </div>
         ) : (
@@ -85,29 +93,58 @@ function InterventionRow({ intervention: i, minute }: { intervention: Interventi
       </blockquote>
 
       <p className="mt-2 text-sm text-muted-foreground">
-        <span className="font-semibold text-foreground">{i.author === "claude" ? "NIBIRU AI" : "Șablon"}:</span> {i.reason}
+        <span className="font-semibold text-foreground">Motiv ({i.author === "claude" ? "NIBIRU AI" : "Șablon"}):</span> {i.reason}
       </p>
 
-      <p className="mt-2 text-sm tabular-nums">
-        {num(i.sent)} au primit · {num(i.accepted)} au acceptat · {num(i.arrived)} au ajuns · {count(i.pointsGiven, "punct", "puncte")}
-      </p>
+      {nobodyYet ? (
+        <p className="mt-3 text-sm text-muted-foreground">Niciun destinatar încă</p>
+      ) : (
+        <Figures
+          className="mt-3"
+          items={[
+            ["Destinatari", num(i.sent)],
+            ["Acceptări", num(i.accepted)],
+            ["Sosiri", num(i.arrived)],
+            ["Puncte acordate", num(i.pointsGiven)],
+          ]}
+        />
+      )}
     </li>
   );
 }
 
-function Path({ intervention: i }: { intervention: Intervention }) {
+/** The intervention's name: its kind and where it acts, as one title. */
+function Title({ intervention: i }: { intervention: Intervention }) {
   const from = i.from ? ZONE_BY_ID[i.from].name : null;
   const to = i.to ? ZONE_BY_ID[i.to].name : null;
+  if (i.kind === "quest") return <p className="font-semibold">Quest la {to}</p>;
+  if (i.kind === "pont-timp") return <p className="font-semibold">Pont de revenire la {from}</p>;
   return (
     <p className="flex flex-wrap items-center gap-x-2 font-semibold">
-      {from && <span>{from}</span>}
-      {from && to && <ArrowRight aria-label="spre" className="size-4 shrink-0" />}
-      {to && <span>{to}</span>}
+      <span>Pont {from}</span>
+      <ArrowRight aria-label="spre" className="size-4 shrink-0" />
+      <span>{to}</span>
     </p>
+  );
+}
+
+/** Small named figures in a row, each label above its number (docs/EDITORIAL-DASHBOARD.md, rule 25). */
+function Figures({ items, className }: { items: [string, string][]; className?: string }) {
+  return (
+    <dl className={`flex flex-wrap gap-x-6 gap-y-2 ${className ?? ""}`}>
+      {items.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-xs text-muted-foreground">{label}</dt>
+          <dd className="text-sm font-semibold tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
 function ended(i: Intervention): string {
   const at = festivalClock(i.endedAt ?? i.endsAt);
-  return i.status === "stopped" ? `Oprită la ${at}` : `Încheiată la ${at} · ${i.endReason ?? "a expirat"}`;
+  if (i.status === "stopped") return `Oprită la ${at}`;
+  if (i.status === "expired") return `Expirată la ${at}`;
+  return i.endReason ? `Încheiată la ${at} (${i.endReason})` : `Încheiată la ${at}`;
 }

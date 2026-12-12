@@ -12,8 +12,11 @@ import { HeatLegend, SectionTitle } from "@/components/organizer/ui";
 export default function LivePage() {
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 className="text-h1">Harta festivalului</h1>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div>
+          <h1 className="text-h1">Live</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Estimare din aplicație, camere și declarațiile echipelor.</p>
+        </div>
         <div className="text-sm text-muted-foreground">
           <HeatLegend />
         </div>
@@ -33,7 +36,7 @@ export default function LivePage() {
               id="active"
               aside={
                 <Link href="/rezultate#interventii" className="underline underline-offset-4 ui-hover:text-foreground">
-                  Toate
+                  Vezi toate intervențiile
                 </Link>
               }
             >

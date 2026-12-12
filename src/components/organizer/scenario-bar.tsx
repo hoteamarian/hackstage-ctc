@@ -45,11 +45,11 @@ export function ScenarioBar() {
         <Button variant="outline" onClick={stepMinute} disabled={playing || ended || deciding}>
           +1 min
         </Button>
-        <Segmented label="Viteza" options={SPEEDS} value={speed} onChange={setSpeed} className="mx-0 px-0" />
-        <Segmented label="Cine scrie mesajele" options={MODES} value={mode} onChange={setMode} className="mx-0 px-0" />
+        <Segmented label="Viteză" options={SPEEDS} value={speed} onChange={setSpeed} className="mx-0 px-0" />
+        <Segmented label="Sursa mesajelor" options={MODES} value={mode} onChange={setMode} className="mx-0 px-0" />
         <Button variant="ghost" onClick={restart}>
           <RotateCcw aria-hidden />
-          Ia-o de la capăt
+          Revino la {festivalClock(SCENARIO.start)}
         </Button>
         {ended && (
           <p className="text-sm">

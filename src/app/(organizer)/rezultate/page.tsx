@@ -7,7 +7,7 @@ import { SectionTitle } from "@/components/organizer/ui";
 export const metadata: Metadata = { title: "Rezultate · NIBIRU" };
 
 /**
- * Rezultate (docs/DASHBOARD.md, "Rezultate"): what NIBIRU changed against the same night without it, the night's
+ * Rezultate (docs/DASHBOARD.md, "Rezultate"): what the interventions changed against the same night without them, the night's
  * summary, and every pont and quest. Fills in minute by minute; whole at the end of the scenario.
  */
 export default function ResultsPage() {
@@ -16,7 +16,7 @@ export default function ResultsPage() {
       <h1 className="text-h1">Rezultate</h1>
 
       <section aria-labelledby="cu-fara" className="mt-8">
-        <SectionTitle id="cu-fara">Cu și fără NIBIRU</SectionTitle>
+        <SectionTitle id="cu-fara">Cu și fără intervenții</SectionTitle>
         <Comparison />
       </section>
 
@@ -27,7 +27,7 @@ export default function ResultsPage() {
 
       <section aria-labelledby="interventii" className="mt-14 scroll-mt-20">
         <SectionTitle id="interventii" aside={<InterventionsAside />}>
-          Intervențiile
+          Intervenții
         </SectionTitle>
         <Interventions />
       </section>

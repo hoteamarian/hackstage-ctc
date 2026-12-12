@@ -35,6 +35,7 @@ const variantSchema = z
     products: z.array(z.enum(["food", "drink"])).max(2),
     fromWaitMin: z.number().min(0).max(240),
     toWaitMin: z.number().min(0).max(240),
+    toLoad: z.number().min(0).max(5).nullable(),
     gainMin: z.number().max(240).nullable(),
     forecastAt: z.number().int().min(0).max(48 * 60).nullable(),
     maxAccepted: z.number().min(0),
@@ -71,7 +72,7 @@ export type QuestRequest = z.infer<typeof questRequestSchema>;
 // ---------------------------------------------------------------------------------------------------------------
 // The prompt.
 
-const SYSTEM = `Ești NIBIRU AI, asistentul echipei care organizează festivalul NIBIRU. Primești situația festivalului la un minut dat și câteva variante de mesaj, calculate de planificator din cozi, aglomerare și program:
+const SYSTEM = `Ești NIBIRU AI, asistentul echipei care organizează festivalul NIBIRU. Primești situația festivalului la un minut dat și câteva variante de mesaj, calculate de planificator din cozi, ocupare și program:
 - „pont”: celor care stau la o coadă lungă le spui unde găsesc același lucru cu o coadă mai scurtă;
 - „pont-timp”: când nu e loc mai liber în altă parte, le spui când scade coada;
 - „quest”: celor care se plimbă în apropiere le propui o scenă sau un stand aproape gol.
@@ -79,7 +80,7 @@ const SYSTEM = `Ești NIBIRU AI, asistentul echipei care organizează festivalul
 Alege o singură variantă: pe cea care ajută cel mai mult oamenii și festivalul acum. Variantele vin în ordinea efectului estimat, deci prima e de obicei alegerea bună; alege alta doar dacă ai un motiv, de pildă un mesaj aproape identic trimis de curând. Apoi scrie:
 - title: titlul notificării din aplicația fanului, cel mult 60 de caractere;
 - text: mesajul pentru fan, cel mult 160 de caractere, la persoana a doua singular;
-- reason: de ce ai ales varianta, pentru organizator, cel mult 200 de caractere.
+- reason: motivul, pentru organizator, în formatul șablonului („Ocupare 13%, sub pragul de 30%. Destinatari: …”): măsura, valoarea și pragul care au declanșat varianta, apoi destinatarii; fără povestire și fără persoana întâi; cel mult 200 de caractere.
 
 Fanul ajunge la fața locului și vede singur cum stau lucrurile, deci folosește doar faptele variantei alese: nu inventa cozi, distanțe, artiști sau oferte. Punctele le stabilește festivalul; dacă le pomenești, scrie exact numărul din fapte.
 
@@ -97,7 +98,7 @@ export function promptFor(req: QuestRequest): string {
   });
   const zones = req.zones.map((z) => ({
     nume: ZONE_BY_ID[z.id].name,
-    aglomerare: `${Math.round(z.load * 100)}%`,
+    ocupare: `${Math.round(z.load * 100)}%`,
     ...(z.waitMin !== null ? { coada_min: Math.round(z.waitMin) } : {}),
   }));
   const variants = req.variants.map((v) => ({

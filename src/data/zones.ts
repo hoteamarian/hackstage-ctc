@@ -80,10 +80,10 @@ export interface Slot {
 export const hm = (h: number, m = 0) => h * 60 + m;
 
 export const SCHEDULE: readonly Slot[] = [
-  { zoneId: "arena", artist: "Set de deschidere", start: hm(20, 30), end: hm(21, 45) },
-  { zoneId: "arena", artist: "Headliner", start: hm(22), end: hm(23) },
-  { zoneId: "central-stage", artist: "Live set", start: hm(21), end: hm(22) },
-  { zoneId: "central-stage", artist: "Artist nou", start: hm(23), end: hm(24, 30) },
-  { zoneId: "the-fool", artist: "Stand-up", start: hm(21), end: hm(22) },
-  { zoneId: "arena", artist: "Set de închidere", start: hm(24, 30), end: hm(27) },
+  { zoneId: "arena", artist: "Duo Periheliu", start: hm(20, 30), end: hm(21, 45) },
+  { zoneId: "arena", artist: "Kelvin Halo", start: hm(22), end: hm(23) },
+  { zoneId: "central-stage", artist: "Velar Moss", start: hm(21), end: hm(22) },
+  { zoneId: "central-stage", artist: "Trupa Apogeu", start: hm(23), end: hm(24, 30) },
+  { zoneId: "the-fool", artist: "Clubul Satelit", start: hm(21), end: hm(22) },
+  { zoneId: "arena", artist: "Lumen Aster", start: hm(24, 30), end: hm(27) },
 ];

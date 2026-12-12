@@ -54,7 +54,7 @@ La final de noapte, același motor organizează plecarea. Fanul se pune la coada
 | Ruta | Pentru cine | Ce arată |
 |---|---|---|
 | `/` | Organizatorul, pe desktop și pe proiector | **Live:** harta 2D cu heatmap-ul și zonele, alături ponturile și quest-urile active, ceasul și butoanele de scenariu, cifrele serii |
-| `/rezultate` | Organizatorul | „Cu și fără NIBIRU” (cifre și grafice), rezumatul serii, toate ponturile și quest-urile |
+| `/rezultate` | Organizatorul | „Cu și fără intervenții” (cifre și grafice), rezumatul serii, toate ponturile și quest-urile |
 | `/zone` | Organizatorul | Zonele, cu aglomerarea, cozile și declarațiile echipelor |
 | `/plecare` | Organizatorul | Plecarea: coada virtuală, autobuzele, coada de la stație (faza 7) |
 | `/app/harta`, `/app/wallet`, `/app/fan-pass` | Fanul, pe telefon sau în browser | Ecranele fanului, ca un tab din aplicația NIBIRU; responsive: tab-urile jos pe telefon, sus pe un ecran lat |

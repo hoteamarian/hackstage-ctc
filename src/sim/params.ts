@@ -108,12 +108,12 @@ export const ATTRACTION_BY_ZONE: Partial<Record<ZoneId, number>> = {
 
 /** How much a set draws people, by its name in SCHEDULE. A zone's capacity, not the pull, caps its crowd. */
 export const ATTRACTION_BY_SET: Record<string, number> = {
-  Headliner: 10,
-  "Set de deschidere": 5,
-  "Live set": 4,
-  "Stand-up": 3,
-  "Set de închidere": 6,
-  "Artist nou": 0.6,
+  "Kelvin Halo": 10, // the headliner
+  "Duo Periheliu": 5, // the opening set
+  "Velar Moss": 4,
+  "Clubul Satelit": 3, // stand-up
+  "Lumen Aster": 6, // the closing set
+  "Trupa Apogeu": 0.6, // a new act few have heard of
 };
 
 /** Where hungry or thirsty people prefer to go, before distance. A sponsor's stand is not where most think of a drink. */

@@ -7,7 +7,7 @@ import { RoleSwitch } from "./role-switch";
 export function DemoBand() {
   return (
     <div role="note" className="flex h-[var(--demo-band-h)] items-center justify-between gap-3 bg-surface px-4 text-xs text-muted-foreground print:hidden">
-      <p className="min-w-0 truncate">Demo HACKSTAGE · date fictive</p>
+      <p className="min-w-0 truncate">Demo HACKSTAGE cu date fictive</p>
       <RoleSwitch />
     </div>
   );

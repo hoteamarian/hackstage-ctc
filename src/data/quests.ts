@@ -17,7 +17,10 @@ export interface CatalogEntry {
   id: string;
   zoneId: ZoneId;
   kind: CatalogKind;
-  /** The template, used when Claude is not available. `{puncte}` becomes the points, written out ("150 de puncte"). */
+  /**
+   * The template, used when Claude is not available. `{puncte}` becomes the points, written out ("150 de puncte");
+   * for an entry sent during a set, `{artist}` and `{pana_la}` become the set playing and the time it ends.
+   */
   title: string;
   text: string;
   /** The benefit at the destination (quest) or the offer (pont): "Loc în primele rânduri", "−20% la băuturi". */
@@ -34,8 +37,8 @@ export const CATALOG: readonly CatalogEntry[] = [
     id: "central-artist-nou",
     zoneId: "central-stage",
     kind: "stage",
-    title: "Artist nou la Central Stage",
-    text: "Primele rânduri sunt libere. Vino să-l descoperi: {puncte} și loc în față.",
+    title: "{artist} cântă la Central Stage până la {pana_la}",
+    text: "Primești {puncte} după ce rezolvi indiciul de acolo. Ai loc în primele rânduri.",
     perk: "Loc în primele rânduri",
     clueId: null,
     when: "during-set",

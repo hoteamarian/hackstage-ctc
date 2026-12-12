@@ -25,6 +25,8 @@ export interface Variant {
   /** Estimated waits at the crowded zone and at the destination, in minutes. */
   fromWaitMin: number;
   toWaitMin: number;
+  /** The destination's crowd when planned, as a share of its capacity; null for pont-timp, which has none. */
+  toLoad: number | null;
   /** pont: minutes saved (walk + queue there, against the queue here). pont-timp: when the wait drops below 10. */
   gainMin: number | null;
   forecastAt: number | null;
@@ -142,6 +144,7 @@ function ponts(input: PlanInput, source: ZoneId): Variant[] {
       products: common,
       fromWaitMin: fromWait,
       toWaitMin: toWait,
+      toLoad: t.load,
       gainMin: gain,
       forecastAt: null,
       maxAccepted,
@@ -149,7 +152,7 @@ function ponts(input: PlanInput, source: ZoneId): Variant[] {
       expectedPoints: expectedAccepted * share * points,
       score: expectedAccepted * gain,
       facts: [
-        `${BY_ID[source].name}: coadă de ${min(fromWait)}, ${count(Math.round(queued), "om", "oameni")}`,
+        `${BY_ID[source].name}: coadă de ${min(fromWait)}, ${count(Math.round(queued), "persoană", "persoane")}`,
         `${z.name}: coadă de ${min(toWait)}, la ${min(walk)} de mers`,
         `${z.name} vinde ${common.map((p) => (p === "food" ? "mâncare" : "băuturi")).join(" și ")}`,
         `Câștig: ${min(gain)} pentru cine se mută`,
@@ -188,6 +191,7 @@ function pontLater(input: PlanInput, source: ZoneId): Variant | null {
     products: sellsOf(source),
     fromWaitMin: fromWait,
     toWaitMin: 0,
+    toLoad: null,
     gainMin: null,
     forecastAt,
     maxAccepted,
@@ -233,6 +237,7 @@ function quests(input: PlanInput): Variant[] {
       products: [],
       fromWaitMin: 0,
       toWaitMin: 0,
+      toLoad: t.load,
       gainMin: null,
       forecastAt: null,
       maxAccepted,
@@ -240,7 +245,7 @@ function quests(input: PlanInput): Variant[] {
       expectedPoints: expectedAccepted * share * points,
       score: expectedAccepted,
       facts: [
-        `${z.name}: ${pct(t.load)} plin`,
+        `${z.name}: ocupare ${pct(t.load)}`,
         ...(set ? [`Cântă acum: ${set.artist}, până la ${festivalClock(set.end)}`] : []),
         ...(entry.perk ? [`Beneficiu: ${entry.perk}`] : []),
         `Puncte: ${points}, după indiciul de la destinație`,
@@ -290,11 +295,11 @@ export function stopReason(
   queues: PlanInput["queues"] = {},
 ): string | null {
   if (minute >= i.endsAt) return "a expirat";
-  if (i.kind === "quest" && i.to && view.zones[i.to].load >= R.QUEST_STOP_LOAD) return "ținta s-a umplut";
-  if (i.kind === "pont" && i.to && view.zones[i.to].load > R.PONT_TARGET_MAX_LOAD) return "ținta s-a umplut";
-  if (i.kind === "pont" && i.to && queueGrowing(i.to, queues)) return "ținta se aglomerează";
+  if (i.kind === "quest" && i.to && view.zones[i.to].load >= R.QUEST_STOP_LOAD) return `destinația a ajuns la ${pct(R.QUEST_STOP_LOAD)}`;
+  if (i.kind === "pont" && i.to && view.zones[i.to].load > R.PONT_TARGET_MAX_LOAD) return `destinația a trecut de ${pct(R.PONT_TARGET_MAX_LOAD)}`;
+  if (i.kind === "pont" && i.to && queueGrowing(i.to, queues)) return "coada la destinație crește";
   if (minute - i.startedAt < R.MIN_ACTIVE_MIN) return null;
-  if (i.kind === "pont" && i.from && i.to && pontGain(i.from, i.to, view) < R.PONT_STOP_GAIN_MIN) return "cozile s-au echilibrat";
-  if (i.kind === "pont-timp" && i.from && (view.zones[i.from].waitMin ?? 0) <= R.LATER_TARGET_WAIT_MIN) return "coada a scăzut";
+  if (i.kind === "pont" && i.from && i.to && pontGain(i.from, i.to, view) < R.PONT_STOP_GAIN_MIN) return `câștigul a scăzut sub ${R.PONT_STOP_GAIN_MIN} min`;
+  if (i.kind === "pont-timp" && i.from && (view.zones[i.from].waitMin ?? 0) <= R.LATER_TARGET_WAIT_MIN) return `coada a scăzut sub ${R.LATER_TARGET_WAIT_MIN} min`;
   return null;
 }

@@ -1,6 +1,6 @@
 # Dashboard-ul organizatorului: planul
 
-**Scop.** Un panou pe care o echipă de operațiuni l-ar folosi la un festival real: ce zone sunt pline, unde se stă la coadă și cât, ce face NIBIRU în privința asta. Fiecare cifră vine dintr-un semnal care există la un festival (scanări la porți, plăți la case, camere deasupra cozilor, locații din aplicație, declarații ale echipelor) și spune de unde vine și cât e de proaspătă. În demo, seara e un scenariu cu început și sfârșit, pe care îl pornești, îl oprești și îl dai înainte minut cu minut. La final, „cu și fără NIBIRU” arată în cifre și grafice ce a schimbat motorul.
+**Scop.** Un panou pe care o echipă de operațiuni l-ar folosi la un festival real: ce zone sunt pline, unde se stă la coadă și cât, ce face NIBIRU în privința asta. Fiecare cifră vine dintr-un semnal care există la un festival (scanări la porți, plăți la case, camere deasupra cozilor, locații din aplicație, declarații ale echipelor) și spune de unde vine și cât e de proaspătă. În demo, seara e un scenariu cu început și sfârșit, pe care îl pornești, îl oprești și îl dai înainte minut cu minut. La final, „cu și fără intervenții” arată în cifre și grafice ce a schimbat motorul.
 
 ## 1. Ce am aflat
 
@@ -16,7 +16,7 @@
 - **Doar cifre măsurabile la un festival real,** fiecare cu sursa ei (aplicație, cameră, case, declarat) și cât e de proaspătă („acum 1 min”).
 - **Puține cifre, fiecare cu o decizie în spate.**
 - **Precizia estimării se spune:** am măsurat-o în faza 2 (aglomerarea la 15% din capacitate și coada la 5 minute de cea reală, în cel puțin 90% din momente, pe 6 seri).
-- **Un singur loc arată ce nu se poate măsura în realitate:** „cu și fără NIBIRU”, care spune că e o simulare și cu ce ipoteze.
+- **Un singur loc arată ce nu se poate măsura în realitate:** „cu și fără intervenții”, care spune că e o simulare și cu ce ipoteze.
 
 ## 3. Ce arătăm și de unde
 
@@ -109,17 +109,17 @@ Sub tabel rămân declarațiile, pentru zonele fără cameră.
 ### Rezultate (`/rezultate`)
 
 În ordine:
-1. **„Cu și fără NIBIRU”** (secțiunea 6);
+1. **„Cu și fără intervenții”** (secțiunea 6);
 2. **Rezumatul serii:** primele 5 zone după minutele peste 85%, cu vârfurile; coada maximă la fiecare loc cu cameră;
 3. **Intervențiile:** lista de acum.
 
 Pagina se completează minut cu minut și e întreagă la 23:40.
 
-## 6. „Cu și fără NIBIRU”: cifre și grafice
+## 6. „Cu și fără intervenții”: cifre și grafice
 
-**Deasupra, o propoziție:** „Aceeași seară simulată, rulată de două ori cu aceiași oameni: o dată cu NIBIRU, o dată fără. Până la prima intervenție, cele două seri sunt identice.”
+**Deasupra, două rânduri:** „Fără intervenții înseamnă aceeași seară simulată cu aceleași persoane, dar fără ponturi și quest-uri.” și „Valori simulate de la prima intervenție (23:00) până la 23:40.” (textele: `docs/COPY-DASHBOARD.md`).
 
-**Patru cifre mari, de la prima intervenție încoace**, fiecare cu valoarea „cu NIBIRU”, dedesubt „fără: …” și diferența în cuvinte și procente („−18%”). Culoarea nu poartă singură sensul.
+**Patru cifre mari, de la prima intervenție încoace**, fiecare cu valoarea cu intervenții, dedesubt „Fără intervenții: …” și diferența absolută și relativă („−16 min (−6%)”, „+19 pp”). Sub pragul de relevanță (3%, 2 pp) diferența e gri.
 
 | Cifra | Ce numără |
 |---|---|
@@ -135,7 +135,7 @@ Un rând mic dedesubt: punctele date (ce a costat).
 - **Oameni la coadă, în tot festivalul.**
 
 Pe fiecare:
-- două linii: „cu NIBIRU” (culoarea textului) și „fără” (gri);
+- două linii: „Cu intervenții” (culoarea textului) și „Fără intervenții” (gri);
 - numele scrise la capătul liniilor;
 - o linie verticală punctată la prima intervenție;
 - la trecerea mouse-ului, valorile amândurora la minutul acela.
@@ -241,9 +241,9 @@ Toți pașii din secțiunea 8 sunt făcuți, fiecare cu testele lui.
 - **Alertele:** `test/alerts.test.ts`.
 - **Comparația pe 6 seri:** `test/results.test.ts`.
 
-**Cu și fără NIBIRU,** pe seed-ul demo-ului și pe seed-urile 1–5, de la prima intervenție (23:00) la 23:40, în modul Șablon:
+**Cu și fără intervenții,** pe seed-ul demo-ului și pe seed-urile 1–5, de la prima intervenție (23:00) la 23:40, în modul Șablon:
 
-| | Cu NIBIRU | Fără | Diferența |
+| | Cu intervenții | Fără intervenții | Diferența |
 |---|---|---|---|
 | Minute în roșu (toate zonele) | 236–266 | 252–278 | 4–9% mai puține |
 | Au renunțat la coadă | 6.460–6.950 | 6.630–7.120 | 1–3% mai puțini |

@@ -36,11 +36,11 @@ function DeclarationRow({ zone }: { zone: Zone & { id: ZoneId } }) {
       <div className="min-w-48 flex-1">
         <p className="font-semibold">{zone.name}</p>
         <p className="text-sm text-muted-foreground tabular-nums">
-          {manual ? `Declarat de organizator, ${ago(z.updatedAt)}` : `Aplicația: ${pct(z.load)}`}
-          {d && !manual && ` · echipa: ${pct(d.level)}, ${ago(d.at)}`}
+          {manual ? `Declarat de organizator ${ago(z.updatedAt)}` : `Aplicație: ${pct(z.load)}`}
+          {d && !manual && `; declarat: ${pct(d.level)} ${ago(d.at)}`}
         </p>
       </div>
-      <div role="group" aria-label={`Declară aglomerarea la ${zone.name}`} className="flex gap-1">
+      <div role="group" aria-label={`Declară ocuparea la ${zone.name}`} className="flex gap-1">
         {LEVELS.map((level) => {
           const on = manual && d?.level === level;
           return (

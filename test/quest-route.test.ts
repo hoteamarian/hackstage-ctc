@@ -28,6 +28,7 @@ const pont: Variant = {
   catalogId: null,
   products: ["food", "drink"],
   fromWaitMin: 26,
+  toLoad: 0.4,
   toWaitMin: 4,
   gainMin: 12,
   forecastAt: null,

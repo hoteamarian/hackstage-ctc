@@ -16,9 +16,9 @@ export const SCENARIO = {
   end: hm(23, 40),
   chapters: [
     { at: DEMO_START, title: "Headliner la Arena" },
-    { at: hm(23), title: "Se termină concertul" },
-    { at: hm(23, 10), title: "Vârful la mâncare" },
-    { at: hm(23, 30), title: "Cozile scad" },
-    { at: hm(23, 40), title: "Finalul" },
+    { at: hm(23), title: "Sfârșitul concertului" },
+    { at: hm(23, 10), title: "Vârf la mâncare" },
+    { at: hm(23, 30), title: "Cozi în scădere" },
+    { at: hm(23, 40), title: "Final" },
   ] satisfies Chapter[],
 } as const;

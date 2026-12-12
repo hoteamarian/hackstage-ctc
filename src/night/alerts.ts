@@ -33,11 +33,11 @@ export interface Alert {
 function actionFor(zone: ZoneId, interventions: readonly Intervention[]): string {
   const active = interventions.filter((i) => i.status === "active");
   const from = active.find((i) => i.from === zone);
-  if (from?.kind === "pont" && from.to) return `Pont spre ${ZONE_BY_ID[from.to].name}`;
-  if (from?.kind === "pont-timp") return "Pont: coada scade";
+  if (from?.kind === "pont" && from.to) return `Pont activ spre ${ZONE_BY_ID[from.to].name}`;
+  if (from?.kind === "pont-timp") return "Pont de revenire activ";
   const to = active.find((i) => i.to === zone);
   if (to?.kind === "quest") return "Quest activ";
-  if (to?.kind === "pont" && to.from) return `Primește oameni de la ${ZONE_BY_ID[to.from].name}`;
+  if (to?.kind === "pont" && to.from) return `Pont activ dinspre ${ZONE_BY_ID[to.from].name}`;
   return "Nicio intervenție";
 }
 
@@ -48,7 +48,9 @@ export function alerts(rows: readonly MinuteRow[], interventions: readonly Inter
   for (const zone of COUNTED) {
     const name = ZONE_BY_ID[zone].name;
     const full = minutesOverNow(rows, (r) => r.seen[zone].load, FULL_ABOVE);
-    if (full >= FULL_FOR_MIN) out.push({ id: `full:${zone}`, kind: "full", zone, title: `${name} plină de ${full} min`, action: actionFor(zone, interventions) });
+    // "Peste 85%", not "plină": the zone names are of every gender ("Muzeul Planetelor", "Food Corner").
+    if (full >= FULL_FOR_MIN)
+      out.push({ id: `full:${zone}`, kind: "full", zone, title: `${name} peste ${Math.round(FULL_ABOVE * 100)}% în ultimele ${full} min`, action: actionFor(zone, interventions) });
   }
   for (const zone of COUNTED) {
     const wait = (r: MinuteRow) => r.seen[zone].waitMin;
@@ -59,7 +61,7 @@ export function alerts(rows: readonly MinuteRow[], interventions: readonly Inter
       id: `rising:${zone}`,
       kind: "rising",
       zone,
-      title: `Coada la ${ZONE_BY_ID[zone].name} crește: ${Math.round(before)} → ${Math.round(now)} min`,
+      title: `Coada la ${ZONE_BY_ID[zone].name}: ${Math.round(before)} → ${Math.round(now)} min în ultimele ${RISING_FOR} min`,
       action: actionFor(zone, interventions),
     });
   }
@@ -72,7 +74,7 @@ export function alerts(rows: readonly MinuteRow[], interventions: readonly Inter
       id: `empty-set:${z.id}`,
       kind: "empty-set",
       zone: z.id,
-      title: `${z.name} la ${Math.round(load * 100)}% cât cântă ${set.artist}`,
+      title: `${z.name} goală (${Math.round(load * 100)}%) cât cântă ${set.artist}`,
       action: actionFor(z.id, interventions),
     });
   }
