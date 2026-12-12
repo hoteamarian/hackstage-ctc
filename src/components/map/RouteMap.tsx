@@ -702,7 +702,7 @@ export function RouteMap({
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{target.name}</p>
                   <p className="text-small tabular-nums text-muted-foreground">
-                    {arrived ? arrivedLabel : `${num(roundedDist)} m · ${minutes} min`}
+                    {arrived ? arrivedLabel : `${num(roundedDist)} m (${minutes} min)`}
                   </p>
                 </div>
                 <span
@@ -719,7 +719,7 @@ export function RouteMap({
                   type="button"
                   variant={primaryActionActive ? "secondary" : "default"}
                   size="icon"
-                  aria-label={primaryActionLabel ?? "Pornește mersul"}
+                  aria-label={primaryActionLabel ?? "Mergi spre destinație"}
                   disabled={primaryActionDisabled}
                   onClick={onPrimaryAction}
                   className="size-11 shrink-0 rounded-full"
@@ -754,14 +754,14 @@ export function RouteMap({
                     <p className="text-small text-muted-foreground">{target.detail}</p>
                   )}
                   <p className="text-small tabular-nums text-muted-foreground">
-                    {arrived ? arrivedLabel : `${num(roundedDist)} m · ${minutes} min pe jos`}
+                    {arrived ? arrivedLabel : `${num(roundedDist)} m (${minutes} min pe jos)`}
                   </p>
                 </div>
                 <HotColdMeter distanceM={dist} />
                 {cardActions}
               </>
             ) : (
-              <p className="text-small text-muted-foreground">Alege un prieten</p>
+              <p className="text-small text-muted-foreground">Alege un prieten sau un loc</p>
             )}
           </>
         )}

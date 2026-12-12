@@ -249,7 +249,7 @@ export const QUIZ: { q: string; options: string[]; correct: number }[] = [
 ];
 
 export const VALIDATION_LABEL: Record<Validation, string> = {
-  qr: "Scanezi QR",
+  qr: "Scanare QR",
   staff: "Cod de la staff",
   gps: "Check-in GPS",
   quiz: "Quiz",

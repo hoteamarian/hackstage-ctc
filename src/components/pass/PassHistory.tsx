@@ -35,7 +35,7 @@ export function PassHistory({ entries }: PassHistoryProps) {
       <Card className="divide-y divide-separator overflow-hidden">
         {visible.length === 0 ? (
           <div className="px-4 py-3 text-small text-muted-foreground">
-            Încă n-ai nimic în istoric.
+            Nu ai încă nicio activitate.
           </div>
         ) : (
           visible.map((entry) => (

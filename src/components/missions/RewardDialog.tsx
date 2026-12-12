@@ -119,7 +119,7 @@ export function RewardDialog({ reward, sponsor, voucher, onClose }: RewardDialog
             </Link>
           )}
           <Button type="button" variant="default" size="default" className="w-full" onClick={onClose}>
-            Super
+            Închide
           </Button>
         </DialogFooter>
       </DialogContent>

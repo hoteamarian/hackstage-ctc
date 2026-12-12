@@ -88,7 +88,7 @@ export function MissionDetail({
       <div>
         <h2 className="text-h3">{mission.title}</h2>
         <p className="mt-0.5 text-small text-muted-foreground tabular-nums">
-          {loc?.name ?? mission.placeId} · {num(distM)} m · {minutes} min pe jos
+          {loc?.name ?? mission.placeId} la {num(distM)} m de tine ({minutes} min pe jos)
         </p>
         <p className="mt-1.5 text-small text-muted-foreground">{mission.description}</p>
         <p className="mt-1.5 text-sm font-semibold tabular-nums">
@@ -98,7 +98,7 @@ export function MissionDetail({
           <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold">
             <Gift className="size-4 shrink-0" aria-hidden />
             <span>
-              {mission.voucher} · ridici de la {standName}
+              Voucher: {mission.voucher} (ridici de la {standName})
             </span>
           </p>
         )}
@@ -130,7 +130,7 @@ export function MissionDetail({
             </Button>
           ) : (
             <Button type="button" variant="outline" className="w-full" onClick={walk.begin}>
-              Mergi până acolo
+              Mergi spre {loc?.name ?? "loc"}
             </Button>
           )}
 

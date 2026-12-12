@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { HUNT } from "@/data/hunt";
 import { GPS_RADIUS_M, VALIDATION_LABEL, sponsorOf } from "@/data/missions";
-import { num } from "@/lib/format";
+import { count, num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MissionValidation } from "./MissionValidation";
 import { SponsorBadge } from "./SponsorBadge";
@@ -105,16 +105,19 @@ export function HuntPanel({
           <div>
             <h2 className="text-h3">{HUNT.title}</h2>
             <p className="mt-1 text-small text-muted-foreground">
-              Fiecare indiciu arată o zonă, nu locul exact. Premiu: {num(HUNT.coins)} Beach, Coins! și {HUNT.voucher}.
+              Găsești {count(HUNT.steps.length, "loc", "locuri")} după indicii. Primești{" "}
+              {num(HUNT.coins)} Beach, Coins! și o{" "}
+              {HUNT.voucher.charAt(0).toLowerCase()}
+              {HUNT.voucher.slice(1)}.
             </p>
           </div>
           <Button type="button" variant="default" className="w-full" onClick={startHunt}>
-            Pornește hunt-ul
+            Pornește treasure hunt-ul
           </Button>
         </div>
       ) : hunt.finished ? (
         <div className="rounded-xl bg-surface p-3.5 text-sm font-semibold">
-          Hunt terminat. Ai găsit comoara.
+          Ai găsit toate locurile.
         </div>
       ) : (
         currentStep && (
@@ -167,18 +170,14 @@ export function HuntPanel({
               disabled={hunt.hint || coins < HUNT.hintCost}
               onClick={() => {
                 if (buyHuntHint()) {
-                  toast(`Indiciu extra activ (−${HUNT.hintCost} Beach, Coins!)`);
+                  toast(`Indiciu extra (−${num(HUNT.hintCost)} Beach, Coins!)`);
                 }
               }}
             >
               {hunt.hint
-                ? "Indiciu extra folosit"
-                : `Indiciu extra · ${num(HUNT.hintCost)} Beach, Coins!`}
+                ? "Indiciu extra activat"
+                : `Cumpără un indiciu (${num(HUNT.hintCost)} Beach, Coins!)`}
             </Button>
-
-            <p className="text-xs text-muted-foreground">
-              Atinge harta ca să te muți în zonă.
-            </p>
           </div>
         )
       )}
@@ -207,7 +206,7 @@ export function HuntPanel({
                   <p className="truncate font-medium">{locName}</p>
                 ) : isCurrent ? (
                   <p className="truncate font-medium">
-                    Pasul curent · {VALIDATION_LABEL[step.validation]}
+                    Pasul curent: {VALIDATION_LABEL[step.validation]}
                   </p>
                 ) : (
                   <p className="truncate text-xs text-muted-foreground">

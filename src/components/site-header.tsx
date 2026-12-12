@@ -99,7 +99,7 @@ function AccountMenu() {
           <Menu.Popup className="min-w-64 rounded-lg border border-separator bg-popover p-2 text-popover-foreground shadow-[0_8px_32px_#0000001f] outline-none">
             <div className="px-3 py-2">
               <p className="text-h3 flex items-center gap-2">
-                <span>Nivel {level.level} ·</span>
+                <span>Nivel {level.level}</span>
                 <span
                   className={cn(
                     "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
@@ -112,7 +112,7 @@ function AccountMenu() {
                 </span>
               </p>
               <p className="text-small mt-0.5 tabular-nums text-muted-foreground">
-                {num(xp)} XP · {num(coins)} Beach, Coins!
+                {num(xp)} XP și {num(coins)} Beach, Coins!
               </p>
             </div>
             <Menu.Separator className="my-1.5 h-px bg-separator" />

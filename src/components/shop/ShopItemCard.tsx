@@ -44,7 +44,7 @@ export function ShopItemCard({ item, level, onSelect }: ShopItemCardProps) {
       <div className="mt-3 flex-1">
         <p className="text-h3">{item.name}</p>
         <p className="mt-1 text-small text-muted-foreground">{item.description}</p>
-        <p className="mt-1.5 text-xs text-muted-foreground">Ridici la: {item.pickup}</p>
+        <p className="mt-1.5 text-xs text-muted-foreground">Ridici de la: {item.pickup}</p>
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-3 pt-1">

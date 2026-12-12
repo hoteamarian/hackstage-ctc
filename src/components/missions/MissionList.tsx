@@ -63,9 +63,9 @@ export function MissionList({
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h2 className="text-section">Misiuni pe hartă</h2>
+        <h2 className="text-section">Misiuni</h2>
         <p className="text-small text-muted-foreground tabular-nums">
-          {availableCount} disponibile · {doneCount} făcute
+          {availableCount} disponibile și {doneCount} făcute
         </p>
       </div>
 
@@ -108,7 +108,7 @@ export function MissionList({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{mission.title}</p>
                     <p className="truncate text-xs text-muted-foreground tabular-nums">
-                      {loc?.name ?? mission.placeId} · {num(distM)} m
+                      {loc?.name ?? mission.placeId} la {num(distM)} m de tine
                     </p>
                   </div>
 
@@ -139,12 +139,12 @@ export function MissionList({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-separator pt-2.5">
-        <span className="text-xs font-medium text-muted-foreground">Vârsta în demo</span>
+        <span className="text-xs font-medium text-muted-foreground">Vârstă</span>
         <Segmented
           options={AGE_OPTIONS}
           value={adult ? "18+" : "sub18"}
           onChange={(v) => onAdultChange(v === "18+")}
-          label="Vârsta în demo"
+          label="Vârstă"
           className="mx-0 px-0"
         />
       </div>

@@ -12,7 +12,7 @@ const geistMono = Geist_Mono({ variable: "--font-mono", subsets: ["latin", "lati
 
 export const metadata: Metadata = {
   title: "Fan Pass · NIBIRU",
-  description: "Misiuni, hartă live, battle pass și squad-uri pentru fanii NIBIRU.",
+  description: "Misiuni, hartă și recompense NIBIRU",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };

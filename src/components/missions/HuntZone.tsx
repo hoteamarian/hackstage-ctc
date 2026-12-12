@@ -63,7 +63,7 @@ export function HuntZone({ zone, stepIndex }: HuntZoneProps) {
         }}
         className="pointer-events-none absolute z-10 mb-1 -translate-x-1/2 -translate-y-full rounded-full bg-background/90 px-2 py-0.5 text-xs font-semibold whitespace-nowrap shadow-sm"
       >
-        Pasul {stepIndex + 1}: e pe aici
+        Pasul {stepIndex + 1} e pe aici
       </span>
     </>
   );

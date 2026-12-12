@@ -36,7 +36,7 @@ export function TicketDialog({ festival, onClose, onLevelUp }: TicketDialogProps
     if (!festival) return;
     const res = scanTicket(festival.id);
     if (!res) return;
-    toast(`Trofeu nou: ${festival.name} · +${num(res.xp)} XP`);
+    toast(`Trofeu ${festival.name}: +${num(res.xp)} XP`);
     if (res.levelUp) {
       onClose();
       onLevelUp(res.levelUp);
@@ -54,9 +54,14 @@ export function TicketDialog({ festival, onClose, onLevelUp }: TicketDialogProps
         <DialogHeader className="items-center text-center">
           <DialogTitle className="text-h3">{festival?.name ?? ""}</DialogTitle>
           <DialogDescription>
-            {festival
-              ? `${dateRange(festival.startDate, festival.endDate)} · +${num(festival.xp)} XP la intrare`
-              : ""}
+            {festival ? (
+              <>
+                <span className="block">{dateRange(festival.startDate, festival.endDate)}</span>
+                <span className="block">+{num(festival.xp)} XP la scanarea biletului</span>
+              </>
+            ) : (
+              ""
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -65,7 +70,7 @@ export function TicketDialog({ festival, onClose, onLevelUp }: TicketDialogProps
             <TrophyTicket festival={festival} state="locked" size="lg" />
             <p className="text-sm font-medium">
               {festival.priceLei !== null
-                ? `${festival.ticketName} · ${num(festival.priceLei)} lei`
+                ? `${festival.ticketName}: ${num(festival.priceLei)} lei`
                 : festival.ticketName}
             </p>
             <Button
@@ -77,7 +82,6 @@ export function TicketDialog({ festival, onClose, onLevelUp }: TicketDialogProps
             >
               Cumpără bilet
             </Button>
-            <p className="text-xs text-muted-foreground">Plată simulată.</p>
           </div>
         )}
 
@@ -98,7 +102,7 @@ export function TicketDialog({ festival, onClose, onLevelUp }: TicketDialogProps
               className="w-full"
               onClick={handleScan}
             >
-              Scanează la intrare (demo poartă)
+              Scanează biletul
             </Button>
           </div>
         )}
@@ -108,7 +112,7 @@ export function TicketDialog({ festival, onClose, onLevelUp }: TicketDialogProps
             <div className="flex flex-col items-center gap-2 text-center">
               <TrophyTicket festival={festival} state="earned" size="lg" />
               <p className="mt-1 text-sm font-semibold tabular-nums">
-                Scanat · +{num(festival.xp)} XP
+                Bilet scanat: +{num(festival.xp)} XP
               </p>
               {ticket.scannedAt !== null && ticket.scannedAt > 0 && (
                 <p className="text-xs text-muted-foreground">{dayTime(ticket.scannedAt)}</p>
@@ -122,7 +126,7 @@ export function TicketDialog({ festival, onClose, onLevelUp }: TicketDialogProps
                 className="w-full"
                 onClick={onClose}
               >
-                Gata
+                Închide
               </Button>
             </DialogFooter>
           </>

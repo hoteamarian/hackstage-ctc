@@ -33,14 +33,14 @@ export function PassScreen({ className }: { className?: string } = {}) {
           <Card className="order-5 p-4 lg:order-none">
             <h2 className="text-section">Shop</h2>
             <p className="mt-1 text-small text-muted-foreground">
-              Ai {num(coins)} Beach, Coins! de cheltuit.
+              Ai {num(coins)} Beach, Coins!
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 href="/shop"
                 className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors ui-hover:bg-primary/85 ui-focus:ring-2 ui-focus:ring-ring"
               >
-                Mergi la shop
+                Vezi shop-ul
               </Link>
               <Link
                 href="/shop/orders"

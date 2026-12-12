@@ -80,7 +80,7 @@ export function LevelUpDialog({ level, onClose }: LevelUpDialogProps) {
           <div className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <Award className="size-6" aria-hidden />
           </div>
-          <DialogTitle className="text-h2">Level up!</DialogTitle>
+          <DialogTitle className="text-h2">Nivel nou!</DialogTitle>
           <DialogDescription>
             {level ? `Ai ajuns la nivelul ${level.level}.` : ""}
           </DialogDescription>
@@ -89,7 +89,7 @@ export function LevelUpDialog({ level, onClose }: LevelUpDialogProps) {
         {level && (reward || level.perk) && (
           <div className="relative flex flex-col gap-1.5 rounded-xl bg-surface p-3 text-center text-sm">
             {reward && (
-              <p className="font-medium">Recompensă nouă pe pass: {reward.label}</p>
+              <p className="font-medium">Recompensă nouă: {reward.label}</p>
             )}
             {level.perk && <p className="text-muted-foreground">Deblocat: {level.perk}</p>}
           </div>
@@ -97,7 +97,7 @@ export function LevelUpDialog({ level, onClose }: LevelUpDialogProps) {
 
         <DialogFooter className="relative sm:justify-center">
           <Button type="button" variant="default" size="default" className="w-full" onClick={onClose}>
-            Super
+            Închide
           </Button>
         </DialogFooter>
       </DialogContent>

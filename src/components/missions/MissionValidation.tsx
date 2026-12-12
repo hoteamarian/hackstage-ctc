@@ -7,6 +7,9 @@ import { GPS_RADIUS_M, QUIZ, STAFF_CODE, type Validation } from "@/data/missions
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+/** Correct answers needed to pass the quiz. */
+const QUIZ_PASS = 2;
+
 interface MissionValidationProps {
   validation: Validation;
   distanceM: number;
@@ -37,7 +40,7 @@ export function MissionValidation({ validation, distanceM, onDone }: MissionVali
           )}
         </div>
         <Button type="button" variant="default" className="w-full" onClick={onDone}>
-          Simulează scanarea QR
+          Scanează codul QR
         </Button>
       </div>
     );
@@ -84,9 +87,7 @@ export function MissionValidation({ validation, distanceM, onDone }: MissionVali
 
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-small text-muted-foreground">
-          Introdu codul de la staff (în demo: {STAFF_CODE})
-        </p>
+        <p className="text-small text-muted-foreground">Introdu codul de la staff</p>
         <div className="flex justify-center gap-2">
           {digits.map((digit, idx) => (
             <input
@@ -108,6 +109,9 @@ export function MissionValidation({ validation, distanceM, onDone }: MissionVali
             />
           ))}
         </div>
+        <p className="text-center text-xs text-muted-foreground">
+          Cod pentru demo: {STAFF_CODE}
+        </p>
         <Button
           type="button"
           variant="default"
@@ -129,10 +133,10 @@ export function MissionValidation({ validation, distanceM, onDone }: MissionVali
       <div className="flex flex-col gap-2 text-center">
         <p className="text-h2 tabular-nums">{num(rounded)} m</p>
         <p className={cn("text-small font-medium", inRange ? "text-success-text" : "text-muted-foreground")}>
-          {inRange ? "Ești în rază" : `Apropie-te la ${GPS_RADIUS_M} m`}
+          {inRange ? "Ești la destinație" : `Apropie-te la cel mult ${GPS_RADIUS_M} m`}
         </p>
         <Button type="button" variant="default" className="w-full" disabled={!inRange} onClick={onDone}>
-          Sunt aici
+          Confirmă sosirea
         </Button>
       </div>
     );
@@ -148,11 +152,11 @@ export function MissionValidation({ validation, distanceM, onDone }: MissionVali
         correctCount += 1;
       }
     }
-    if (correctCount >= 2) {
+    if (correctCount >= QUIZ_PASS) {
       setQuizMessage(null);
       onDone();
     } else {
-      setQuizMessage(`${correctCount} din ${QUIZ.length} corecte. Mai încearcă.`);
+      setQuizMessage(`${correctCount} din ${QUIZ.length} corecte, ai nevoie de cel puțin ${QUIZ_PASS}.`);
     }
   };
 

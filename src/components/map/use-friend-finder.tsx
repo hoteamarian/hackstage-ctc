@@ -179,11 +179,11 @@ export function useFriendFinder({
             onClick={() => {
               if (!f.sharing) {
                 toast(
-                  `${f.name} nu-și arată locația acum.`,
+                  `${f.name} nu își arată locația acum.`,
                   onPingFriend
                     ? {
                         action: {
-                          label: "Ping",
+                          label: "Trimite ping",
                           onClick: () => onPingFriend(f.id),
                         },
                       }
@@ -292,7 +292,7 @@ export function useFriendFinder({
           </motion.div>
           <p className="text-h3">V-ați întâlnit!</p>
           <p className="text-small text-muted-foreground">
-            {meetingFriend.name} · {meeting.at}
+            {meetingFriend.name} la {meeting.at}
           </p>
         </div>
       )

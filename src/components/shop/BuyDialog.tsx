@@ -33,7 +33,7 @@ export function BuyDialog({ item, coins, level, onClose, onBought }: BuyDialogPr
     const res = buyItem(item.id);
     if (res.ok) {
       onClose();
-      toast(`Comanda e gata: ${res.order.name}`);
+      toast(`Comandă gata: ${res.order.name}`);
       onBought(res.order);
     } else {
       toast.error(res.reason);
@@ -51,21 +51,20 @@ export function BuyDialog({ item, coins, level, onClose, onBought }: BuyDialogPr
         <DialogHeader>
           <DialogTitle className="text-h3">{item?.name ?? ""}</DialogTitle>
           <DialogDescription>
-            {item ? `Ridici la: ${item.pickup}.` : ""}
+            {item ? `Ridici de la: ${item.pickup}` : ""}
           </DialogDescription>
         </DialogHeader>
 
         {item && (
           <div className="flex flex-col gap-3 text-sm">
             {enough ? (
-              <p>
-                Plătești {num(price)} Beach, Coins!. Îți rămân {num(coins - price)}.
-              </p>
+              <div className="flex flex-col gap-1">
+                <p>Plătești {num(price)} Beach, Coins!</p>
+                <p>Îți rămân {num(coins - price)} Beach, Coins!</p>
+              </div>
             ) : (
               <>
-                <p>
-                  Îți mai trebuie {num(diff)} Beach, Coins!. Le câștigi din misiuni și din pass.
-                </p>
+                <p>Îți mai trebuie {num(diff)} Beach, Coins!</p>
                 <Link
                   href="/pass"
                   className="inline-flex h-11 items-center justify-center rounded-full border border-input bg-background px-5 text-[15px] font-semibold text-foreground transition-colors ui-hover:bg-muted ui-focus:ring-2 ui-focus:ring-ring"

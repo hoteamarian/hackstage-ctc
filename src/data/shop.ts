@@ -38,12 +38,12 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: "food20",
-    name: "−20% la Food corner",
+    name: "−20% la Food Corner",
     category: "Reduceri",
     price: 100,
-    pickup: "Food corner",
+    pickup: "Food Corner",
     minLevel: null,
-    description: "Reducere la o comandă, la orice stand din Food corner.",
+    description: "Reducere la o comandă, la orice stand din Food Corner.",
   },
   {
     id: "bratara",

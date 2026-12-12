@@ -43,7 +43,7 @@ export function ShopScreen({ className }: { className?: string } = {}) {
 
       {level.level >= 10 && (
         <p className="mt-2 text-small font-medium text-muted-foreground">
-          Ești Legend: −15% la tot shop-ul.
+          Reducere Legend: −15%
         </p>
       )}
 

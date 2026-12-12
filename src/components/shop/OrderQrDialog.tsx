@@ -72,7 +72,9 @@ export function OrderQrDialog({ order, onClose }: OrderQrDialogProps) {
               )}
               <p className="text-h2 tracking-widest tabular-nums">{liveOrder.code}</p>
               <p className="mt-1 font-semibold">{liveOrder.name}</p>
-              <p className="text-small text-muted-foreground">Ridici la: {liveOrder.pickup}</p>
+              <p className="text-small text-muted-foreground">
+                Ridici de la: {liveOrder.pickup}
+              </p>
               <p className="mt-0.5 text-xs text-muted-foreground">{dayTime(liveOrder.at)}</p>
             </div>
           </div>
@@ -86,11 +88,11 @@ export function OrderQrDialog({ order, onClose }: OrderQrDialogProps) {
               size="default"
               onClick={() => markPicked(liveOrder.id)}
             >
-              Ridicat (demo stand)
+              Marchează ridicat
             </Button>
           )}
           <Button type="button" variant="default" size="default" onClick={onClose}>
-            Gata
+            Închide
           </Button>
         </DialogFooter>
       </DialogContent>

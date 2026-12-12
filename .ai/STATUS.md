@@ -60,6 +60,6 @@
 - T-031 auditul textelor, doar raportul docs/COPY-FAN.md, apoi aprobarea lui Sebi: raport gata, REVIEW OK, aprobat de Sebi cu corecturile; se aplică în T-031-apply.
 - T-032 stilul din template, partea 1 (tokeni, titluri, IconCircle, butoane): REVIEW OK.
 - T-033 stilul din template, partea 2 (ecranele): REVIEW OK.
-- T-031-apply aplică textele aprobate (Shop rămâne, notele de demo curățate cu „Cod pentru demo: 4821”, termenii de festival rămân, 10 corecturi): de făcut, după T-033.
+- T-031-apply aplică textele aprobate (Shop rămâne, notele de demo curățate cu „Cod pentru demo: 4821”, termenii de festival rămân, 10 corecturi): REVIEW OK (fix mic QUIZ_PASS la review).
 - Apoi: perfecționăm tot (Hartă, Pass, Shop, Misiuni) până merge cap-coadă; integrarea cu `marian` mai târziu.
 - Misiunile și treasure hunt-ul sunt ale lui Sebi (după artefactul „Misiuni și treasure hunt”); după T-018 vine shop-ul (T-019), apoi misiunile.

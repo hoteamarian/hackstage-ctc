@@ -306,7 +306,7 @@ export function claimReward(id: string): boolean {
       claimed: nextClaimed,
     });
     if (reward.coins > 0) {
-      addPoints("pass", reward.coins, `Pass, nivelul ${reward.level}`);
+      addPoints("pass", reward.coins, `Nivelul ${reward.level} din pass`);
     }
     return true;
   }
@@ -315,7 +315,7 @@ export function claimReward(id: string): boolean {
     id: `reward-${reward.id}`,
     kind: "reward",
     amount: 0,
-    label: `Pass, nivelul ${reward.level}`,
+    label: `Nivelul ${reward.level} din pass`,
     detail: reward.label,
     at: Date.now(),
   };
@@ -351,7 +351,7 @@ export function buyItem(
   const price = shopPrice(item, currentLevel);
   const balance = sumCoins(base.entries);
   if (balance < price) {
-    return { ok: false, reason: `Îți mai trebuie ${num(price - balance)} Beach, Coins!.` };
+    return { ok: false, reason: `Îți mai trebuie ${num(price - balance)} Beach, Coins!` };
   }
 
   const now = Date.now();

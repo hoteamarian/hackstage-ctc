@@ -29,7 +29,7 @@ export function PassTrack({ level, claimed }: PassTrackProps) {
       {visibleRewards.length === 0 ? (
         <Card className="p-4">
           <p className="text-small text-muted-foreground">
-            Ai revendicat tot pass-ul. Le găsești în istoric.
+            Ai revendicat toate recompensele.
           </p>
         </Card>
       ) : null}

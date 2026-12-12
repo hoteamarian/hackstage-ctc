@@ -34,7 +34,7 @@ export function OrdersScreen() {
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{order.name}</p>
             <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-              {dayTime(order.at)} · {order.code}
+              {dayTime(order.at)}, cod {order.code}
             </p>
           </div>
           {order.kind === "voucher" ? (
@@ -64,12 +64,12 @@ export function OrdersScreen() {
 
       {orders.length === 0 ? (
         <Card className="mt-6 p-5 text-center lg:max-w-[480px]">
-          <p className="text-small text-muted-foreground">Încă n-ai comenzi.</p>
+          <p className="text-small text-muted-foreground">Nu ai încă nicio comandă.</p>
           <Link
             href="/shop"
             className="mt-4 inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors ui-hover:bg-primary/85 ui-focus:ring-2 ui-focus:ring-ring"
           >
-            Mergi la shop
+            Vezi shop-ul
           </Link>
         </Card>
       ) : (

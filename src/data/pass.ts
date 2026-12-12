@@ -10,7 +10,7 @@ export const PASS_LEVELS: PassLevel[] = Array.from({ length: 11 }, (_, level) =>
     level <= 4 ? "Fan" : level <= 9 ? "Insider" : "Legend";
   const perk =
     level === 5
-      ? "Presale cu 24 h înainte"
+      ? "Bilete cu 24 h înainte de vânzarea publică"
       : level === 10
         ? "−15% la shop"
         : null;
@@ -37,7 +37,7 @@ export const PASS_REWARDS: PassReward[] = [
   { id: "r2", level: 2, type: "coins", coins: 50, label: "50 Beach, Coins!" },
   { id: "r3", level: 3, type: "perk", coins: 0, label: "Acces rapid la Barul Solar" },
   { id: "r4", level: 4, type: "coins", coins: 100, label: "100 Beach, Coins!" },
-  { id: "r5", level: 5, type: "perk", coins: 0, label: "Presale cu 24 h înainte" },
+  { id: "r5", level: 5, type: "perk", coins: 0, label: "Bilete cu 24 h înainte de vânzarea publică" },
   { id: "r6", level: 6, type: "coins", coins: 150, label: "150 Beach, Coins!" },
   { id: "r7", level: 7, type: "item", coins: 0, label: "Șapcă Solaris Waves" },
   { id: "r8", level: 8, type: "coins", coins: 200, label: "200 Beach, Coins!" },

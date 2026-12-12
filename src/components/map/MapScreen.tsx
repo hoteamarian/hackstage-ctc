@@ -150,7 +150,7 @@ export function MapScreen({ initialFriendId }: { initialFriendId?: string } = {}
         )}
       >
         <MapPin className="size-3.5" aria-hidden />
-        <span>Punct · {meetup.meetup.time}</span>
+        <span>Punct la {meetup.meetup.time}</span>
       </button>
     ) : undefined;
 
@@ -370,11 +370,11 @@ export function MapScreen({ initialFriendId }: { initialFriendId?: string } = {}
         <div>
           <p className="text-h3">Toată lumea e aici!</p>
           <p className="text-small text-muted-foreground">
-            {confirmedNames.join(", ")} · {meetup.meetup.time}
+            {confirmedNames.join(", ")} la {meetup.meetup.time}
           </p>
         </div>
         <Button type="button" variant="default" className="w-full" onClick={handleEndMeetup}>
-          Gata
+          Închide întâlnirea
         </Button>
       </div>
     ) : undefined;
@@ -405,7 +405,7 @@ export function MapScreen({ initialFriendId }: { initialFriendId?: string } = {}
         type="button"
         variant="outline"
         size="icon"
-        aria-label={`Ping ${friendFinder.selectedFriend?.name ?? "prieten"}`}
+        aria-label={`Trimite ping lui ${friendFinder.selectedFriend?.name ?? "prieten"}`}
         disabled={!selectedId || isPingCooling}
         onClick={() => selectedId && triggerPing(selectedId)}
         className="size-11 shrink-0 rounded-full"

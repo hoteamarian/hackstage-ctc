@@ -60,7 +60,7 @@ export function LevelCard({ xp, coins, level, next }: LevelCardProps) {
         <span>
           {next
             ? `${num(xp)} / ${num(next.xpRequired)} XP`
-            : `Nivel maxim · ${num(xp)} XP`}
+            : `Nivel maxim: ${num(xp)} XP`}
         </span>
       </div>
 

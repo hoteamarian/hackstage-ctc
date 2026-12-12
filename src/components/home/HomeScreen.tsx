@@ -11,13 +11,14 @@ import {
   Users,
 } from "lucide-react";
 import { FESTIVALS } from "@/data/festivals";
+import { HUNT } from "@/data/hunt";
 import { MISSIONS } from "@/data/missions";
 import { IconCircle } from "@/components/icon-circle";
 import { getLocation } from "@/components/map/locations";
 import { PageShell } from "@/components/page-shell";
 import { LevelCard } from "@/components/pass/LevelCard";
 import { usePass } from "@/components/pass/pass-store";
-import { num } from "@/lib/format";
+import { count, num } from "@/lib/format";
 import { mediaFor } from "@/lib/media";
 
 interface HomeRow {
@@ -34,13 +35,14 @@ export function HomeScreen() {
   const nextMission = MISSIONS.find(
     (m) => missions[m.id] !== "done" && !(m.adultOnly && !adult),
   );
+  const anyMissionNotDone = MISSIONS.some((m) => missions[m.id] !== "done");
   const nextMissionPlace = nextMission ? getLocation(nextMission.placeId)?.name : null;
 
   const huntSubtitle = !hunt.started
-    ? "4 pași · 200 Beach, Coins!"
+    ? `${count(HUNT.steps.length, "pas", "pași")}, ${num(HUNT.coins)} Beach, Coins! și husă`
     : hunt.finished
-      ? "Găsită"
-      : `Indiciul ${hunt.step + 1} din 4`;
+      ? "Comoară găsită"
+      : `Indiciul ${hunt.step + 1} din ${HUNT.steps.length}`;
 
   const scannedIds = new Set(
     tickets.filter((t) => t.scannedAt !== null).map((t) => t.festivalId),
@@ -57,19 +59,23 @@ export function HomeScreen() {
       icon: Target,
       title: nextMission ? nextMission.title : "Misiuni",
       subtitle: nextMission
-        ? `${nextMissionPlace ? `${nextMissionPlace} · ` : ""}+${nextMission.coins} Beach, Coins!`
-        : "Le-ai făcut pe toate",
+        ? nextMissionPlace
+          ? `${num(nextMission.coins)} Beach, Coins! la ${nextMissionPlace}`
+          : `+${num(nextMission.coins)} Beach, Coins!`
+        : anyMissionNotDone
+          ? "Nu mai ai misiuni disponibile"
+          : "Le-ai făcut pe toate",
     },
     {
       href: "/hunts",
       icon: Compass,
-      title: "Comoara planetelor",
+      title: HUNT.title,
       subtitle: huntSubtitle,
     },
     {
       href: "/pass",
       icon: Award,
-      title: `Trofee ${scannedCount} din ${FESTIVALS.length}`,
+      title: `Trofee: ${scannedCount} din ${FESTIVALS.length}`,
       subtitle: nextFestival ? `Următorul: ${nextFestival.name}` : "Le ai pe toate",
     },
     ...(readyCount > 0
@@ -77,7 +83,7 @@ export function HomeScreen() {
           {
             href: "/shop/orders",
             icon: Receipt,
-            title: `${readyCount} ${readyCount === 1 ? "comandă" : "comenzi"} de ridicat`,
+            title: `${count(readyCount, "comandă", "comenzi")} de ridicat`,
             subtitle: readyOrders[0].name,
           },
         ]
