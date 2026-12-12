@@ -21,10 +21,13 @@ export function clampTransform(
   left: number,
   top: number,
   viewportAspect: number,
+  bottomInsetPct = 0,
 ): ViewTransform {
   const MA = MAP_ASPECT;
   const Av = viewportAspect;
   const clampedScale = Math.min(8, Math.max(1, scale));
+  const safeInset = Math.min(90, Math.max(0, bottomInsetPct));
+  const avail = 100 - safeInset;
 
   const wPct = 100 * clampedScale;
   const clampedLeft =
@@ -34,24 +37,31 @@ export function clampTransform(
 
   const hPct = 100 * clampedScale * (Av / MA);
   const clampedTop =
-    hPct <= 100
-      ? (100 - hPct) / 2
-      : Math.min(0, Math.max(100 - hPct, top));
+    hPct <= avail
+      ? (avail - hPct) / 2
+      : Math.min(0, Math.max(avail - hPct, top));
 
   return { scale: clampedScale, left: clampedLeft, top: clampedTop };
 }
 
-function clampView(scale: number, cx: number, cy: number, viewportAspect: number): ViewTransform {
+function clampView(
+  scale: number,
+  cx: number,
+  cy: number,
+  viewportAspect: number,
+  bottomInsetPct = 0,
+): ViewTransform {
   return clampTransform(
     scale,
     50 - scale * cx,
     50 - scale * (viewportAspect / MAP_ASPECT) * cy,
     viewportAspect,
+    bottomInsetPct,
   );
 }
 
-export function fullMapView(viewportAspect: number): ViewTransform {
-  return clampView(1, 50, 50, viewportAspect);
+export function fullMapView(viewportAspect: number, bottomInsetPct = 0): ViewTransform {
+  return clampView(1, 50, 50, viewportAspect, bottomInsetPct);
 }
 
 export function fitView(

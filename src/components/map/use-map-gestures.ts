@@ -8,6 +8,7 @@ interface UseMapGesturesOpts {
   viewportRef: RefObject<HTMLDivElement | null>;
   base: ViewTransform;
   viewportAspect: number;
+  bottomInsetPct?: number;
   onTap?: (fx: number, fy: number) => void;
 }
 
@@ -30,13 +31,30 @@ export function useMapGestures({
   viewportRef,
   base,
   viewportAspect,
+  bottomInsetPct = 0,
   onTap,
 }: UseMapGesturesOpts) {
   const [userView, setUserView] = useState<ViewTransform | null>(null);
   const [gesturing, setGesturing] = useState(false);
 
   const [prevBase, setPrevBase] = useState(base);
-  if (
+  const [prevInset, setPrevInset] = useState(bottomInsetPct);
+
+  if (prevInset !== bottomInsetPct) {
+    setPrevInset(bottomInsetPct);
+    setPrevBase(base);
+    if (userView) {
+      setUserView(
+        clampTransform(
+          userView.scale,
+          userView.left,
+          userView.top,
+          viewportAspect,
+          bottomInsetPct,
+        ),
+      );
+    }
+  } else if (
     prevBase.scale !== base.scale ||
     prevBase.left !== base.left ||
     prevBase.top !== base.top
@@ -49,6 +67,7 @@ export function useMapGestures({
 
   const latestViewRef = useRef<ViewTransform>(view);
   const latestAspectRef = useRef(viewportAspect);
+  const latestBottomInsetRef = useRef(bottomInsetPct);
   const latestOnTapRef = useRef(onTap);
   const latestBaseRef = useRef(base);
 
@@ -65,6 +84,7 @@ export function useMapGestures({
   useEffect(() => {
     latestViewRef.current = view;
     latestAspectRef.current = viewportAspect;
+    latestBottomInsetRef.current = bottomInsetPct;
     latestOnTapRef.current = onTap;
     latestBaseRef.current = base;
   });
@@ -124,7 +144,7 @@ export function useMapGestures({
       const verticalRatio = Av / MAP_ASPECT;
       const nextLeft = fx * 100 - sClamped * mx;
       const nextTop = fy * 100 - sClamped * verticalRatio * my;
-      return clampTransform(sClamped, nextLeft, nextTop, Av);
+      return clampTransform(sClamped, nextLeft, nextTop, Av, latestBottomInsetRef.current);
     };
 
     const startPinch = (rect: DOMRect) => {
@@ -221,6 +241,7 @@ export function useMapGestures({
           v.left + (dx / rect.width) * 100,
           v.top + (dy / rect.height) * 100,
           latestAspectRef.current,
+          latestBottomInsetRef.current,
         );
         scheduleView(next);
       }

@@ -9,6 +9,7 @@ interface PinMarkerProps {
   item: CatalogItem;
   x: number;
   y: number;
+  size?: "sm" | "md";
   selected?: boolean;
   dragging?: boolean;
   onPointerDown?: (e: PointerEvent<HTMLButtonElement>) => void;
@@ -22,6 +23,7 @@ export function PinMarker({
   item,
   x,
   y,
+  size = "md",
   selected = false,
   dragging = false,
   onPointerDown,
@@ -30,6 +32,7 @@ export function PinMarker({
   onPointerCancel,
   onClick,
 }: PinMarkerProps) {
+  const isSmall = size === "sm";
   return (
     <button
       type="button"
@@ -44,7 +47,13 @@ export function PinMarker({
       style={{ left: `${x}%`, top: `${y}%` }}
       className={cn(
         "group absolute flex min-h-8 min-w-8 -translate-x-1/2 -translate-y-full touch-none flex-col items-center justify-end outline-none select-none",
-        dragging ? "z-30 cursor-grabbing" : selected ? "z-20 cursor-grab" : "z-10 cursor-grab",
+        dragging
+          ? "z-30 cursor-grabbing"
+          : selected
+            ? "z-20 cursor-pointer"
+            : onClick && !onPointerDown
+              ? "z-10 cursor-pointer"
+              : "z-10 cursor-grab",
       )}
     >
       <span
@@ -57,7 +66,8 @@ export function PinMarker({
       </span>
       <span
         className={cn(
-          "inline-flex h-7 min-w-8 items-center justify-center rounded-full px-1.5 text-xs font-bold leading-none transition-transform duration-150",
+          "inline-flex items-center justify-center rounded-full font-bold leading-none transition-transform duration-150",
+          isSmall ? "h-5 min-w-5 px-1 text-[10px]" : "h-7 min-w-8 px-1.5 text-xs",
           CATEGORY_CLASS[item.category],
           selected && "scale-105 ring-2 ring-ring ring-offset-2 ring-offset-background",
         )}
@@ -66,7 +76,10 @@ export function PinMarker({
       </span>
       <span
         aria-hidden
-        className="h-0 w-0 border-x-[5px] border-t-[6px] border-x-transparent border-t-foreground"
+        className={cn(
+          "h-0 w-0 border-x-transparent border-t-foreground",
+          isSmall ? "border-x-[3px] border-t-[4px]" : "border-x-[5px] border-t-[6px]",
+        )}
       />
     </button>
   );

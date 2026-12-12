@@ -31,6 +31,10 @@
 - T-009 „Confirmă întâlnirea” + urmărire fără dus-întors: REVIEW OK.
 - T-010 pagina `/map` (ce vede fanul în demo): REVIEW OK, de confirmat pe iPhone.
 - T-011 punct de întâlnire + T-011-fix + T-012 (prietenii merg spre pin, „Toată lumea e aici!”): REVIEW OK, de confirmat pe iPhone.
+- T-013 harta întreagă pe ecran, pini mici, card pliabil, legendă, drum până la orice pin: REVIEW OK, de confirmat pe iPhone.
+- T-014 mesaje și ping + `/dev/chat`: REVIEW OK, apoi **chat-ul pus pe raft** (Sebi): codul rămâne în `src/components/chat/`, nefolosit.
+- T-015 cardul se glisează cu degetul, „Ecran complet”, harta nu mai fuge sub card: REVIEW FIX → T-015-fix: REVIEW OK.
+- T-016 doar ping (vibrație unde se poate, ecranul tresare, banner „X ți-a dat ping”), `/dev/ping` cu două telefoane, chat-ul scos din UI: REVIEW FIX → T-016-fix: REVIEW OK, de confirmat pe iPhone. Sincronizare doar în același browser (decis de Sebi, momentan).
 - Ghicește artistul: amânat, de discutat.
 - Graful de alei actualizat de Sebi (alee până la Arena): 194 noduri, 228 muchii, o bucată, copiat în `src/data/map-paths.json`.
 - Apoi: `DestinationClue`; harta 3D în faza 6.
