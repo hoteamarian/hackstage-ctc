@@ -58,27 +58,26 @@ export function useCrowdVisible(): [boolean, (on: boolean) => void] {
 }
 
 /**
- * In the row of map controls at the top left: an icon on a phone, as the others there, with its name from a tablet
- * up. While on, the time of the last summary shows under it.
+ * Under the map's controls at the top left, with its name: the row above is full on a phone. While on, the time of
+ * the last summary shows beside it.
  */
 export function CrowdToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   const minute = useFestival((s) => s.minute);
   return (
-    <span className="relative flex">
+    <span className="flex items-center gap-2">
       <Button
         type="button"
         variant="secondary"
         size="sm"
-        aria-label="Aglomerație"
         aria-pressed={on}
         onClick={() => onChange(!on)}
-        className={cn("size-11 px-0 md:h-9 md:w-auto md:px-4", on && "border-foreground bg-foreground text-background ui-hover:bg-foreground/90")}
+        className={cn("h-11 md:h-9", on && "border-foreground bg-foreground text-background ui-hover:bg-foreground/90")}
       >
         <Layers className="size-4" aria-hidden />
-        <span className="hidden md:inline">Aglomerație</span>
+        Aglomerație
       </Button>
       {on && (
-        <p className="absolute top-full left-0 mt-2 rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium whitespace-nowrap tabular-nums shadow-sm ring-1 ring-black/10">
+        <p className="rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium whitespace-nowrap tabular-nums shadow-sm ring-1 ring-black/10">
           Actualizat la {festivalClock(minute)}
         </p>
       )}

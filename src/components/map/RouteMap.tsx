@@ -55,6 +55,8 @@ interface RouteMapProps {
   primaryActionActive?: boolean;
   primaryActionDisabled?: boolean;
   topLeftExtra?: ReactNode;
+  /** A second row under the top left controls, where the first is full on a phone (the fan's "Aglomerație"). */
+  topLeftBelow?: ReactNode;
   topRightExtra?: ReactNode;
   extraMarkers?: ReactNode;
   cardTop?: ReactNode;
@@ -138,6 +140,7 @@ export function RouteMap({
   primaryActionActive = false,
   primaryActionDisabled = false,
   topLeftExtra,
+  topLeftBelow,
   topRightExtra,
   extraMarkers,
   cardTop,
@@ -643,16 +646,19 @@ export function RouteMap({
 
       <YouGhost pos={markerDrag.ghost} />
 
-      {(topLeftExtra || onMoveFrom) && (
-        <div data-map-ui className="absolute top-3 left-3 z-40 flex items-center gap-2">
-          {topLeftExtra}
-          {onMoveFrom && (
-            <YouChip
-              active={isPickingYou}
-              onTap={() => setPickingYou((prev) => !prev)}
-              onDrop={handleYouDrop}
-            />
-          )}
+      {(topLeftExtra || onMoveFrom || topLeftBelow) && (
+        <div data-map-ui className="absolute top-3 left-3 z-40 flex flex-col items-start gap-2">
+          <div className="flex items-center gap-2">
+            {topLeftExtra}
+            {onMoveFrom && (
+              <YouChip
+                active={isPickingYou}
+                onTap={() => setPickingYou((prev) => !prev)}
+                onDrop={handleYouDrop}
+              />
+            )}
+          </div>
+          {topLeftBelow}
         </div>
       )}
 

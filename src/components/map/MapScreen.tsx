@@ -38,7 +38,7 @@ interface MapScreenProps {
   layers?: ReactNode;
   /** Shows the map without its details, so what is drawn over it reads first. */
   quietMap?: boolean;
-  /** More controls, in the row at the top left (the crowd switch). */
+  /** More controls, in a second row under the ones at the top left (the crowd switch). */
   controls?: ReactNode;
 }
 
@@ -639,10 +639,10 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
                   <span className="hidden md:inline">Punct de întâlnire</span>
                 </Button>
               )}
-              {controls}
             </>
           ) : undefined
         }
+        topLeftBelow={meetup.mode !== "picking" ? controls : undefined}
         topRightExtra={fullscreenBtn}
         extraMarkers={extraMarkers}
         cardTop={cardTop}
