@@ -31,6 +31,36 @@
 - T-009 „Confirmă întâlnirea” + urmărire fără dus-întors: REVIEW OK.
 - T-010 pagina `/map` (ce vede fanul în demo): REVIEW OK, de confirmat pe iPhone.
 - T-011 punct de întâlnire + T-011-fix + T-012 (prietenii merg spre pin, „Toată lumea e aici!”): REVIEW OK, de confirmat pe iPhone.
+- T-013 harta întreagă pe ecran, pini mici, card pliabil, legendă, drum până la orice pin: REVIEW OK, de confirmat pe iPhone.
+- T-014 mesaje și ping + `/dev/chat`: REVIEW OK, apoi **chat-ul pus pe raft** (Sebi): codul rămâne în `src/components/chat/`, nefolosit.
+- T-015 cardul se glisează cu degetul, „Ecran complet”, harta nu mai fuge sub card: REVIEW FIX → T-015-fix: REVIEW OK.
+- T-016 doar ping (vibrație unde se poate, ecranul tresare, banner „X ți-a dat ping”), `/dev/ping` cu două telefoane, chat-ul scos din UI: REVIEW FIX → T-016-fix: REVIEW OK, de confirmat pe iPhone. Sincronizare doar în același browser (decis de Sebi, momentan).
 - Ghicește artistul: amânat, de discutat.
 - Graful de alei actualizat de Sebi (alee până la Arena): 194 noduri, 228 muchii, o bucată, copiat în `src/data/map-paths.json`.
 - Apoi: `DestinationClue`; harta 3D în faza 6.
+- Harta închisă și urcată pe `sebi` (c4f2841).
+- T-017 tab-ul Pass în locul lui Ghicește și Sezon, ecranul `/pass` (schelet): REVIEW OK. Fără merge cu `marian` deocamdată (decis de Sebi). Pass e tab separat; la integrare intră ca al treilea tab în `/app`, cu acordul lui Marian.
+- Apoi: XP, battle pass și shop în ecranul Pass.
+- T-018 Pass: nivel, XP, Beach, Coins!, recompense pe niveluri, istoric, level up: REVIEW OK, de confirmat în browser și pe iPhone. Store propriu în `src/components/pass/pass-store.ts`, cu `addPoints` de aceeași formă ca la Marian; codul vechi din `src/lib/data` nu se folosește.
+- T-018-fix recompensele revendicate dispar din listă și trec în istoric (cerut de Sebi): REVIEW OK.
+- T-018-fix-profile meniul de profil citea nivelul din store-ul vechi `src/lib/data`; trece pe pass-store, fără check-in separat: REVIEW OK. După el, `src/lib/data` nu mai e folosit nicăieri (de șters la integrare).
+- T-019 shop-ul cu Beach, Coins! (7 articole fictive, 4 categorii), QR de ridicare cu `qrcode.react` (deja instalat), „Comenzile mele”, −15% la nivelul 10: REVIEW OK, de confirmat în browser și QR-ul pe telefon.
+- T-020 XP doar din bilete scanate (8 festivaluri NIBIRU 2027, 1.200 XP fiecare), trofee mini-bilet cu posterele de pe nibiru.net (`public/img/trophies/`), quest-urile dau doar Beach, Coins!: REVIEW OK, de confirmat în browser.
+- T-020-fix Pass-ul pornește gol (0 XP, nivelul 0, 0 Beach, Coins!, fără bilete); nivelul n = 100×n² XP, 1.250 XP pe festival, Legend = toate 8 trofeele: REVIEW OK.
+- T-021 misiuni pe harta reală (8 misiuni, sponsori fictivi Orbit Cola, Nova Bank, Lunar Mobile + NIBIRU; validare QR, cod 4821, GPS sub 25 m, quiz; doar Beach, Coins!), pagina `/missions`: REVIEW OK, de confirmat în browser. De perfecționat: cardul nu se pliază (RouteMap cu cardBody).
+- T-022 treasure hunt „Comoara planetelor” (4 pași, zonă în ceață, cald/rece, indiciu extra 20, premiu 200 Beach, Coins!), comutator în ecranul de misiuni și pagina `/hunts`: REVIEW OK, de confirmat în browser. De perfecționat: recentrarea pe zona nouă, overlay-ul peste „Tu”.
+- T-023-fix pe telefon cardul misiunilor acoperea harta: cardul se pliază (`bodyCollapsible` în RouteMap), harta se încadrează deasupra: REVIEW OK, de confirmat pe iPhone.
+- T-024 harta se centrează cu zoom pe prietenul, locul, punctul de întâlnire sau misiunea aleasă; la hunt, pe zona fiecărui indiciu; tab-ul Misiuni activ și pe /hunts: REVIEW OK, de confirmat pe iPhone. (Overlay-ul hunt-ului nu acoperă „Tu”: markerul e z-30, deasupra lui.)
+- T-025 pagina de start ca panou (nivel, misiune, hunt, trofee, comenzi, shop, prieteni), fără link-uri moarte (Squad-uri, Clasament): REVIEW OK.
+- T-026 sponsorii în centru (cerut de Sebi): 5 sponsori fictivi + NIBIRU, misiuni grupate pe sponsori, monogramă, „Vezi standul”, vouchere de la sponsori ridicate cu QR la stand, hunt-ul oferit de Lunar Mobile cu final la standul lui: REVIEW OK.
+- T-027 „Tu” în același loc pe /map, /missions și /hunts (sessionStorage); ping-ul primit pe orice pagină, „Arată pe hartă” duce la /map?friend=…: REVIEW OK (fix mic în GlobalPing la review). După: scriptul de demo (docs/DEMO.md) și o trecere cap-coadă pe iPhone.
+- T-028 pe desktop, Acasă, Pass, Shop și Comenzile mele pe lățimea header-ului (1200 px), pe coloane; pe telefon neschimbat: REVIEW OK.
+- T-029 harta pe tot ecranul pe telefon (/map, /missions, /hunts), cu „Toată harta” / „Mărește”: REVIEW OK (fix mic în coverView la review).
+- T-030 „Centrează pe mine” pe /map, /missions, /hunts; /map fără misiuni: REVIEW OK.
+- T-031 auditul textelor, doar raportul docs/COPY-FAN.md, apoi aprobarea lui Sebi: raport gata, REVIEW OK, aprobat de Sebi cu corecturile; se aplică în T-031-apply.
+- T-032 stilul din template, partea 1 (tokeni, titluri, IconCircle, butoane): REVIEW OK.
+- T-033 stilul din template, partea 2 (ecranele): REVIEW OK.
+- T-031-apply aplică textele aprobate (Shop rămâne, notele de demo curățate cu „Cod pentru demo: 4821”, termenii de festival rămân, 10 corecturi): REVIEW OK (fix mic QUIZ_PASS la review).
+- T-034 zoom și pan line (cadre direct în DOM, rotiță animată, inerție) și „Tu” mutat prin tragere din chip sau de pe hartă, nu prin click: REVIEW OK (2 fix-uri mici în gesturi la review).
+- Apoi: perfecționăm tot (Hartă, Pass, Shop, Misiuni) până merge cap-coadă; integrarea cu `marian` mai târziu.
+- Misiunile și treasure hunt-ul sunt ale lui Sebi (după artefactul „Misiuni și treasure hunt”); după T-018 vine shop-ul (T-019), apoi misiunile.

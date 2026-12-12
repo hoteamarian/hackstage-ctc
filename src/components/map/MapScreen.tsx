@@ -1,33 +1,33 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, MapPin, MapPinPlus } from "lucide-react";
+import { BellRing, Check, Expand, MapPin, MapPinPlus, Shrink } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { distanceM } from "@/data/map";
+import { PingAlert } from "@/components/ping/PingAlert";
+import { ME_ID, sendPing, type Ping } from "@/components/ping/ping-store";
+import { usePingInbox } from "@/components/ping/use-ping-inbox";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FRIENDS, type FriendPosition } from "./friends";
 import { getLocation, getLocations } from "./locations";
-import { PinMarker, type PinTone } from "./PinMarker";
+import { MapLegend } from "./MapLegend";
+import { PinMarker, type PinShown } from "./PinMarker";
 import { RouteMap } from "./RouteMap";
 import { useChaseWalk } from "./use-chase-walk";
 import { useFriendFinder } from "./use-friend-finder";
 import { useMeetup } from "./use-meetup";
+import { usePlaceTarget } from "./use-place-target";
 import type { MapPoint } from "./use-simulated-walk";
+import { saveYou, useStoredYou } from "./you-position";
 
-/** How a pin is shown from outside (PinMarker's props of the same names). */
-export interface PinShown {
-  tone?: PinTone;
-  label?: string;
-  badge?: ReactNode;
-  aside?: { node: ReactNode; side: "left" | "right" };
-  raised?: boolean;
-  hidden?: boolean;
-}
+type MapFocus = "friend" | "meetup" | "place";
 
 interface MapScreenProps {
-  /** Sizes the screen from outside (the fan's Hartă tab). */
+  /** Opens the map on this friend (a ping's "Arată pe hartă"). */
+  initialFriendId?: string;
+  /** Sizes the screen from outside. */
   className?: string;
   /**
    * Pins shown another way, by location id (the fan's "Aglomerație": the queue on the pin, a crowded zone in red, the
@@ -38,13 +38,11 @@ interface MapScreenProps {
   layers?: ReactNode;
   /** Shows the map without its details, so what is drawn over it reads first. */
   quietMap?: boolean;
-  /** More controls, under "Punct de întâlnire" (the crowd switch). */
+  /** More controls, in the row at the top left (the crowd switch). */
   controls?: ReactNode;
 }
 
-export function MapScreen({ className, pins, layers, quietMap = false, controls }: MapScreenProps = {}) {
-  /** The pin whose label is open: tapping a pin shows its name (and its note), tapping the map closes it. */
-  const [openPin, setOpenPin] = useState<string | null>(null);
+export function MapScreen({ initialFriendId, className, pins, layers, quietMap = false, controls }: MapScreenProps = {}) {
   const reduceMotion = useReducedMotion();
   const locations = useMemo(() => getLocations(), []);
 
@@ -54,12 +52,92 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
   }, [locations]);
 
   const [start, setStart] = useState<MapPoint>(initialStart);
-  const [focus, setFocus] = useState<"friend" | "meetup">("friend");
-  const switchFocusRef = useRef<(next: "friend" | "meetup") => void>(() => {});
+  const stored = useStoredYou();
+  const [appliedStored, setAppliedStored] = useState(false);
+  if (!appliedStored && stored) {
+    setAppliedStored(true);
+    setStart(stored);
+  } else if (appliedStored && !stored) {
+    setAppliedStored(false);
+    setStart(initialStart);
+  }
+  const [focus, setFocus] = useState<MapFocus>("friend");
+  const [viewScale, setViewScale] = useState(1);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [chaseTarget, setChaseTarget] = useState<MapPoint | null>(null);
+  const [activePing, setActivePing] = useState<Ping | null>(null);
+  const [coolingIds, setCoolingIds] = useState<Record<string, boolean>>({});
+  const [focusState, setFocusState] = useState<{
+    seq: number;
+    req: { key: number; x: number; y: number; radiusM?: number } | null;
+  }>({ seq: 0, req: null });
+
+  const focusOn = useCallback((p: MapPoint, radiusM?: number) => {
+    setFocusState((prev) => {
+      const key = prev.seq + 1;
+      return { seq: key, req: { key, x: p.x, y: p.y, radiusM } };
+    });
+  }, []);
+
+  const shakeRef = useRef<HTMLDivElement>(null);
+  const cooldownTimersRef = useRef<number[]>([]);
+  const switchFocusRef = useRef<(next: MapFocus) => void>(() => {});
   const positionsRef = useRef<Record<string, FriendPosition | null>>({});
 
+  useEffect(() => {
+    const timers = cooldownTimersRef.current;
+    return () => {
+      for (const id of timers) {
+        window.clearTimeout(id);
+      }
+    };
+  }, []);
+
+  const triggerPing = useCallback((friendId: string) => {
+    const friend = FRIENDS.find((f) => f.id === friendId);
+    if (!friend) return;
+    sendPing(ME_ID, friend.id);
+    toast(`Ping trimis lui ${friend.name}`);
+    setCoolingIds((prev) => ({ ...prev, [friend.id]: true }));
+    const timer = window.setTimeout(() => {
+      setCoolingIds((prev) => {
+        const next = { ...prev };
+        delete next[friend.id];
+        return next;
+      });
+    }, 5000);
+    cooldownTimersRef.current.push(timer);
+  }, []);
+
+  usePingInbox(ME_ID, setActivePing);
+
+  const walk = useChaseWalk(start, chaseTarget);
+  const you = useMemo(() => ({ pos: walk.pos, stop: walk.stop }), [walk.pos, walk.stop]);
+
+  const latestPosRef = useRef(walk.pos);
+  useEffect(() => {
+    latestPosRef.current = walk.pos;
+    const timer = window.setTimeout(() => {
+      setAppliedStored(true);
+      saveYou(walk.pos);
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [walk.pos]);
+
+  useEffect(() => {
+    return () => {
+      saveYou(latestPosRef.current);
+    };
+  }, []);
+
+  // Pins shown another way are few and carry their queue's minutes, so they keep their full size.
+  const pinSize: "sm" | "md" = pins || viewScale >= 2 ? "md" : "sm";
+  const placeTarget = usePlaceTarget(pinSize, pins);
+
   const meetup = useMeetup({
-    from: start,
+    from: walk.pos,
     getFriendPosition: (id) => positionsRef.current[id] ?? null,
   });
 
@@ -68,6 +146,9 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
     setPrevMode(meetup.mode);
     if (meetup.mode === "active") {
       setFocus("meetup");
+      if (meetup.meetup) {
+        focusOn(meetup.meetup);
+      }
     }
   }
 
@@ -75,7 +156,12 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
     meetup.mode === "active" && meetup.meetup ? (
       <button
         type="button"
-        onClick={() => switchFocusRef.current("meetup")}
+        onClick={() => {
+          switchFocusRef.current("meetup");
+          if (meetup.meetup) {
+            focusOn(meetup.meetup);
+          }
+        }}
         aria-pressed={focus === "meetup"}
         className={cn(
           "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 text-xs font-semibold tabular-nums text-primary-foreground outline-none ui-focus:ring-2 ui-focus:ring-ring",
@@ -83,7 +169,7 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
         )}
       >
         <MapPin className="size-3.5" aria-hidden />
-        <span>Punct · {meetup.meetup.time}</span>
+        <span>Punct la {meetup.meetup.time}</span>
       </button>
     ) : undefined;
 
@@ -91,9 +177,17 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
 
   const friendFinder = useFriendFinder({
     start,
-    onFriendSelect: () => switchFocusRef.current("friend"),
+    you,
+    onFriendSelect: (id) => {
+      switchFocusRef.current("friend");
+      const pos = positionsRef.current[id];
+      if (pos) {
+        focusOn(pos);
+      }
+    },
+    onPingFriend: triggerPing,
     cardTopLeading,
-    highlightSelected: !isMeetupFocused,
+    highlightSelected: focus === "friend",
     positionOverride: meetup.overridePosition,
   });
 
@@ -101,42 +195,87 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
     positionsRef.current = friendFinder.positions;
   }, [friendFinder.positions]);
 
-  const meetupTargetPoint = useMemo(
-    () =>
-      meetup.mode === "active" && meetup.meetup
+  const desiredTarget = useMemo<MapPoint | null>(() => {
+    if (focus === "meetup") {
+      return meetup.mode === "active" && meetup.meetup
         ? { x: meetup.meetup.x, y: meetup.meetup.y }
-        : null,
-    [meetup.meetup, meetup.mode],
-  );
+        : null;
+    }
+    if (focus === "place") {
+      return placeTarget.target ? { x: placeTarget.target.x, y: placeTarget.target.y } : null;
+    }
+    return friendFinder.target ? { x: friendFinder.target.x, y: friendFinder.target.y } : null;
+  }, [focus, friendFinder.target, meetup.meetup, meetup.mode, placeTarget.target]);
 
-  const meetupWalk = useChaseWalk(start, meetupTargetPoint);
+  const targetChanged =
+    (desiredTarget === null) !== (chaseTarget === null) ||
+    (desiredTarget !== null &&
+      chaseTarget !== null &&
+      (desiredTarget.x !== chaseTarget.x || desiredTarget.y !== chaseTarget.y));
+  if (targetChanged) {
+    setChaseTarget(desiredTarget);
+  }
 
-  const displayPos = isMeetupFocused ? meetupWalk.pos : friendFinder.pos;
-
-  const { walking: friendWalking, stop: stopFriend } = friendFinder;
-  const { walking: meetupWalking, stop: stopMeetup } = meetupWalk;
-
+  const { setPlaceId } = placeTarget;
   const switchFocus = useCallback(
-    (next: "friend" | "meetup") => {
-      if (friendWalking) stopFriend();
-      if (meetupWalking) stopMeetup();
-      setStart(displayPos);
+    (next: MapFocus) => {
+      if (walk.walking) walk.stop();
+      setStart(walk.pos);
+      if (next !== "place") {
+        setPlaceId(null);
+      }
       setFocus(next);
     },
-    [displayPos, friendWalking, meetupWalking, stopFriend, stopMeetup],
+    [setPlaceId, walk],
   );
 
   useEffect(() => {
     switchFocusRef.current = switchFocus;
   }, [switchFocus]);
 
+  const selectPlace = useCallback(
+    (id: string) => {
+      setPlaceId(id);
+      switchFocus("place");
+      const loc = locations.find((l) => l.id === id);
+      if (loc) {
+        focusOn(loc);
+      }
+    },
+    [focusOn, locations, setPlaceId, switchFocus],
+  );
+
+  const { selectFriend } = friendFinder;
+  const handleShowPingSender = useCallback(
+    (fromId: string) => {
+      const friend = FRIENDS.find((f) => f.id === fromId);
+      if (!friend || !friend.sharing) return;
+      selectFriend(friend.id);
+    },
+    [selectFriend],
+  );
+
+  const didInitFriendRef = useRef(false);
+  useEffect(() => {
+    // Rulează o singură dată la montare când URL-ul are ?friend=...
+    if (didInitFriendRef.current) return;
+    didInitFriendRef.current = true;
+    if (initialFriendId) {
+      handleShowPingSender(initialFriendId);
+    }
+  }, [handleShowPingSender, initialFriendId]);
+
   const activeTarget =
-    meetup.mode === "composing" || isMeetupFocused ? meetup.target : friendFinder.target;
+    meetup.mode === "composing" || isMeetupFocused
+      ? meetup.target
+      : focus === "place"
+        ? placeTarget.target
+        : friendFinder.target;
 
   const pinMarkers = useMemo(
     () =>
       locations
-        .filter((loc) => !pins?.[loc.id]?.hidden)
+        .filter((loc) => !(focus === "place" && loc.id === placeTarget.placeId) && !pins?.[loc.id]?.hidden)
         .map((loc) => {
           const shown = pins?.[loc.id];
           return (
@@ -145,26 +284,26 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
                 item={loc}
                 x={loc.x}
                 y={loc.y}
+                size={pinSize}
                 tone={shown?.tone}
                 label={shown?.label}
                 badge={shown?.badge}
                 aside={shown?.aside}
                 raised={shown?.raised}
-                selected={openPin === loc.id}
-                onClick={() => setOpenPin((open) => (open === loc.id ? null : loc.id))}
+                onClick={() => selectPlace(loc.id)}
               />
             </div>
           );
         }),
-    [locations, pins, openPin],
+    [focus, locations, pinSize, pins, placeTarget.placeId, selectPlace],
   );
 
   const extraMarkers = (
     <>
       {layers}
       {pinMarkers}
-      {meetup.mode === "active" && focus === "friend" ? meetup.marker : null}
-      {(meetup.mode === "composing" || isMeetupFocused) && friendFinder.target?.marker}
+      {meetup.mode === "active" && !isMeetupFocused ? meetup.marker : null}
+      {(meetup.mode === "composing" || focus !== "friend") && friendFinder.target?.marker}
       {friendFinder.extraMarkers}
     </>
   );
@@ -172,7 +311,7 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
   const youAtPin =
     meetup.mode === "active" &&
     meetup.meetup !== null &&
-    distanceM(displayPos, meetup.meetup) < 15;
+    distanceM(walk.pos, meetup.meetup) < 15;
 
   const confirmedIds = useMemo(() => {
     if (meetup.mode !== "active" || !meetup.meetup) return [];
@@ -206,6 +345,7 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
 
   const handleEndMeetup = useCallback(() => {
     switchFocus("friend");
+    setFocusState((prev) => (prev.req ? { seq: prev.seq, req: null } : prev));
     meetup.endMeetup();
   }, [meetup, switchFocus]);
 
@@ -215,7 +355,7 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
   }, [meetup, switchFocus]);
 
   const handleMeetupArrive = useCallback(() => {
-    meetupWalk.stop();
+    walk.stop();
     if (!meetup.meetup || everyoneHere) return;
     const arrivedSet = new Set(meetup.arrivedIds);
     const waitingNames = Object.entries(meetup.meetup.invites)
@@ -225,7 +365,14 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
     if (waitingNames.length > 0) {
       toast(`Ai ajuns. Îi aștepți pe ${waitingNames.join(", ")}.`);
     }
-  }, [everyoneHere, meetup.arrivedIds, meetup.meetup, meetupWalk]);
+  }, [everyoneHere, meetup.arrivedIds, meetup.meetup, walk]);
+
+  const handlePlaceArrive = useCallback(() => {
+    walk.stop();
+    if (placeTarget.target) {
+      toast(`Ai ajuns la ${placeTarget.target.name}`);
+    }
+  }, [placeTarget.target, walk]);
 
   const confirmedNames = useMemo(
     () =>
@@ -251,17 +398,53 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
         <div>
           <p className="text-h3">Toată lumea e aici!</p>
           <p className="text-small text-muted-foreground">
-            {confirmedNames.join(", ")} · {meetup.meetup.time}
+            {confirmedNames.join(", ")} la {meetup.meetup.time}
           </p>
         </div>
         <Button type="button" variant="default" className="w-full" onClick={handleEndMeetup}>
-          Gata
+          Închide întâlnirea
         </Button>
       </div>
     ) : undefined;
 
-  const friendWalkBtn = friendFinder.walking ? (
-    <Button type="button" variant="secondary" className="w-full" onClick={friendFinder.stop}>
+  const friendWalkDisabled = !friendFinder.target || friendFinder.meeting !== null;
+  const selectedId = friendFinder.selectedFriend?.id ?? null;
+  const isPingCooling = selectedId ? Boolean(coolingIds[selectedId]) : false;
+  const friendWalkRow = (
+    <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1">
+        {walk.walking ? (
+          <Button type="button" variant="secondary" className="w-full" onClick={walk.stop}>
+            Oprește
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="default"
+            className="w-full"
+            disabled={friendWalkDisabled}
+            onClick={walk.begin}
+          >
+            Mergi spre {friendFinder.selectedFriend?.name ?? "prieten"}
+          </Button>
+        )}
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        aria-label={`Trimite ping lui ${friendFinder.selectedFriend?.name ?? "prieten"}`}
+        disabled={!selectedId || isPingCooling}
+        onClick={() => selectedId && triggerPing(selectedId)}
+        className="size-11 shrink-0 rounded-full"
+      >
+        <BellRing className="size-4" aria-hidden />
+      </Button>
+    </div>
+  );
+
+  const placeWalkBtn = walk.walking ? (
+    <Button type="button" variant="secondary" className="w-full" onClick={walk.stop}>
       Oprește
     </Button>
   ) : (
@@ -269,10 +452,10 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
       type="button"
       variant="default"
       className="w-full"
-      disabled={!friendFinder.target || friendFinder.meeting !== null}
-      onClick={friendFinder.begin}
+      disabled={!placeTarget.target}
+      onClick={walk.begin}
     >
-      Mergi spre {friendFinder.selectedFriend?.name ?? "prieten"}
+      Mergi spre {placeTarget.target?.name ?? "destinație"}
     </Button>
   );
 
@@ -281,22 +464,12 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
       <>
         {meetup.inviteRow}
         <div className="flex flex-col gap-1.5">
-          {meetupWalk.walking ? (
-            <Button
-              type="button"
-              variant="secondary"
-              className="w-full"
-              onClick={meetupWalk.stop}
-            >
+          {walk.walking ? (
+            <Button type="button" variant="secondary" className="w-full" onClick={walk.stop}>
               Oprește
             </Button>
           ) : (
-            <Button
-              type="button"
-              variant="default"
-              className="w-full"
-              onClick={meetupWalk.begin}
-            >
+            <Button type="button" variant="default" className="w-full" onClick={walk.begin}>
               Mergi spre punct
             </Button>
           )}
@@ -305,15 +478,24 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
           </Button>
         </div>
       </>
+    ) : focus === "place" ? (
+      <div className="flex flex-col gap-1.5">
+        {placeWalkBtn}
+        {meetup.mode === "active" && (
+          <Button type="button" variant="ghost" className="w-full" onClick={handleEndMeetup}>
+            Anulează întâlnirea
+          </Button>
+        )}
+      </div>
     ) : meetup.mode === "active" ? (
       <div className="flex flex-col gap-1.5">
-        {friendWalkBtn}
+        {friendWalkRow}
         <Button type="button" variant="ghost" className="w-full" onClick={handleEndMeetup}>
           Anulează întâlnirea
         </Button>
       </div>
     ) : (
-      friendWalkBtn
+      friendWalkRow
     );
 
   const cardTop = meetup.mode === "composing" ? undefined : friendFinder.cardTop;
@@ -322,54 +504,155 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
       ? meetup.composerBody
       : everyoneHereBody
         ? everyoneHereBody
-        : isMeetupFocused
-          ? undefined
-          : friendFinder.cardBody;
+        : focus === "friend"
+          ? friendFinder.cardBody
+          : undefined;
+
+  let primaryAction: (() => void) | undefined;
+  let primaryActionLabel: string | undefined;
+  let primaryActionDisabled = false;
+
+  if (meetup.mode !== "composing" && !everyoneHereBody) {
+    if (isMeetupFocused) {
+      primaryAction = walk.walking ? walk.stop : walk.begin;
+      primaryActionLabel = walk.walking ? "Oprește" : "Mergi spre punct";
+    } else if (focus === "place") {
+      primaryAction = walk.walking ? walk.stop : walk.begin;
+      primaryActionDisabled = !placeTarget.target;
+      primaryActionLabel = walk.walking
+        ? "Oprește"
+        : `Mergi spre ${placeTarget.target?.name ?? "destinație"}`;
+    } else {
+      primaryAction = walk.walking ? walk.stop : walk.begin;
+      primaryActionDisabled = friendWalkDisabled;
+      primaryActionLabel = walk.walking
+        ? "Oprește"
+        : `Mergi spre ${friendFinder.selectedFriend?.name ?? "prieten"}`;
+    }
+  }
 
   const handleMapClick = useCallback(
     (p: MapPoint) => {
-      setOpenPin(null);
-      if (meetup.mode === "picking") {
-        switchFocus("friend");
-        meetup.placeDraft(p);
-        return;
-      }
+      if (meetup.mode !== "picking") return;
+      switchFocus("friend");
+      meetup.placeDraft(p);
+      focusOn(p);
+    },
+    [focusOn, meetup, switchFocus],
+  );
+
+  const handleMoveFrom = useCallback(
+    (p: MapPoint) => {
+      if (walk.walking) walk.stop();
       setStart(p);
     },
-    [meetup, switchFocus],
+    [walk],
   );
 
   const handleArrive = useMemo(() => {
-    if (isMeetupFocused) return handleMeetupArrive;
     if (meetup.mode === "composing" || meetup.mode === "picking") return undefined;
+    if (isMeetupFocused) return handleMeetupArrive;
+    if (focus === "place") return handlePlaceArrive;
     return friendFinder.onArrive;
-  }, [friendFinder.onArrive, handleMeetupArrive, isMeetupFocused, meetup.mode]);
+  }, [
+    focus,
+    friendFinder.onArrive,
+    handleMeetupArrive,
+    handlePlaceArrive,
+    isMeetupFocused,
+    meetup.mode,
+  ]);
+
+  useEffect(() => {
+    if (!fullscreen) return;
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setFullscreen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.documentElement.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [fullscreen]);
+
+  const fullscreenBtn = (
+    <Button
+      type="button"
+      variant="secondary"
+      size="icon"
+      data-map-ui
+      aria-label={fullscreen ? "Ieși din ecran complet" : "Ecran complet"}
+      onClick={() => setFullscreen((prev) => !prev)}
+      className="size-11 rounded-full"
+    >
+      {fullscreen ? (
+        <Shrink className="size-4" aria-hidden />
+      ) : (
+        <Expand className="size-4" aria-hidden />
+      )}
+    </Button>
+  );
+
+  const canShowPingSender =
+    activePing !== null && Boolean(FRIENDS.find((f) => f.id === activePing.from)?.sharing);
 
   return (
-    <div className={cn("relative h-[calc(100dvh-var(--demo-band-h)-4rem-var(--tabbar-h))] w-full", className)}>
+    <div
+      ref={shakeRef}
+      className={
+        fullscreen
+          ? "fixed inset-0 z-[45] h-dvh w-full bg-surface pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+          : cn("relative h-[calc(100dvh-var(--demo-band-h)-4rem-var(--tabbar-h))] w-full", className)
+      }
+    >
       <RouteMap
-        from={displayPos}
+        from={walk.pos}
         target={activeTarget}
         fill
-        extraMarkers={extraMarkers}
         quietMap={quietMap}
+        initialView="map"
+        collapsible
+        focus={focusState.req}
+        onViewScale={setViewScale}
+        onPrimaryAction={primaryAction}
+        primaryActionLabel={primaryActionLabel}
+        primaryActionActive={walk.walking}
+        primaryActionDisabled={primaryActionDisabled}
+        topLeftExtra={
+          meetup.mode !== "picking" ? (
+            <>
+              <MapLegend from={walk.pos} onSelectPlace={selectPlace} />
+              {meetup.mode === "idle" && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  aria-label="Punct de întâlnire"
+                  onClick={handleStartPicking}
+                  className="size-11 px-0 md:h-9 md:w-auto md:px-4"
+                >
+                  <MapPinPlus className="size-4" aria-hidden />
+                  <span className="hidden md:inline">Punct de întâlnire</span>
+                </Button>
+              )}
+              {controls}
+            </>
+          ) : undefined
+        }
+        topRightExtra={fullscreenBtn}
+        extraMarkers={extraMarkers}
         cardTop={cardTop}
         cardBody={cardBody}
         cardActions={cardActions}
         cardClassName="md:inset-x-auto md:left-4 md:bottom-4 md:w-[380px]"
+        onMoveFrom={meetup.mode === "picking" ? undefined : handleMoveFrom}
         onMapClick={handleMapClick}
         onArrive={handleArrive}
       />
-
-      {meetup.mode === "idle" && (
-        <div data-map-ui className="absolute top-3 left-3 z-40 flex flex-col items-start gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={handleStartPicking}>
-            <MapPinPlus className="size-4" aria-hidden />
-            Punct de întâlnire
-          </Button>
-          {controls}
-        </div>
-      )}
 
       {meetup.mode === "picking" && (
         <div
@@ -382,6 +665,20 @@ export function MapScreen({ className, pins, layers, quietMap = false, controls 
           </Button>
         </div>
       )}
+
+      <PingAlert
+        ping={activePing}
+        shakeRef={shakeRef}
+        onDismiss={() => setActivePing(null)}
+        onShow={canShowPingSender ? handleShowPingSender : undefined}
+        onPingBack={(fromId) => {
+          sendPing(ME_ID, fromId);
+          const targetName = FRIENDS.find((f) => f.id === fromId)?.name;
+          if (targetName) {
+            toast(`Ping trimis lui ${targetName}`);
+          }
+        }}
+      />
     </div>
   );
 }

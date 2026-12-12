@@ -3,8 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Hourglass, Layers, Users } from "lucide-react";
 import { getLocation } from "@/components/map/locations";
-import type { PinShown } from "@/components/map/MapScreen";
-import type { PinTone } from "@/components/map/PinMarker";
+import type { PinShown, PinTone } from "@/components/map/PinMarker";
 import { Button } from "@/components/ui/button";
 import { MAP_CATALOG } from "@/data/map-catalog";
 import { MAP_WIDTH_M } from "@/data/map";
@@ -58,27 +57,32 @@ export function useCrowdVisible(): [boolean, (on: boolean) => void] {
   return [on, set];
 }
 
+/**
+ * In the row of map controls at the top left: an icon on a phone, as the others there, with its name from a tablet
+ * up. While on, the time of the last summary shows under it.
+ */
 export function CrowdToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   const minute = useFestival((s) => s.minute);
   return (
-    <>
+    <span className="relative flex">
       <Button
         type="button"
         variant="secondary"
         size="sm"
+        aria-label="Aglomerație"
         aria-pressed={on}
         onClick={() => onChange(!on)}
-        className={cn(on && "border-foreground bg-foreground text-background ui-hover:bg-foreground/90")}
+        className={cn("size-11 px-0 md:h-9 md:w-auto md:px-4", on && "border-foreground bg-foreground text-background ui-hover:bg-foreground/90")}
       >
         <Layers className="size-4" aria-hidden />
-        Aglomerație
+        <span className="hidden md:inline">Aglomerație</span>
       </Button>
       {on && (
-        <p className="rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium tabular-nums shadow-sm ring-1 ring-black/10">
+        <p className="absolute top-full left-0 mt-2 rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium whitespace-nowrap tabular-nums shadow-sm ring-1 ring-black/10">
           Actualizat la {festivalClock(minute)}
         </p>
       )}
-    </>
+    </span>
   );
 }
 

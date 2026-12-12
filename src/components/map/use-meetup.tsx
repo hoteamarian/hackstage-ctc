@@ -251,7 +251,7 @@ export function useMeetup({
     if (mode === "active" && meetup) {
       return {
         key: "meetup",
-        name: `Punct de întâlnire · ${meetup.time}`,
+        name: `Punct de întâlnire la ${meetup.time}`,
         x: meetup.x,
         y: meetup.y,
         detail: meetup.placeName,
@@ -264,7 +264,7 @@ export function useMeetup({
   const composerBody = useMemo(() => {
     if (mode !== "composing" || !draft) return undefined;
     const near = nearestLocation(draft);
-    const nearLabel = near ? `lângă ${near.name}` : "pe hartă";
+    const nearLabel = near ? `Lângă ${near.name}` : "Pe hartă";
     const distM = Math.round(findPath(from, draft).lengthM);
 
     return (
@@ -272,7 +272,7 @@ export function useMeetup({
         <div>
           <p className="text-h3">Ne vedem aici</p>
           <p className="text-small tabular-nums text-muted-foreground">
-            {nearLabel} · {num(distM)} m de tine
+            {nearLabel}, la {num(distM)} m de tine
           </p>
         </div>
 

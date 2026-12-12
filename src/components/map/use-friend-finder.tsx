@@ -23,14 +23,18 @@ export interface MeetingState {
 export function useFriendFinder({
   start,
   paused = false,
+  you,
   onFriendSelect,
+  onPingFriend,
   cardTopLeading,
   highlightSelected = true,
   positionOverride,
 }: {
   start: MapPoint;
   paused?: boolean;
+  you?: { pos: MapPoint; stop: () => void };
   onFriendSelect?: (id: string) => void;
+  onPingFriend?: (id: string) => void;
   cardTopLeading?: ReactNode;
   highlightSelected?: boolean;
   positionOverride?: (id: string, base: FriendPosition | null) => FriendPosition | null;
@@ -72,7 +76,8 @@ export function useFriendFinder({
     [selectedPos],
   );
 
-  const { pos, walking, begin, stop, reset } = useChaseWalk(start, chaseTarget);
+  const ownWalk = useChaseWalk(start, you ? null : chaseTarget);
+  const activePos = you ? you.pos : ownWalk.pos;
 
   // Unsnooze friends once the path distance to them exceeds 30 m.
   if (snoozed.size > 0) {
@@ -80,7 +85,7 @@ export function useFriendFinder({
     const next = new Set<string>();
     for (const id of snoozed) {
       const fp = positions[id];
-      if (!fp || findPath(pos, fp).lengthM > 30) {
+      if (!fp || findPath(activePos, fp).lengthM > 30) {
         changed = true;
       } else {
         next.add(id);
@@ -173,7 +178,17 @@ export function useFriendFinder({
             aria-pressed={isSelected || undefined}
             onClick={() => {
               if (!f.sharing) {
-                toast(`${f.name} nu-și arată locația acum.`);
+                toast(
+                  `${f.name} nu își arată locația acum.`,
+                  onPingFriend
+                    ? {
+                        action: {
+                          label: "Trimite ping",
+                          onClick: () => onPingFriend(f.id),
+                        },
+                      }
+                    : undefined,
+                );
                 return;
               }
               selectFriend(f.id);
@@ -277,18 +292,22 @@ export function useFriendFinder({
           </motion.div>
           <p className="text-h3">V-ați întâlnit!</p>
           <p className="text-small text-muted-foreground">
-            {meetingFriend.name} · {meeting.at}
+            {meetingFriend.name} la {meeting.at}
           </p>
         </div>
       )
     ) : undefined;
 
   const onArrive = useCallback(() => {
-    stop();
+    if (you) {
+      you.stop();
+    } else {
+      ownWalk.stop();
+    }
     if (!selectedFriend) return;
     if (selectedFriend.id in met || snoozed.has(selectedFriend.id)) return;
     setMeeting({ friendId: selectedFriend.id, status: "pending" });
-  }, [met, selectedFriend, snoozed, stop]);
+  }, [met, ownWalk, selectedFriend, snoozed, you]);
 
   const markMet = useCallback((ids: string[], at: string) => {
     if (ids.length === 0) return;
@@ -308,12 +327,13 @@ export function useFriendFinder({
   }, []);
 
   return {
-    pos,
-    walking,
-    begin,
-    stop,
-    reset,
+    pos: activePos,
+    walking: ownWalk.walking,
+    begin: ownWalk.begin,
+    stop: ownWalk.stop,
+    reset: ownWalk.reset,
     selectedFriend,
+    selectFriend,
     positions,
     target,
     extraMarkers,

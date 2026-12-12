@@ -1,4 +1,6 @@
-> **Adaptare pentru hackstage-ctc (12 dec 2026).** Copiat din `eps/DESIGN.md`. Se aplică: principiile (§1–2), culorile, tipografia, spațiul, mișcarea, componentele de bază și zona organizatorului (shell-ul din Studio). **Nu se aplică** secțiunile despre bilete, coadă, checkout, valuri de preț, Living Ticket și NIBIRU AI. Ce construim e în `docs/PLAN.md`; la conflict, câștigă planul. Culorile zonelor pe hartă vin din `heatColor` (`src/lib/heat.ts`), aceleași pe toate ecranele.
+> **Actualizare 12 dec 2026, stilul din template.** Unde secțiunile 2–5 contrazic template-ul de prezentare (`docs/design-reference/template/`), câștigă template-ul: vezi `.ai/DECISIONS.md`, „Stilul din template”. Stilul se aplică în toată aplicația, la organizator și la fan. Textele urmează `docs/AUDIT-TEXT.md`.
+
+> **Adaptare pentru hackstage-ctc (12 dec 2026).** Copiat din `eps/DESIGN.md`. Se aplică: principiile (§1–2), culorile, tipografia, spațiul, mișcarea, componentele de bază, navigația și zona organizatorului (shell-ul din Studio). **Nu se aplică** secțiunile despre bilete, coadă, checkout, valuri de preț, Living Ticket și NIBIRU AI. Ce construim e în `docs/PLAN.md`; la conflict, câștigă `.ai/DECISIONS.md` și planul, apoi documentul ăsta. Culorile zonelor pe hartă vin din `heatColor` (`src/lib/heat.ts`), aceleași pe toate ecranele.
 
 # DESIGN.md: sistemul de design NIBIRU (redesign)
 
