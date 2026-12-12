@@ -6,7 +6,7 @@ Construcția ține de sâmbătă, 12 decembrie, ora 10:00, până duminică, 13 
 |---|---|---|
 | Impact | 30% | Public la scenele mici, trafic la sponsori, cozi mai scurte, fani care revin |
 | Funcționalitate | 25% | Bucla principală merge live, de la date până la puncte |
-| Originalitate | 20% | Mulțimea mutată prin quest-uri alese de AI pe baza plăților |
+| Originalitate | 20% | Mulțimea mutată prin ponturi și quest-uri alese de AI pe baza plăților și a senzorilor |
 | Aplicabilitate | 15% | NIBIRU are deja plăți cashless, deci datele există |
 | Prezentare | 10% | O poveste de 4 minute, cu un singur moment clar |
 
@@ -14,26 +14,27 @@ Construcția ține de sâmbătă, 12 decembrie, ora 10:00, până duminică, 13 
 
 **Festivalul vede unde e lumea și o trimite, prin Fan Pass, acolo unde și când e nevoie de ea.**
 
-1. **Vedem:** heatmap-ul din plăți și din declarațiile echipelor, plus timpul de așteptare la baruri, din plăți și din senzorii de coadă.
-2. **Decidem:** AI-ul alege din ce zonă mută oameni și spre ce zonă.
-3. **Trimitem:** quest-ul ajunge la fani în Fan Pass.
-4. **Răsplătim:** la destinație, fanul rezolvă un indiciu și primește puncte.
-5. **Măsurăm:** harta se echilibrează, iar sponsorul vede câți oameni i-a adus fiecare quest.
+1. **Vedem:** heatmap-ul din locațiile celor cu aplicația, aglomerarea zonelor din plăți și din declarațiile echipelor, timpul de așteptare din plăți și din camerele de la cozi.
+2. **Decidem:** codul găsește unde e prea plin și unde e loc, iar AI-ul alege ce trimitem: un pont sau un quest.
+3. **Trimitem:** pontul ajunge la cei din jurul unei cozi lungi („la Berăria se așteaptă 2 minute”), iar quest-ul la cei care se plimbă („artist nou la Central Stage”), prin aplicația NIBIRU.
+4. **Răsplătim:** pontul aduce timp câștigat, iar punctele intră la plata de la noua casă. Quest-ul aduce puncte și un beneficiu la destinație, după ce fanul rezolvă un indiciu.
+5. **Măsurăm:** comparăm aceeași seară cu și fără intervenții: cozile, vânzările pierdute, publicul de la scenă, vizitele la sponsori.
 
 Aceeași buclă merge și la plecare. În loc să aștepte o oră în parcare, fanul se pune la coada virtuală pentru autobuz și rămâne în festival până îi vine rândul.
 
-Fan Pass-ul e locul în care se adună tot: nivelul, punctele, puzzle-urile, reducerile și trofeele. De asta are sens ca fanul să-l deschidă și să răspundă la quest-uri.
+Fan Pass-ul e locul în care se adună tot: nivelul, punctele, puzzle-urile, reducerile și trofeele. De asta are sens ca fanul să-l deschidă și să răspundă la ponturi și quest-uri.
 
 ## Ce arătăm juriului
 
-NIBIRU poate aduce public acolo unde lipsește: nicio scenă nu mai cântă pentru un câmp gol, iar fiecare sponsor vede, din plăți, câți oameni i-a adus fiecare quest. Din plățile cashless vedem unde e lumea. Când o zonă se umple, AI-ul trimite o parte din oameni, prin quest-uri cu puncte în Fan Pass, spre scena sau sponsorul care au nevoie de ei. Fanul câștigă puncte și stă mai puțin la coadă.
+Din plățile cashless și din senzorii de coadă, NIBIRU vede unde e prea plin și unde e loc. Celor din jurul unei cozi lungi le spune unde se servește mai repede. Celor care se plimbă le propune un quest spre scena sau sponsorul care au nevoie de public. Nimeni nu primește altceva decât ce caută: cine e flămând primește un bar, nu un concert. Efectul se măsoară pe aceeași seară, cu și fără intervenții: cozi mai scurte, vânzări salvate, public la scena mică, vizite la sponsori.
 
 La final de noapte, același motor organizează plecarea. Fanul se pune la coada virtuală pentru autobuz, vede la ce oră pleacă și primește un mesaj când trebuie să pornească spre stație. Până atunci rămâne în festival, la ultimul set sau la un bar. Cea mai tare noapte a verii nu trebuie să se termine așteptând într-o parcare.
 
 **Pentru întrebările juriului:**
 - **„La scene nu există POS. De unde știți câți oameni sunt?”** Din declarațiile echipei de la scenă și din scanările quest-urilor. Pe viitor, se pot adăuga camere sau senzori la intrări.
 - **„Cum știți câți oameni stau la coadă la bar?”** Plățile arată cât de repede servește barul, iar o cameră deasupra cozii numără oamenii. Din cele două iese timpul de așteptare. În demo, camera e simulată, la fel ca plățile.
-- **„Chiar se mută oamenii pentru puncte?”** Nu îi mutăm pe cei de la headliner, ci pe cei care stau la coadă sau se plimbă. Quest-ul se oprește înainte ca zona țintă să se umple.
+- **„Cum știți cine stă la coadă?”** Nu știm și nu ghicim. Știm unde e coadă, din plăți și senzori, și cine e în jurul zonei, din aplicația NIBIRU cu locația pornită. Trimitem mesajul pe zonă, iar oamenii aleg singuri: cel flămând de la coadă îl folosește, cel care trece pe acolo îl ignoră.
+- **„Chiar se mută oamenii pentru puncte?”** Pentru puncte se mută puțini: cei care oricum se plimbă. Cei de la coadă se mută pentru că le spunem unde e mai scurtă, iar asta e în interesul lor. În simulare, rata de acceptare a quest-urilor e prudentă (10–15%) și arătăm că efectul există și așa. Nu îi mutăm pe cei de la un set, iar intervenția se oprește înainte ca ținta să se umple.
 - **„Cine plătește?”** Traficul adus la sponsori devine ceva ce NIBIRU poate vinde, măsurat prin plăți.
 - **„Ce se întâmplă dacă cineva nu vine la autobuz?”** Locul lui trece la următorul din coadă, ca la standby, iar el urcă primul în autobuzul următor.
 
@@ -41,8 +42,9 @@ La final de noapte, același motor organizează plecarea. Fanul se pune la coada
 
 | Nivel | Ce intră |
 |---|---|
-| **Complet**, funcționează live | Zonele și simulatorul, heatmap-ul, timpii de așteptare, motorul de quest-uri cu Claude, cardul de quest din telefon, punctele, panoul organizatorului cu efectul fiecărui quest, coada virtuală la autobuz |
+| **Complet**, funcționează live | Zonele și simulatorul, heatmap-ul, timpii de așteptare, motorul de ponturi și quest-uri cu Claude, cardurile pontului și quest-ului din telefon, punctele, panoul organizatorului cu efectul intervențiilor față de aceeași seară fără ele, coada virtuală la autobuz |
 | **Minimal**, date fixe, fără logică completă | Restul Fan Pass-ului: nivelul și beneficiile lui, trofeele, reducerile din universul NIBIRU, jocul de indicii din pre-sezon, istoricul punctelor |
+
 ## Forma finală
 
 **Ca produs, nu e o aplicație nouă.** Fanii o primesc în aplicația NIBIRU pe care o au deja, cu programul, harta și notificările: un card Fan Pass în Wallet și culoarea zonelor pe harta existentă. Echipa NIBIRU folosește un panou web în centrul de operațiuni. Același motor poate intra și în aplicația Beach, Please!.
@@ -51,20 +53,20 @@ La final de noapte, același motor organizează plecarea. Fanul se pune la coada
 
 | Ruta | Pentru cine | Ce arată |
 |---|---|---|
-| `/` | Organizatorul, pe desktop și pe proiector | Harta 2D cu heatmap-ul, zonele și cozile, butoanele de scenariu, quest-urile și efectul lor, plecarea (coada virtuală, autobuzele, coada de la stație); în dreapta, telefonul fanului |
+| `/` | Organizatorul, pe desktop și pe proiector | Harta 2D cu heatmap-ul, zonele și cozile, butoanele de scenariu, ponturile și quest-urile cu efectul lor, plecarea (coada virtuală, autobuzele, coada de la stație); în dreapta, telefonul fanului |
 | `/app` | Fanul, pe telefon | Ecranele fanului, ca un tab din aplicația NIBIRU |
 
 Telefonul din panou și `/app` folosesc aceleași componente. Juriul poate deschide `/app` pe telefon dintr-un QR; fără server, acolo rulează o simulare separată.
 
 **Ecranele fanului: două tab-uri, Hartă și Wallet.**
-- **Hartă, „ce fac acum”:** culoarea fiecărei zone, minutele de coadă la baruri și quest-ul activ, cu drumul până la destinație. Quest-ul vine ca notificare și deschide harta. Indiciul de la destinație se deschide din cardul quest-ului.
+- **Hartă, „ce fac acum”:** culoarea fiecărei zone, minutele de coadă la baruri, pontul sau quest-ul activ, cu drumul până la destinație. Amândouă vin ca notificare și deschid harta. Indiciul de la destinație se deschide din cardul quest-ului.
 - **Wallet, „cum intru, cum plec”:** biletul, cardul Fan Pass și, la final de noapte, cardul de autobuz.
 - **Fan Pass, „ce am câștigat”,** deschis din cardul lui din Wallet: nivelul, punctele, istoricul, trofeele, reducerile și jocul de indicii.
 
 **Fiecare lucru stă într-un singur loc:**
-- quest-ul complet apare doar pe hartă; în Fan Pass e un singur rând, „1 quest activ”, care duce la hartă;
+- pontul și quest-ul complet apar doar pe hartă; în Fan Pass e un singur rând, „1 quest activ”, care duce la hartă;
 - istoricul apare doar în Fan Pass: ultimele 2–3 rânduri, apoi „Tot istoricul”;
-- la finalul unui quest apare un mesaj scurt, „+150 puncte”, care duce în Fan Pass;
+- la finalul unui pont sau quest apare un mesaj scurt, „+150 puncte”, care duce în Fan Pass;
 - fanul nu vede heatmap-ul, ci doar culoarea zonei și minutele de coadă. Heatmap-ul, cu oamenii și cifrele, e pentru organizator.
 
 ## Cine ce face
@@ -74,7 +76,7 @@ Telefonul din panou și `/app` folosesc aceleași componente. Juriul poate desch
 | Schelet, `zones.ts`, store-ul comun | Indiciul de la destinația quest-ului |
 | Simulatorul și estimarea din plăți | Cardul cu jocul de indicii din Fan Pass |
 | Harta 2D, heatmap-ul și timpii de așteptare | |
-| Motorul de quest-uri și ruta către Claude | |
+| Motorul de ponturi și quest-uri și ruta către Claude | |
 | Fan Pass-ul minimal | |
 | Coada virtuală la autobuz | |
 
@@ -82,19 +84,21 @@ Telefonul din panou și `/app` folosesc aceleași componente. Juriul poate desch
 
 - **O singură aplicație Next.js**, fără bază de date: Next.js 16.4.6, React 19.3, Tailwind 4.3, shadcn/ui, Zustand 5, `motion`, `lucide-react`, cu pnpm. Folosim versiuni apărute de cel puțin două săptămâni, ca să nu pierdem timp cu bug-uri din versiunile noi.
 - **Simulatorul e TypeScript simplu, fără React.** Rulează în browser, cu un seed fix (un generator de 10 rânduri, fără bibliotecă), și cu un pas de timp fix, ca scenariul să iasă identic de fiecare dată. La fiecare secundă reală trece un minut de festival.
-- **Store-ul (Zustand) primește un rezumat de două ori pe secundă:** aglomerarea zonelor, cozile, quest-urile. Desenul hărții citește direct din simulator, la fiecare cadru, ca React să nu se redeseneze de 60 de ori pe secundă.
-- **Heatmap-ul e un canvas** desenat cu `simpleheat` (2 KB, autorul Leaflet) din pozițiile oamenilor simulați, peste harta oficială 2D a festivalului, pe care desenăm zonele.
-- **O singură rută pe server, `/api/quest`**, apelează Claude, ca cheia să nu ajungă în browser. Ruta nu păstrează nimic între apeluri.
+- **Store-ul (Zustand) primește un rezumat de două ori pe secundă:** aglomerarea zonelor, cozile, ponturile și quest-urile active. Desenul hărții citește direct din simulator, la fiecare cadru, ca React să nu se redeseneze de 60 de ori pe secundă.
+- **Heatmap-ul e un canvas** desenat cu `simpleheat` (2 KB, autorul Leaflet) din locațiile celor cu aplicația NIBIRU (în simulare, 40% dintre oameni), peste harta oficială 2D a festivalului, pe care desenăm zonele.
+- **O singură rută pe server, `/api/quest`**, apelează Claude pentru ponturi și quest-uri, ca cheia să nu ajungă în browser. Ruta nu păstrează nimic între apeluri.
 - **Ecranul organizatorului și telefonul fanului** stau pe aceeași pagină, cu telefonul desenat în dreapta. Telefonul arată ecranele din `/app`, cu aceleași componente.
 
 ```
 src/data/zones.ts            zonele, casele de marcat, programul scenelor (contractul cu Sebi)
 src/sim/                     simulatorul și estimarea din plăți, fără React
 src/store/festival.ts        starea comună (Zustand)
-src/quests/planner.ts        alege mutările posibile, în cod
+src/quests/planner.ts        găsește ponturile și quest-urile posibile, în cod
 src/exit/                    coada virtuală la autobuz
-src/app/api/quest/route.ts   Claude alege una și scrie quest-ul
-src/components/map2d/        harta 2D și heatmap-ul (Marian)src/app/page.tsx             ecranul organizatorului, cu telefonul alături
+src/app/api/quest/route.ts   Claude alege una și scrie textul
+src/components/map/          baza hărții oficiale și editorul de pini (Sebi)
+src/components/map2d/        heatmap-ul și zonele peste hartă (Marian)
+src/app/page.tsx             ecranul organizatorului, cu telefonul alături
 src/app/app/                 ecranele fanului: Hartă, Wallet, Fan Pass
 src/components/fan/          componentele ecranelor fanului, folosite și în telefonul din panou
 ```
@@ -117,11 +121,11 @@ interface Zone {
 }
 ```
 
-Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1 = plină), `waitMin` și quest-urile active. Mai folosiți în comun:
+Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1 = plină), `waitMin`, apoi ponturile și quest-urile active (`interventions`). Mai folosiți în comun:
 - `heatColor(load)`, ca harta, panoul organizatorului și Fan Pass-ul să folosească aceleași culori;
-- `addPoints(source, amount, label)`, prin care quest-urile și indiciile adaugă puncte în Fan Pass.
+- `addPoints(source, amount, label)`, prin care ponturile, quest-urile și indiciile adaugă puncte în Fan Pass.
 
-**Zonele demo** (în jur de 12, după harta oficială): NIBIRU Arena, NIBIRU Central Stage, Berăria, The Fool (stand-up), Food Corner, Promenada și Fashion Street, Parcul de distracții, Muzeul Planetelor, trei standuri de sponsori, intrarea.
+**Zonele demo:** 17 zone simulate din cele 25 de locații de pe harta oficială. Sunt NIBIRU Arena, NIBIRU Central Stage, Berăria, The Fool (stand-up), Food Corner, Promenada și Fashion Street, Parcul de distracții, Muzeul Planetelor, trei standuri de sponsori, patru baruri și două intrări. Celelalte locații sunt doar pini pe hartă.
 
 ## Simulatorul
 
@@ -129,7 +133,9 @@ Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1
 - **Pas de timp fix.** Simulatorul avansează mereu cu câte 5 secunde de festival, oricât de repede desenează laptopul; desenul doar umple mișcarea dintre pași. Același seed dă același rezultat pe orice laptop.
 - **Ce îi mișcă.** Fiecare zonă are o atracție care se schimbă după program (cine cântă și când). Din câteva în câteva minute, fiecare om alege unde merge, după atracție și distanță. Unii se fac flămânzi sau însetați și se duc la un bar.
 - **Nu știu ce se întâmplă în alte zone.** Oamenii aleg fără să vadă unde e aglomerat; văd doar coada din fața lor. Exact golul ăsta îl umple Fan Pass-ul.
-- **Nu oricine poate fi mutat.** Cine se uită la un concert rămâne pe loc. Quest-ul îi atinge doar pe cei care stau la coadă sau se plimbă.
+- **Nu oricine poate fi mutat.** Cine se uită la un set rămâne pe loc. Ponturile ajung la cei din jurul unei zone aglomerate, quest-urile la cei care se plimbă sau ies de la un set.
+- **Aplicația.** Doar o parte dintre oameni au aplicația NIBIRU cu locația și notificările pornite: în simulare, 40%. Numai ei primesc ponturi și quest-uri, cel mult unul la 30 de minute.
+- **Reacția.** Pontul e acceptat dacă drumul plus coada nouă e mult mai scurt decât coada de acum, pentru că e în interesul omului. Quest-ul e acceptat rar: aproape niciodată de cei flămânzi și de 10–15% dintre ceilalți, mai des când punctele sunt multe și drumul scurt.
 - **Plățile.** Fiecare casă de marcat servește în jur de 1,5 plăți pe minut. Fiecare plată devine un eveniment cu zona, casa și suma, exact ca de la un POS real.
 - **Senzorii de coadă.** La fiecare bar și la Food Corner, un senzor simulat, ca o cameră deasupra cozii, numără o dată pe minut câți oameni stau la coadă.
 - **Renunțarea la coadă.** Fiecare om are o răbdare. Dacă așteptarea trece de ea, pleacă fără să cumpere, iar simulatorul numără aceste vânzări pierdute.
@@ -137,27 +143,82 @@ Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1
 
 **Cifrele țintă, verificate de un test.** Un test (Vitest) rulează scenariul fără ecran și verifică:
 - în timpul headlinerului, coada de la Food Corner e scurtă (cel mult 5 minute); la 23:10, după ce mulțimea a ajuns de la Arena, a urcat la aproximativ 20 de minute (15–30) și zona e roșie, iar Central Stage rămâne sub 20% până la 23:30, fără quest;
-- la 15 minute după quest, coada de la Food Corner e sub 8 minute, iar Central Stage trece de 40%;
-- vânzările pierdute din cauza cozilor scad după quest;
+- aceeași seară, cu același seed, rulată cu și fără intervenții: cu intervenții, coada de la Food Corner e mai scurtă, se pierd mai puține vânzări, Central Stage trece de 40% (față de sub 20% fără), iar sponsorii primesc mai multe vizite. Comparăm cu aceeași seară, nu cu un prag fix, pentru că fără intervenții coada scade și singură: de la 27 de minute la 23:10, la 10 la 23:25;
+- în primele minute după headliner, pontul mută o parte din coada de la Bar Arena la barurile cu loc, iar coada de la Bar Arena e mai scurtă decât fără pont;
 - la plecare, fără coada virtuală, la stație se stă aproape o oră; cu ea, sub 15 minute, iar barurile vând mai mult în ultima oră.
 
 Reglăm parametrii până trece testul. Orice schimbare care strică demo-ul se vede imediat.
 
 **Estimarea.** Harta nu arată ce știe simulatorul, ci ce s-ar vedea în realitate:
 - **timpul de așteptare** = oamenii de la coadă, numărați de senzor, ÷ plățile pe minut, din casele de marcat (legea lui Little);
-- **aglomerarea zonei** vine din ritmul plăților, iar la scene, din declarațiile echipei și din scanările quest-urilor;
+- **aglomerarea zonelor cu case de marcat** = coada numărată + k × plățile pe minut, cu k calibrat din serile trecute (la noi, din alte seed-uri decât cel al demo-ului);
+- **aglomerarea scenelor și a experiențelor** vine din declarațiile echipei (0, 25, 50, 75 sau 100%) și din indiciile rezolvate la quest-uri;
+- **oamenii din festival** vin din scanările la porți, iar **heatmap-ul** din locațiile din aplicație;
 - **pragurile:** peste 85% zona e roșie, sub 30% e considerată goală.
 
-## Motorul de quest-uri
+## Motorul: ponturi și quest-uri
 
-1. **Codul găsește mutările posibile.** Pentru fiecare zonă roșie caută ținte: scene cu public puțin în timpul unui concert sau sponsori aflați departe. Păstrează doar mutările care respectă limitele: un buget de puncte pe oră, un număr maxim de quest-uri active, niciun traseu printr-o zonă roșie, loc suficient la țintă. Tot codul calculează câți oameni mutăm și câte puncte dăm, după distanță și urgență. Rămân 3–5 variante.
-2. **Claude alege una și scrie quest-ul.** Primește zonele, variantele și contextul (cine cântă acum, ce oferă sponsorul, ora) și răspunde cu JSON validat după o schemă: varianta aleasă, titlul, textul pentru fan și, pentru organizator, o propoziție despre de ce a ales-o. Punctele rămân cele din cod. Codul verifică că varianta există și respinge orice altceva.
+**Două intervenții, pentru oameni diferiți.** Cine stă la coadă la mâncare vrea să mănânce: nu-l trimiți la o scenă. Cine se plimbă n-are un scop anume: pe el îl poți trimite la o scenă sau la un sponsor.
+
+| | **Pont** | **Quest** |
+|---|---|---|
+| Pentru cine | cei din jurul unei zone cu coadă mare | cei din zonele liniștite, de pe alei, cei care ies de la un set |
+| Ce primesc | același lucru, în altă parte: „La Berăria se așteaptă 2 minute, aici 25.” | ceva de făcut: „Artist nou la Central Stage: 150 de puncte și loc în față.” |
+| De ce acceptă | timpul câștigat | punctele și beneficiul de la destinație |
+| Dovada că a ajuns | plata cu brățara la noua casă, în 20 de minute; punctele intră automat, fără QR | indiciul de pe ecranul scenei sau al standului |
+| Ce rezolvă | cozile și vânzările pierdute | scena goală și traficul la sponsori |
+
+**Cine primește ce.** Nu știm cine stă la coadă și nici nu ghicim:
+
+| Ce știm | De unde | Cât de precis |
+|---|---|---|
+| Unde e aglomerat și cât se așteaptă | plățile și senzorii de coadă | sigur, pe zone |
+| Cine e în jurul unei zone | aplicația NIBIRU, cu locația pornită | pe zone, doar pentru cine are aplicația |
+| Cine stă la coadă sau cui îi e foame | nu se poate ști | — |
+
+De aceea trimitem mesajul pe zonă, iar oamenii aleg singuri. Pontul despre mâncare îl folosește cel flămând de la coadă, iar cel care doar trece pe acolo îl ignoră. Quest-ul spre Central Stage îl acceptă cine vrea muzică, iar cel flămând îl ignoră.
+
+Reguli pentru mesaje:
+- nimeni nu primește nimic cât e la un set la care se uită;
+- fiecare om primește cel mult un mesaj la 30 de minute.
+
+**Situațiile pe care le tratează:**
+1. **O coadă lungă, cu loc liber în altă parte.** În primele minute după headliner, Bar Arena ajunge la 35 de minute, iar Berăria e la 0 și Bar Central la sub 5. Motorul trimite un pont spre barurile cu loc.
+2. **Toate cozile pline.** După 23:08, toate barurile și Food Corner au 25–33 de minute de coadă. Un pont spre alt bar nu mai ajută, așa că pontul spune când scade coada („acum 25 de minute, pe la 23:30 cam 10”), calculat din ritmul în care scade în ultimele minute. Celor care nu se grăbesc le dă un motiv să aștepte în altă parte: quest-ul de la punctul 3.
+3. **O scenă goală în timpul unui set.** La 23:00, Central Stage are un artist nou și sub 20% public. Motorul trimite un quest celor care ies de la Arena și celor de pe alei.
+4. **Un sponsor fără vizitatori.** De exemplu, Nova Bank are ~20%. Motorul trimite un quest celor de pe alei.
+5. **Plecarea:** coada virtuală la autobuz (secțiunea următoare).
+
+**Pașii:**
+1. **Codul găsește intervențiile posibile.**
+   - Pentru fiecare zonă cu casă de marcat și coadă lungă, caută zone de același fel unde drumul plus coada e cu cel puțin 10 minute mai scurt. Dacă găsește, propune un pont spre ele. Dacă nu, propune un pont despre când scade coada.
+   - Pentru fiecare scenă cu un set în desfășurare și fiecare sponsor sub 30%, propune un quest pentru zonele liniștite din jur și pentru ieșirea de la un set.
+   - Păstrează doar variantele care respectă limitele: un buget de puncte pe oră, un număr maxim de intervenții active, loc suficient la țintă.
+   - Tot codul calculează cui ajunge fiecare variantă, câți ar accepta și câte puncte se dau. Rămân 3–5 variante.
+2. **Claude alege și scrie.** Primește zonele, variantele și contextul: cine cântă acum, ce oferă sponsorul, ora. Răspunde cu JSON validat după o schemă:
+   - varianta aleasă;
+   - titlul și textul pentru fan;
+   - pentru organizator, o propoziție despre de ce a ales-o.
+
+   Punctele rămân cele din cod. Codul verifică că varianta există și respinge orice altceva.
    - Apelul: `client.messages.parse()` cu `output_config.format: zodOutputFormat(schema)`, modelul `claude-opus-5-5` cu efort `low`, ca să răspundă repede, plus `fallbacks` pe server în caz de refuz.
-   - Dacă răspunsul nu vine în 8 secunde, quest-ul pornește cu un text-șablon, ca demo-ul să nu se blocheze.
-3. **Quest-ul pornește automat.** Îl primesc oamenii din zona sursă care pot fi mutați: cei de la coadă și cei care se plimbă. O parte acceptă, în funcție de puncte și de distanță, și pleacă spre țintă.
-4. **La destinație**, fanul rezolvă indiciul de pe ecranul scenei sau al standului și primește punctele. Indiciul dovedește că a ajuns.
-5. **Quest-ul se oprește singur** când ținta trece de 70%, când s-a atins numărul de oameni sau când expiră.
-6. **Organizatorul vede** quest-urile active, câți au acceptat și câți au ajuns, cum scade sursa și crește ținta, punctele date, vânzările pierdute din cauza cozilor și vizitele aduse fiecărui sponsor.
+   - Dacă răspunsul nu vine în 8 secunde, intervenția pornește cu un text-șablon, ca demo-ul să nu se blocheze.
+3. **Intervenția pornește.** Ajunge la cei care au aplicația, în zonele țintite: pentru un pont, zona aglomerată și aleile din jur; pentru un quest, zonele liniștite și ieșirea de la un set. Fiecare decide după starea lui (vezi „Reacția” la simulator).
+4. **Dovada și răsplata.** La pont, plata cu brățara la noua casă dovedește că omul a ajuns, iar punctele intră automat. La quest, fanul rezolvă indiciul de la destinație și primește punctele și beneficiul.
+5. **Intervenția se oprește singură:**
+   - pontul, când diferența de coadă scade sub 10 minute sau ținta se umple;
+   - quest-ul, când ținta trece de 70%, când s-a atins numărul de oameni sau când expiră.
+6. **Organizatorul vede:**
+   - intervențiile active: câți le-au primit, câți au acceptat și câți au ajuns;
+   - cum se schimbă cozile și ținta;
+   - punctele date, vânzările salvate și cele pierdute, vizitele aduse fiecărui sponsor;
+   - comparația cu aceeași seară fără intervenții, din simulator.
+
+**Recompensa:**
+- **Punctele au o valoare fixă:** 500 de puncte înseamnă o băutură. Catalogul complet vine în faza 6.
+- **Pontul dă puține puncte (30–50),** pentru că recompensa lui e timpul câștigat.
+- **Quest-ul dă 100–200 de puncte,** după distanță și urgență, plus un beneficiu la destinație: loc în față la scenă sau o reducere la sponsor. Beneficiul îl plătește cine are nevoie de public.
+- **Un buget de puncte pe oră** ține costul sub control pentru NIBIRU.
 
 ## Coada virtuală la autobuz
 
@@ -173,7 +234,11 @@ Nu facem traficul mașinilor, orarul trenurilor sau cumpărarea biletului de aut
 
 ## Fan Pass, în Wallet
 
-**Partea care funcționează:** cardul quest-ului activ, cu drumul până la destinație, indiciul de rezolvat, punctele care intră în sold și bara de nivel care crește. La final de noapte, cardul de autobuz: locul în coadă, ora plecării și mesajul de plecare.
+**Partea care funcționează:**
+- **cardul pontului:** unde se servește mai repede, cât se așteaptă acolo, drumul și punctele care intră la plată;
+- **cardul quest-ului:** drumul până la destinație, indiciul de rezolvat, punctele și beneficiul;
+- **soldul de puncte și bara de nivel,** care cresc;
+- **la final de noapte, cardul de autobuz:** locul în coadă, ora plecării și mesajul de plecare.
 
 **Partea minimală, cu date fixe:**
 - **Nivelul**, cu beneficiile lui. XP-ul vine din vizite (scanarea la intrare), ca la Booking Genius, unde contează numărul de sejururi, nu suma.
@@ -190,9 +255,9 @@ Fiecare fază se termină cu ceva ce se poate arăta. La finalul ei, facem commi
 |---|---|---|---|---|
 | **0. Schelet și contract** | sâm. 11:45–12:30 | Marian | Aplicația Next.js, shadcn/ui, Zustand, `zones.ts` cu zonele, store-ul cu date fixe, `heatColor`, pagina organizatorului cu loc pentru hartă și telefon, ruta `/app` cu cele două tab-uri goale | Sebi poate citi zonele și aglomerarea din store |
 | **1. Simulator și heatmap 2D** | 12:30–15:30 | Marian | Simulatorul, harta 2D cu zonele, heatmap-ul, timpii de așteptare, controalele de timp, butonul „Se termină concertul de la Arena” | Testul scenariului trece pentru vârf: la apăsarea butonului, Food Corner se înroșește și cozile cresc, la fel de fiecare dată |
-| **2. Estimarea din semnale** | 15:30–16:00 | Marian | Calculul din plăți și din senzorii de coadă, plus un ecran simplu pentru declarațiile echipelor de la scene | Ce apare pe hartă vine din plăți, senzori și declarații, nu direct din simulator |
-| **3. Motorul de quest-uri** | 16:00–19:00 | Marian | Planificatorul, ruta către Claude, textul-șablon, reacția oamenilor, oprirea automată, panoul organizatorului | Scenariul merge cap-coadă (vârf, quest, mutare, echilibrare), și cu Claude, și fără internet, iar testul trece și pentru cifrele de după quest |
-| **4. Quest-ul în telefon** | 19:00–19:45 | Marian, Sebi | Cardul quest-ului, indiciul de la destinație, punctele, bara de nivel | În telefon se vede quest-ul de la primire până la puncte |
+| **2. Estimarea din semnale** | 15:30–16:00 | Marian | Semnalele separate de seara simulată (plăți, camere, declarații, porți, locații din aplicație), estimarea calibrată, ecranul de declarații | Tot ce vede organizatorul și ce citește motorul vine din semnale, iar testele arată cât greșește estimarea |
+| **3. Ponturi și quest-uri** | 16:00–19:00 | Marian | Planificatorul de ponturi și quest-uri, ruta către Claude, textul-șablon, aplicația și reacția oamenilor în simulator, dovada și punctele, oprirea automată, panoul organizatorului cu comparația | Scenariul merge cap-coadă (vârf, pont și quest, mutare, echilibrare), și cu Claude, și fără internet, iar testul compară aceeași seară cu și fără intervenții |
+| **4. Pontul și quest-ul în telefon** | 19:00–19:45 | Marian, Sebi | Cardul pontului, cardul quest-ului, indiciul de la destinație, punctele, bara de nivel | În telefon se văd un pont și un quest de la primire până la puncte |
 | **5. Predarea anticipată** | 19:45–20:30 | amândoi | Deploy pe Vercel, un README scurt și ce mai cere predarea | Bucla principală merge pe link-ul public și e predată, cel târziu la 22:00 |
 | **6. Restul Fan Pass-ului** | 20:30–22:00 | Marian, Sebi | Nivelul cu beneficiile lui, trofeele, reducerile, jocul de indicii din pre-sezon, istoricul punctelor, toate cu date fixe | Fan Pass-ul arată complet |
 | **7. Coada virtuală la autobuz** | 22:00–00:00 | Marian | Plecarea în simulator, coada virtuală, estimarea orei, mesajul de plecare, îmbarcarea, ofertele ca fanul să mai rămână, cardul de autobuz din Fan Pass | La 02:50, fanul se pune la coadă, vede ora autobuzului, primește mesajul și urcă, iar testul arată coada de la stație sub 15 minute |
@@ -201,9 +266,9 @@ Fiecare fază se termină cu ceva ce se poate arăta. La finalul ei, facem commi
 | Somn pe rând | 03:30–06:30 | | | |
 | **9. Predarea finală** | dum. 06:30–09:30 | amândoi | Pitch repetat de 3 ori, video de rezervă, README, ultimul deploy, link-urile de predare | Totul e trimis până la 09:30 (termenul e la 10:00) |
 
-**Predarea anticipată, între 20:00 și 22:00.** Până atunci trebuie să meargă bucla principală, pe un link public: heatmap-ul, vârful de la 23:00, quest-ul ales de Claude, mutarea oamenilor și punctele în telefon. Ținta e 20:30, ca să rămână rezervă până la 22:00. Restul Fan Pass-ului și coada virtuală la autobuz vin după.
+**Predarea anticipată, între 20:00 și 22:00.** Până atunci trebuie să meargă bucla principală, pe un link public: heatmap-ul, vârful de la 23:00, pontul și quest-ul alese de Claude, mutarea oamenilor și punctele în telefon. Ținta e 20:30, ca să rămână rezervă până la 22:00. Restul Fan Pass-ului și coada virtuală la autobuz vin după.
 
-Dacă faza 3 întârzie, faza 4 se reduce la cardul quest-ului și puncte, fără indiciu, ca predarea anticipată să nu se mute. Dacă la 22:00 suntem în urmă, faza 7 se reduce la cardul de autobuz cu date fixe, iar plecarea rămâne o replică în pitch.
+Dacă faza 3 întârzie, faza 4 se reduce la cardurile pontului și quest-ului și la puncte, fără indiciu, ca predarea anticipată să nu se mute. Dacă la 22:00 suntem în urmă, faza 7 se reduce la cardul de autobuz cu date fixe, iar plecarea rămâne o replică în pitch.
 
 **Ce face Sebi în paralel:** componenta de indiciu de la destinație, gata la 19:00 pentru faza 4, apoi cardul cu jocul de indicii din Fan Pass. Ecranele lui intră în `/app`, în același repository: indiciul se deschide din cardul quest-ului de pe hartă, iar jocul de indicii e o secțiune din pagina Fan Pass. Ne sincronizăm la finalul fazelor 0, 3 și 6.
 
@@ -213,7 +278,7 @@ Dacă faza 3 întârzie, faza 4 se reduce la cardul quest-ului și puncte, făr�
 
 | Dacă | Atunci |
 |---|---|
-| Claude răspunde greu sau deloc | Quest-ul pornește cu textul-șablon |
+| Claude răspunde greu sau deloc | Pontul sau quest-ul pornește cu textul-șablon |
 | Pică internetul în sală | Rulăm local (`pnpm build`, apoi `pnpm start`) și avem video de rezervă |
 | Laptopul nu ține animația | Scădem numărul de oameni simulați |
 
@@ -221,6 +286,7 @@ Dacă faza 3 întârzie, faza 4 se reduce la cardul quest-ului și puncte, făr�
 
 - **Cu Sebi:** ce preia în timpul eliberat de harta 3D și cum își mută pagina în `/app`.
 - **Predarea anticipată:** ce trebuie predat exact (link, repository, descriere, video) și ora limită.
+- **Beneficiile de la destinație:** ce oferă fiecare scenă și fiecare sponsor la un quest (loc în față, reducere) și dacă 500 de puncte pentru o băutură e valoarea potrivită.
 - **Cheia pentru Claude:** `ant` nu e instalat pe laptop, deci punem `ANTHROPIC_API_KEY` în `.env.local` (care nu intră în git) și în setările proiectului de pe Vercel.
 
 ## Surse

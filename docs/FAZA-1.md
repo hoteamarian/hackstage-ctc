@@ -121,9 +121,9 @@ scripts/sim.report.ts      `pnpm sim:report`: seara minut cu minut și banii pe 
 
 ## Pentru faza 3
 
-**Fără quest, coada de la Food Corner scade singură:** 27 de minute la 23:10, 16 la 23:20 și 10 la 23:25. Ținta din plan, „la 15 minute după quest, coada de la Food Corner e sub 8 minute”, s-ar putea atinge aproape fără quest. Testul fazei 3 trebuie deci să compare aceeași seară, cu același seed, cu quest și fără quest. Quest-ul trebuie să facă o diferență clară: coada mai scurtă, Central Stage peste 40% față de sub 20% și mai puține vânzări pierdute.
+**Fără quest, coada de la Food Corner scade singură:** 27 de minute la 23:10, 16 la 23:20 și 10 la 23:25. Ținta din plan, „la 15 minute după quest, coada de la Food Corner e sub 8 minute”, s-ar putea atinge aproape fără quest. Testul fazei 3 trebuie deci să compare aceeași seară, cu același seed, cu și fără intervenții. Intervențiile trebuie să facă o diferență clară: coada mai scurtă, Central Stage peste 40% față de sub 20% și mai puține vânzări pierdute.
 
-**Cine poate fi mutat de un quest:** cei de la coadă, cei care se plimbă pe alei și cei care merg între zone. Cei aflați la o scenă în timpul unui set puternic nu pot fi mutați.
+**Cine poate fi mutat și cu ce:** cei din jurul unei cozi lungi primesc un pont spre un loc de același fel cu coadă mai scurtă, iar cei care se plimbă pe alei sau ies de la un set primesc un quest spre o scenă sau un sponsor (`docs/PLAN.md`, „Motorul: ponturi și quest-uri”). Cei aflați la o scenă în timpul unui set puternic nu primesc nimic.
 
 ## Ce nu intră în faza 1
 
