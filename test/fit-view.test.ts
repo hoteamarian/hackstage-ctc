@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAP_ASPECT } from "@/data/map";
-import { centerOnView } from "@/components/map/fit-view";
+import { centerOnView, pinScaleFor } from "@/components/map/fit-view";
 
 describe("centerOnView", () => {
   it("centers (50, 50) at scale 2 when viewport aspect matches MAP_ASPECT", () => {
@@ -31,5 +31,20 @@ describe("centerOnView", () => {
     expect(view.left).toBe(-50);
     // (100 - 20) / 2 - 2 * 1 * 50 = 40 - 100 = -60, within [80 - 200, 0]
     expect(view.top).toBe(-60);
+  });
+});
+
+describe("pinScaleFor", () => {
+  it("stays at 1 when printed pin is smaller than base pin", () => {
+    expect(pinScaleFor(1, 390)).toBe(1);
+  });
+
+  it("matches printed pin size at max zoom on phone and desktop", () => {
+    expect(pinScaleFor(8, 390)).toBe(2.031);
+    expect(pinScaleFor(8, 1200)).toBe(6.25);
+  });
+
+  it("returns 1 when viewport width is 0 or invalid", () => {
+    expect(pinScaleFor(3, 0)).toBe(1);
   });
 });

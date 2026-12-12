@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
@@ -19,6 +20,7 @@ import {
   coverView,
   fitView,
   fullMapView,
+  pinScaleFor,
   type FitPoint,
   type FitViewOpts,
   type ViewTransform,
@@ -589,11 +591,14 @@ export function RouteMap({
       <div
         ref={layerRef}
         className="absolute will-change-transform transition-[left,top,width] duration-500 ease-out-quart"
-        style={{
-          width: `${view.scale * 100}%`,
-          left: `${view.left}%`,
-          top: `${view.top}%`,
-        }}
+        style={
+          {
+            width: `${view.scale * 100}%`,
+            left: `${view.left}%`,
+            top: `${view.top}%`,
+            "--pin-scale": pinScaleFor(view.scale, viewportSize.width),
+          } as CSSProperties
+        }
       >
         <MapBase className="rounded-none" quiet={quietMap}>
           {path && path.points.length >= 2 && (

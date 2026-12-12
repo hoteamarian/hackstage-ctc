@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { MAP_ASPECT } from "@/data/map";
-import { centerOnView, clampTransform, type ViewTransform } from "./fit-view";
+import { centerOnView, clampTransform, pinScaleFor, type ViewTransform } from "./fit-view";
 
 interface UseMapGesturesOpts {
   viewportRef: RefObject<HTMLDivElement | null>;
@@ -113,10 +113,14 @@ export function useMapGestures({
         layer.style.width = `${v.scale * 100}%`;
         layer.style.left = `${v.left}%`;
         layer.style.top = `${v.top}%`;
+        const vw = rectRef.current?.width || viewportRef.current?.clientWidth || 0;
+        if (vw > 0) {
+          layer.style.setProperty("--pin-scale", String(pinScaleFor(v.scale, vw)));
+        }
         layer.style.transform = "";
       }
     },
-    [layerRef],
+    [layerRef, viewportRef],
   );
 
   const applyFrame = useCallback(

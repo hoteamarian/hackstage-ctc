@@ -1,4 +1,16 @@
-import { MAP_ASPECT } from "@/data/map";
+import { MAP_ASPECT, MAP_CROP } from "@/data/map";
+
+/** Diametrul unui pin tipărit pe harta oficială (A, B …), în px ai imaginii (MAP_CROP). */
+export const PRINTED_PIN_PX = 70;
+/** Înălțimea cercului unui PinMarker `md` (`h-7`), în px CSS. */
+export const PIN_BASE_PX = 28;
+
+/** Cât se mărește un PinMarker ca să fie cel puțin cât pinul tipărit: 1 la zoom mic, apoi crește cu harta. */
+export function pinScaleFor(viewScale: number, viewportWidthPx: number): number {
+  if (!(viewportWidthPx > 0)) return 1;
+  const printedPx = (PRINTED_PIN_PX / MAP_CROP.width) * viewScale * viewportWidthPx;
+  return Math.round(Math.max(1, printedPx / PIN_BASE_PX) * 1000) / 1000;
+}
 
 export interface FitPoint {
   x: number;
