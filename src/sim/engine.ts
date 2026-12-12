@@ -1,7 +1,9 @@
 /**
  * The festival simulator (docs/PLAN.md, "Simulatorul"): plain TypeScript, no React, a fixed seed and a fixed
  * step of 5 festival seconds, so the same seed gives the same night on any machine. People live in typed
- * arrays, one row each. They do not know how crowded other zones are: they only see the queue in front of them.
+ * arrays, one row each. A person is in a zone, walking, or strolling in the open space between zones (the alleys
+ * and lawns, which no zone covers). They do not know how crowded other zones are: they find out when they get
+ * there (a full zone turns them away) and they see only the queue in front of them.
  */
 import { SCHEDULE, ZONES, type ZoneId, type ZoneKind } from "@/data/zones";
 import type { FestivalSnapshot, ZoneState } from "@/store/festival";
@@ -9,15 +11,21 @@ import { distM, scatter, zoneRadiusM } from "./geometry";
 import * as P from "./params";
 import { between, createRng } from "./random";
 
+/** Where a person is: not in yet, staying (in a zone, or in the open space when zone is -1), walking, waiting at a till, paying at a till. */
 export const OUT = 0;
 export const STAY = 1;
 export const WALK = 2;
 export const QUEUE = 3;
 export const SERVED = 4;
 
+/** Why a person walks: to spend time in a zone, to eat or drink, to buy at a sponsor's stand, to stroll. */
 const LEISURE = 0;
 const NEED = 1;
 const BUY = 2;
+const STROLL = 3;
+
+/** Present in a zone, so counted in its crowd: staying, queueing or paying. */
+const inZone = (s: number) => s === STAY || s === QUEUE || s === SERVED;
 
 export interface PaymentEvent {
   /** Festival minute. */
@@ -29,9 +37,10 @@ export interface PaymentEvent {
 }
 
 export interface ZoneStats {
-  /** Visitors who paid, revenue in bani, visitors who left a queue without buying and what they would have spent. */
+  /** Visitors who paid, and the revenue in bani. */
   paid: number;
   revenue: number;
+  /** Visitors who saw the queue and left without buying (each attempt counts), and what they would have spent. */
   lost: number;
   lostRevenue: number;
 }
@@ -45,8 +54,8 @@ export interface Sim {
   stats(): Record<ZoneId, ZoneStats>;
   /** Queue length in visitors, as the queue sensor read it at the last full minute. */
   sensor(zoneId: ZoneId): number;
-  /** Live arrays for drawing: do not modify. */
-  positions(): { x: Float64Array; y: Float64Array; state: Uint8Array; count: number };
+  /** Live arrays, for drawing and for tests: do not modify. `zone` is an index into ZONES, -1 when walking or in the open space. */
+  positions(): { x: Float64Array; y: Float64Array; state: Uint8Array; zone: Int8Array; count: number };
   payments(): readonly PaymentEvent[];
 }
 
@@ -65,6 +74,8 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
   const zy = Float64Array.from(ZONES, (z) => z.y);
   const radius = Float64Array.from(ZONES, (z) => zoneRadiusM(z.capacity));
   const capacity = Float64Array.from(ZONES, (z) => z.capacity);
+  /** How many simulated people fit: capacity in visitors ÷ WEIGHT. */
+  const room = Float64Array.from(ZONES, (z) => z.capacity / P.WEIGHT);
   const tills = Int32Array.from(ZONES, (z) => ("pos" in z ? z.pos.reduce((n, p) => n + p.tills, 0) : 0));
   const posId = ZONES.map((z) => ("pos" in z ? z.pos[0].id : ""));
   const sensorZone = ZONES.map((z) => z.kind === "bar" || z.kind === "food");
@@ -72,6 +83,8 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
   const entrances = ZONES.flatMap((z, i) => (z.kind === "entrance" ? [i] : []));
   const needZones = ZONES.flatMap((z, i) => (z.kind === "bar" || z.kind === "food" ? [i] : []));
   const needPref = ZONES.map((z) => P.NEED_PREFERENCE[z.id] ?? P.NEED_PREFERENCE_DEFAULT);
+  /** Strolls lead to the open space around these zones (not the entrances, which lie at the edge of the map). */
+  const strollAround = ZONES.flatMap((z, i) => (z.kind === "entrance" ? [] : [i]));
   const sets = ZONES.map((z) => SCHEDULE.filter((s) => s.zoneId === z.id));
   const zoneIndex = new Map(zoneIds.map((id, i) => [id, i]));
 
@@ -87,15 +100,18 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
   const goal = new Uint8Array(n);
   const afterSet = new Uint8Array(n);
   const entryStep = new Int32Array(n);
+  const entrance = new Int8Array(n);
   const nextDecision = new Int32Array(n);
   const need = new Float64Array(n);
   const needRate = new Float64Array(n);
   const patience = new Float64Array(n);
+  /** Simulated people present in each zone; kept by place(), the only function that changes zone or state. */
+  const present = new Int32Array(Z);
 
   const entrySteps = (P.ENTRY_END - P.START) * P.STEPS_PER_MIN;
   for (let i = 0; i < n; i++) {
     const e = entrances[Math.floor(rng() * entrances.length)];
-    zone[i] = e;
+    entrance[i] = e;
     scatter(rng, zx[e], zy[e], radius[e], pt);
     x[i] = pt.x;
     y[i] = pt.y;
@@ -115,64 +131,87 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
   const events: PaymentEvent[] = [];
 
   const attraction = new Float64Array(Z);
-  const weights = new Float64Array(Z);
+  /** One weight per zone, plus one for a stroll in the open space. */
+  const weights = new Float64Array(Z + 1);
   let step = 0;
 
   const minuteNow = () => P.START + step / P.STEPS_PER_MIN;
   const toStep = (minute: number) => Math.round((minute - P.START) * P.STEPS_PER_MIN);
   const steps = (range: readonly [number, number]) => Math.round(between(rng, range[0], range[1]) * P.STEPS_PER_MIN);
 
-  /** The set that holds a crowd at zone z now: from SET_LEAD_MIN before it starts until it ends. */
+  /** Moves person i to zone z (-1 = none) and state s, keeping the head count of every zone right. */
+  function place(i: number, z: number, s: number) {
+    if (inZone(state[i]) && zone[i] >= 0) present[zone[i]]--;
+    zone[i] = z;
+    state[i] = s;
+    if (inZone(s) && z >= 0) present[z]++;
+  }
+
+  /** The set that holds a crowd at zone z: a strong set, from SET_LEAD_MIN before it starts until it ends. */
   function setHolding(z: number, minute: number) {
-    for (const s of sets[z]) if (minute >= s.start - P.SET_LEAD_MIN && minute < s.end) return s;
+    if (z < 0) return null;
+    for (const s of sets[z]) {
+      if (minute >= s.start - P.SET_LEAD_MIN && minute < s.end && (P.ATTRACTION_BY_SET[s.artist] ?? 0) >= P.SET_HOLDS_FROM) return s;
+    }
     return null;
   }
 
+  /** How much each zone draws people now: the set on stage (from SET_LEAD_MIN before it), otherwise the zone's own pull. */
   function updateAttraction(minute: number) {
     for (let z = 0; z < Z; z++) {
-      const set = setHolding(z, minute);
-      attraction[z] = set ? (P.ATTRACTION_BY_SET[set.artist] ?? 1) : (P.ATTRACTION_BY_ZONE[zoneIds[z]] ?? P.ATTRACTION_BY_KIND[kind[z]]);
+      let a = P.ATTRACTION_BY_ZONE[zoneIds[z]] ?? P.ATTRACTION_BY_KIND[kind[z]];
+      for (const s of sets[z]) if (minute >= s.start - P.SET_LEAD_MIN && minute < s.end) a = P.ATTRACTION_BY_SET[s.artist] ?? a;
+      attraction[z] = a;
     }
   }
 
-  function pick(count: number, candidates: (z: number) => number): number {
+  /** A weighted random choice among count candidates; -1 when no candidate has any weight. */
+  function pick(count: number, weightOf: (k: number) => number): number {
     let sum = 0;
-    for (let z = 0; z < count; z++) sum += weights[z] = candidates(z);
-    if (sum <= 0) return -1;
-    let r = rng() * sum;
-    for (let z = 0; z < count; z++) {
-      r -= weights[z];
-      if (r < 0) return z;
+    let lastPositive = -1;
+    for (let k = 0; k < count; k++) {
+      const w = (weights[k] = weightOf(k));
+      if (w > 0) {
+        sum += w;
+        lastPositive = k;
+      }
     }
-    return count - 1;
+    if (lastPositive < 0) return -1;
+    let r = rng() * sum;
+    for (let k = 0; k < count; k++) {
+      if (weights[k] <= 0) continue;
+      r -= weights[k];
+      if (r < 0) return k;
+    }
+    return lastPositive; // rounding left r at 0: the last candidate that could be chosen
   }
 
-  function chooseLeisure(i: number): number {
-    return pick(Z, (z) => attraction[z] / (1 + distM(x[i], y[i], zx[z], zy[z]) / P.LEISURE_DIST_M));
+  /**
+   * Where to spend time: a zone, by attraction ÷ (1 + distance ÷ scale), or a stroll in the open space (returns Z).
+   * `avoid` is a zone just found full or too busy.
+   */
+  function chooseLeisure(i: number, avoid: number): number {
+    return pick(Z + 1, (z) => (z === Z ? P.STROLL_ATTRACTION : z === avoid ? 0 : attraction[z] / (1 + distM(x[i], y[i], zx[z], zy[z]) / P.LEISURE_DIST_M)));
   }
 
-  function chooseNeed(i: number, afterSet: boolean): number {
+  /** Where to eat or drink: preference ÷ (1 + distance ÷ scale); right after a set, food is preferred. */
+  function chooseNeed(i: number, justLeftSet: boolean): number {
     const k = pick(needZones.length, (j) => {
       const z = needZones[j];
-      const pref = afterSet && kind[z] === "food" ? needPref[z] * P.AFTER_SET_FOOD_BOOST : needPref[z];
+      const pref = justLeftSet && kind[z] === "food" ? needPref[z] * P.AFTER_SET_FOOD_BOOST : needPref[z];
       return pref / (1 + distM(x[i], y[i], zx[z], zy[z]) / P.NEED_DIST_M);
     });
     return k < 0 ? -1 : needZones[k];
   }
 
-  /** Stay at a stage while a strong set holds the crowd; leave over a few minutes after it ends. */
-  function holdForSet(i: number, z: number): boolean {
-    const set = setHolding(z, minuteNow());
-    if (!set || (P.ATTRACTION_BY_SET[set.artist] ?? 1) < P.SET_HOLDS_FROM) return false;
-    nextDecision[i] = toStep(set.end) + Math.floor(rng() * P.AFTER_SET_SPREAD_MIN * P.STEPS_PER_MIN);
-    afterSet[i] = 1;
-    return true;
-  }
-
+  /** Stays in zone z. At a strong set, until it ends (then leaves over a few minutes); otherwise for `range` minutes. */
   function settle(i: number, z: number, range: readonly [number, number]) {
-    state[i] = STAY;
-    zone[i] = z;
-    if (!holdForSet(i, z)) nextDecision[i] = step + steps(range);
+    place(i, z, STAY);
+    const set = setHolding(z, minuteNow());
+    if (set) {
+      nextDecision[i] = toStep(set.end) + Math.floor(rng() * P.AFTER_SET_SPREAD_MIN * P.STEPS_PER_MIN);
+      afterSet[i] = 1;
+    } else nextDecision[i] = step + steps(range);
   }
 
   function walkTo(i: number, z: number, g: number) {
@@ -182,46 +221,73 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     scatter(rng, zx[z], zy[z], g === LEISURE ? radius[z] : Math.min(4, radius[z]), pt);
     tx[i] = pt.x;
     ty[i] = pt.y;
-    state[i] = WALK;
-    zone[i] = -1;
+    place(i, -1, WALK);
+  }
+
+  /** A stroll: to a spot in the open space around a zone, then a pause there. */
+  function stroll(i: number) {
+    const k = strollAround[Math.floor(rng() * strollAround.length)];
+    scatter(rng, zx[k], zy[k], P.STROLL_RADIUS_M, pt);
+    target[i] = -1;
+    goal[i] = STROLL;
+    tx[i] = pt.x;
+    ty[i] = pt.y;
+    place(i, -1, WALK);
+  }
+
+  /** Spends time somewhere: walks to zone z, or strolls when z is Z. */
+  function goTo(i: number, z: number) {
+    if (z === Z) stroll(i);
+    else walkTo(i, z, z >= 0 && kind[z] === "sponsor" && rng() < P.SPONSOR_BUY ? BUY : LEISURE);
+  }
+
+  /** Somewhere else to spend time, from where the person stands, never back to `avoid`. */
+  function goElsewhere(i: number, avoid: number) {
+    const z = chooseLeisure(i, avoid);
+    if (z >= 0) goTo(i, z);
+    else stroll(i);
   }
 
   function decide(i: number) {
     const here = zone[i];
-    const leavingSet = afterSet[i] === 1;
-    if (leavingSet) {
+    const justLeftSet = afterSet[i] === 1;
+    if (justLeftSet) {
       afterSet[i] = 0;
       if (rng() < P.AFTER_SET_HUNGRY && need[i] < 1) need[i] = 1;
-    } else if (here >= 0 && holdForSet(i, here)) return;
-
-    let z: number;
-    let g = LEISURE;
-    if (need[i] >= 1 && (z = chooseNeed(i, leavingSet)) >= 0) g = NEED;
-    else {
-      z = chooseLeisure(i);
-      if (z >= 0 && kind[z] === "sponsor" && rng() < P.SPONSOR_BUY) g = BUY;
     }
-    if (z < 0) z = here;
+    // The next strong set on the same stage may already be holding its crowd: stay for it, unless hungry.
+    if (need[i] < 1 && setHolding(here, minuteNow())) return settle(i, here, P.DWELL_MIN);
 
+    if (need[i] >= 1) {
+      const z = chooseNeed(i, justLeftSet);
+      if (z >= 0) {
+        if (z !== here) return walkTo(i, z, NEED);
+        goal[i] = NEED;
+        return joinQueue(i, z);
+      }
+    }
+    const z = chooseLeisure(i, -1);
+    if (z < 0 || (z === here && kind[z] !== "sponsor")) return settle(i, here, here >= 0 ? P.DWELL_MIN : P.STROLL_PAUSE_MIN);
     if (z === here) {
-      if (g === LEISURE) settle(i, z, P.DWELL_MIN);
-      else joinQueue(i, z);
-    } else walkTo(i, z, g);
+      // Already at a sponsor's stand: buy there, or stay a while longer.
+      if (rng() >= P.SPONSOR_BUY) return settle(i, here, P.DWELL_MIN);
+      goal[i] = BUY;
+      return joinQueue(i, z);
+    }
+    goTo(i, z);
   }
 
+  /** At the tills: joins the queue, or leaves without buying when the queue in front is longer than their patience. */
   function joinQueue(i: number, z: number) {
-    zone[i] = z;
-    // The person sees only the queue in front: the people ahead, at the pace of the tills.
     const waitMin = (queue[z].length * P.SERVICE_STEPS) / P.STEPS_PER_MIN / tills[z];
     if (waitMin > patience[i]) {
       stats[z].lost += P.WEIGHT;
       stats[z].lostRevenue += P.WEIGHT * price[z] * 100;
       if (goal[i] === NEED) need[i] = Math.min(need[i], P.NEED_AFTER_BALK);
-      settle(i, z, P.AFTER_BALK_MIN);
-      return;
+      return goElsewhere(i, z);
     }
     queue[z].push(i);
-    state[i] = QUEUE;
+    place(i, z, QUEUE);
   }
 
   function arrive(i: number) {
@@ -229,8 +295,11 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     x[i] = tx[i];
     y[i] = ty[i];
     target[i] = -1;
-    if (goal[i] === LEISURE) settle(i, z, P.DWELL_MIN);
-    else joinQueue(i, z);
+    if (goal[i] === STROLL) return settle(i, -1, P.STROLL_PAUSE_MIN);
+    if (goal[i] !== LEISURE) return joinQueue(i, z);
+    // A full zone turns people away at the edge: queues may spill over, staying may not.
+    if (present[z] >= room[z]) return goElsewhere(i, z);
+    settle(i, z, P.DWELL_MIN);
   }
 
   function walk(i: number) {
@@ -267,7 +336,7 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
         const next = queue[z].shift()!;
         slots[t] = next;
         left[t] = P.SERVICE_STEPS;
-        state[next] = SERVED;
+        place(next, z, SERVED);
       }
     }
   }
@@ -286,7 +355,7 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     for (let i = 0; i < n; i++) {
       const s = state[i];
       if (s === OUT) {
-        if (step >= entryStep[i]) settle(i, zone[i], [0, 2]);
+        if (step >= entryStep[i]) settle(i, entrance[i], P.AFTER_ENTRY_MIN);
         continue;
       }
       need[i] += needRate[i];
@@ -305,7 +374,8 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     const window = Math.min(P.RATE_WINDOW_MIN, minuteIndex);
     let paid = 0;
     for (let k = 1; k <= window; k++) paid += paidByMinute[z][(minuteIndex - k + RING) % RING];
-    const rate = window > 0 && paid > 0 ? paid / window : tills[z] * P.PAYMENTS_PER_TILL_MIN;
+    // No payments yet in the window (the tills just started): the tills' full pace.
+    const rate = paid > 0 ? paid / window : tills[z] * P.PAYMENTS_PER_TILL_MIN;
     return Math.round(queued / rate);
   }
 
@@ -319,16 +389,11 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
       while (step < until) doStep();
     },
     snapshot() {
-      const counts = new Float64Array(Z);
       let inside = 0;
-      for (let i = 0; i < n; i++) {
-        if (state[i] === OUT) continue;
-        inside++;
-        if (state[i] !== WALK && zone[i] >= 0) counts[zone[i]]++;
-      }
+      for (let i = 0; i < n; i++) if (state[i] !== OUT) inside++;
       const zones = {} as Record<ZoneId, ZoneState>;
       for (let z = 0; z < Z; z++) {
-        const people = counts[z] * P.WEIGHT;
+        const people = present[z] * P.WEIGHT;
         zones[zoneIds[z]] = { people, load: Math.min(1, people / capacity[z]), waitMin: sensorZone[z] ? waitMin(z) : null };
       }
       return { minute: Math.floor(minuteNow()), people: inside * P.WEIGHT, zones, quests: [] };
@@ -340,7 +405,7 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
       return sensorReading[zoneIndex.get(zoneId)!];
     },
     positions() {
-      return { x, y, state, count: n };
+      return { x, y, state, zone, count: n };
     },
     payments() {
       return events;

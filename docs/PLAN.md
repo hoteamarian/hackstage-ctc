@@ -125,7 +125,7 @@ Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1
 
 ## Simulatorul
 
-- **Oamenii.** 2.000 de oameni simulați, fiecare valorând 10, deci în jur de 20.000 de vizitatori. Fiecare e într-una din patru stări: stă într-o zonă, merge spre alta, stă la coadă sau e servit. Într-o zonă, oamenii se împrăștie în jurul centrului, ca heatmap-ul să arate natural.
+- **Oamenii.** 2.000 de oameni simulați, fiecare valorând 10, deci în jur de 20.000 de vizitatori. Fiecare stă într-o zonă, se plimbă pe aleile dintre zone, merge spre o zonă, stă la coadă sau e servit. Într-o zonă, oamenii se împrăștie în jurul centrului, ca heatmap-ul să arate natural. O zonă plină nu mai primește oameni: cine ajunge acolo alege altceva.
 - **Pas de timp fix.** Simulatorul avansează mereu cu câte 5 secunde de festival, oricât de repede desenează laptopul; desenul doar umple mișcarea dintre pași. Același seed dă același rezultat pe orice laptop.
 - **Ce îi mișcă.** Fiecare zonă are o atracție care se schimbă după program (cine cântă și când). Din câteva în câteva minute, fiecare om alege unde merge, după atracție și distanță. Unii se fac flămânzi sau însetați și se duc la un bar.
 - **Nu știu ce se întâmplă în alte zone.** Oamenii aleg fără să vadă unde e aglomerat; văd doar coada din fața lor. Exact golul ăsta îl umple Fan Pass-ul.
@@ -136,7 +136,7 @@ Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1
 - **Scenariul.** La 22:00 cântă headlinerul la Arena. La 23:00 concertul se termină și mii de oameni pleacă spre mâncare și baruri, în timp ce la Central Stage începe un artist nou, aproape fără public. La 03:00 se termină ultimul set și oamenii pleacă, cei mai mulți cu autobuzul, restul cu mașina sau pe jos. Stația are o capacitate fixă (autobuze × locuri la fiecare 10 minute). Un buton sare direct la 02:50.
 
 **Cifrele țintă, verificate de un test.** Un test (Vitest) rulează scenariul fără ecran și verifică:
-- la 23:05, coada de la Food Corner a urcat de la aproximativ 4 la aproximativ 20 de minute, iar Central Stage e sub 15% plină;
+- în timpul headlinerului, coada de la Food Corner e scurtă (cel mult 5 minute); la 23:10, după ce mulțimea a ajuns de la Arena, a urcat la aproximativ 20 de minute (15–30) și zona e roșie, iar Central Stage rămâne sub 20% până la 23:30, fără quest;
 - la 15 minute după quest, coada de la Food Corner e sub 8 minute, iar Central Stage trece de 40%;
 - vânzările pierdute din cauza cozilor scad după quest;
 - la plecare, fără coada virtuală, la stație se stă aproape o oră; cu ea, sub 15 minute, iar barurile vând mai mult în ultima oră.

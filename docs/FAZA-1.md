@@ -1,165 +1,138 @@
 # Faza 1: simulatorul și heatmap-ul 2D
 
-**Când:** sâmbătă, 12:30–15:30. **Cine:** Marian.
-**Termen intermediar:** pe la 14:30, heatmap-ul trebuie să se miște pe hartă, pentru că atunci trece echipa care alege finaliștii.
+**Cine:** Marian.
 **Gata când:** trece testul scenariului pentru vârf. La apăsarea butonului „Se termină concertul de la Arena”, Food Corner se înroșește și cozile cresc, la fel de fiecare dată.
 
 ## Decizii
 
-- **Simulatorul e în `src/sim/`, fără React și fără bibliotecă,** cu un seed fix (`SEED = 2026`) și un pas fix de 5 secunde de festival. La 1× trece un minut de festival pe secundă reală, adică 12 pași pe secundă. Laptopul nu schimbă rezultatul: pașii sunt aceiași, desenul doar umple mișcarea dintre ei.
-- **Un om simulat valorează 10 vizitatori.** Sunt 2.000 de oameni simulați, deci cam 20.000 de vizitatori. Casele de marcat servesc oameni reali: o casă face 1,5 plăți pe minut, deci servește un om simulat în 10 ÷ 1,5 ≈ 6,7 minute și emite câte o plată la fiecare 40 de secunde.
-- **Timpul de așteptare îl calculăm din faza 1, cu formula din plan:** oamenii numărați de senzorul de coadă ÷ plățile pe minut ale casei, pe ultimele 5 minute. Testul verifică astfel cifra pe care o vede organizatorul, nu una internă. În faza 2 rămân aglomerarea zonelor din ritmul plăților și declarațiile de la scene.
+- **Simulatorul e în `src/sim/`, fără React și fără bibliotecă,** cu un seed fix (`SEED = 2026`) și un pas fix de 5 secunde de festival. La 1× trece un minut de festival pe secundă reală, adică 12 pași pe secundă. Laptopul nu schimbă rezultatul: pașii sunt aceiași, desenul doar îi afișează.
+- **În simulator folosim doar adunare, scădere, înmulțire, împărțire și radical.** `Math.exp`, `Math.pow` sau funcțiile trigonometrice pot da rezultate ușor diferite de la un browser la altul, iar o singură alegere diferită schimbă tot scenariul. Generatorul de numere aleatoare (mulberry32) folosește doar operații pe numere întregi. Așa simulatorul dă același rezultat în Node, unde rulează testele, și în browser. Serverul și browserul calculează aceeași stare de la 22:40, deci pagina se hidratează fără nepotriviri (verificat).
+- **Un om simulat valorează 10 vizitatori.** Sunt 2.000 de oameni simulați, deci 20.000 de vizitatori. O casă de marcat face 1,5 plăți pe minut: servește un om simulat în 10 ÷ 1,5 ≈ 6,7 minute și emite câte o plată la fiecare 40 de secunde.
+- **Timpul de așteptare se calculează deja în faza 1, cu formula din plan:** oamenii numărați de senzorul de coadă ÷ plățile pe minut ale caselor, pe ultimele 2 minute. Testul verifică cifra pe care o vede organizatorul. În faza 2 rămân aglomerarea zonelor din ritmul plăților și declarațiile de la scene.
 - **Aglomerarea (`load`)** e, în faza 1, numărul de oameni din zonă ÷ capacitate, direct din simulator. Faza 2 o înlocuiește cu estimarea.
-- **Demo-ul pornește la 22:40,** în timpul headlinerului. Simulatorul pornește de la 20:00 și rulează fără ecran până la 22:40, la încărcarea paginii (sub 0,2 s). Store-ul primește direct această stare, deci `src/store/fixed.ts` dispare.
+- **Demo-ul pornește la 22:40,** în timpul headlinerului. Simulatorul rulează fără ecran de la 20:00 până la 22:40 la încărcarea paginii, în 30–70 ms. Store-ul pornește direct din această stare.
 - **Butonul „Se termină concertul de la Arena” derulează simulatorul până la 23:00,** cu aceiași pași. Rezultatul e același indiferent când e apăsat sau cu ce viteză a rulat până atunci.
-- **Heatmap-ul e un canvas cu `simpleheat` 1.0.0** (26 octombrie, BSD-2), cu tipurile din `@types/simpleheat` 0.4.3. Canvas-ul stă peste `MapBase`, sub punctele zonelor. Citește pozițiile direct din simulator, fără React. Se redesenează de ~15 ori pe secundă, fără interpolare între pași: un heatmap arată o densitate, iar la 15 cadre pe secundă diferența nu se vede. Partea scumpă e recolorarea pixelilor (`getImageData`), nu simulatorul, așa că pe context punem `willReadFrequently: true`.
-- **În simulator folosim doar adunare, scădere, înmulțire, împărțire și radical.** `Math.exp`, `Math.pow` sau funcțiile trigonometrice pot da rezultate ușor diferite de la un browser la altul, iar o singură alegere diferită schimbă tot scenariul. Așa simulatorul dă exact același rezultat în Node, unde rulează testul, și în orice browser. Tot de aceea serverul și browserul calculează aceeași stare de la 22:40, fără erori de hidratare.
-- **Store-ul primește un rezumat de două ori pe secundă,** prin `setSnapshot`, ca în contract. Sebi și restul paginii nu observă diferența față de faza 0.
+- **Heatmap-ul e un canvas cu `simpleheat` 1.0.0** (26 octombrie, BSD-2). Versiunea asta e o clasă cu tipurile incluse și cere singură contextul canvas-ului cu `willReadFrequently`. Canvas-ul stă peste `MapBase`, sub punctele zonelor. Citește pozițiile direct din simulator, fără React, și se redesenează de ~15 ori pe secundă. Un heatmap arată o densitate, deci mai des nu s-ar vedea, iar partea scumpă e recolorarea pixelilor.
+- **Store-ul primește un rezumat de două ori pe secundă,** prin `setSnapshot`, ca în contract.
 
 ## Modelul
 
-### Oamenii
-Datele stau în tablouri tipizate (`Float64Array`, `Uint8Array`), un rând pe om: poziția (x, y în procente din hartă), zona, ținta, starea, momentul următoarei decizii, foamea sau setea și răbdarea.
+### Unde poate fi un om
+Datele stau în tablouri tipizate, un rând pe om. Fiecare om e într-una din stările de mai jos:
 
-Fiecare om e într-una din patru stări:
+| Stare | Ce face | În ce zonă e numărat | Poate fi mutat de un quest (faza 3) |
+|---|---|---|---|
+| `STAY` într-o zonă | stă într-o zonă, împrăștiat în jurul centrului ei | în zona lui | da, dacă nu e la o scenă cu un set care îl ține |
+| `STAY` pe alei | se plimbă: stă în spațiul deschis dintre zone (alei, peluze) | în niciuna | da |
+| `WALK` | merge în linie dreaptă spre ținta lui, cu 1,2 m/s (scara din `map.ts`) | în niciuna | da |
+| `QUEUE` | stă la coada unui bar, a Food Corner sau a unui sponsor | în zona cozii | da |
+| `SERVED` | e la casă și plătește | în zona casei | nu |
 
-| Stare | Ce face | Poate fi mutat de un quest (faza 3) |
-|---|---|---|
-| `stay` | stă într-o zonă, împrăștiat în jurul centrului ei | da, dacă zona nu e o scenă cu concert |
-| `walk` | merge în linie dreaptă spre ținta lui, cu 1,2 m/s (scara din `map.ts`) | da |
-| `queue` | stă la coada unui bar, a Food Corner sau a unui sponsor | da |
-| `served` | e la casă și plătește | nu |
+Toate trecerile dintre stări folosesc o singură funcție, `place()`, care ține la zi numărul de oameni din fiecare zonă. Testele verifică după fiecare sfert de oră că numărul ținut așa e egal cu numărătoarea făcută de la zero.
 
 ### Ce îi mișcă
 - **Atracția zonei** depinde de program (`SCHEDULE`):
-  - scena cu headlinerul e cea mai atractivă;
-  - o scenă cu un artist necunoscut are atracție mică;
+  - headlinerul atrage cel mai mult, iar un artist nou foarte puțin;
   - o scenă fără concert aproape că nu atrage pe nimeni;
-  - experiențele și Promenada au o atracție constantă;
+  - Promenada, Berăria, parcul și muzeul au o atracție constantă;
   - sponsorii au o atracție mică.
-- **Decizia,** din câteva în câteva minute: omul alege zona cu probabilitate proporțională cu atracția ÷ (1 + distanța / 250 m). Nu vede cât de aglomerat e în altă parte.
-- **Foamea și setea** cresc în timp. Peste un prag, omul alege un bar sau Food Corner, după distanță.
-- **Concertul ține oamenii pe loc.** Cine e la o scenă în timpul unui set nu mai ia decizii până la finalul setului. Atunci pleacă eșalonat, în câteva minute, și o parte dintre ei sunt deja flămânzi sau însetați. Ăsta e vârful de la 23:00.
+- **Decizia,** din câteva în câteva minute: omul alege o zonă cu probabilitate proporțională cu atracția ÷ (1 + distanța / 250 m), sau o plimbare pe alei.
+- **Capacitatea.** Cine ajunge la o zonă plină se întoarce și alege altceva, dar nu din nou aceeași zonă. Cozile pot depăși zona, pentru că se întind afară. Așa Arena nu trece de 12.000 de oameni, iar „plină” înseamnă cu adevărat plină.
+- **Foamea și setea** cresc în timp. Peste un prag, omul alege un bar sau Food Corner, după preferință și distanță. Imediat după un set, alege de două ori mai des mâncarea.
+- **Un set puternic ține oamenii pe loc** (atracție de cel puțin 3). Cine e la scenă cu 20 de minute înainte de set și până la final nu mai ia decizii. La final pleacă eșalonat, în 4 minute, iar jumătate dintre ei vor să mănânce sau să bea. Dacă pe aceeași scenă începe alt set puternic, rămân. Ăsta e vârful de la 23:00. La „Artist nou”, oamenii vin și pleacă.
 
 ### Cozile și plățile
-- Fiecare zonă cu case de marcat are o coadă (FIFO) și atâtea locuri de servire câte case are.
-- **Senzorul vede doar coada din fața lui.** La sosire, omul estimează așteptarea (oamenii din fața lui ÷ ritmul caselor). Dacă estimarea trece de răbdarea lui (10–35 de minute), pleacă fără să cumpere, iar simulatorul numără vânzarea pierdută.
-- **Plățile.** Fiecare plată devine un eveniment `{ minute, zoneId, posId, amount }`, ca de la un POS real. Simulatorul ține numărul de plăți pe fiecare minut, pentru ultimele 15 minute, plus ultimele 200 de evenimente pentru un flux de plăți mai târziu.
-- **Senzorii de coadă.** O dată pe minut, la fiecare bar și la Food Corner, citesc câți oameni (× 10) stau la coadă.
+- **Fiecare zonă cu case de marcat** are o coadă (FIFO) și atâtea locuri de servire câte case are.
+- **Omul vede doar coada din fața lui.** La sosire, estimează așteptarea: oamenii din fața lui ÷ ritmul caselor. Dacă estimarea trece de răbdarea lui (10–35 de minute), pleacă fără să cumpere, iar simulatorul numără vânzarea pierdută. Fiecare încercare abandonată contează.
+- **Plățile.** Fiecare plată devine un eveniment `{ minute, zoneId, posId, amount }`, ca de la un POS real. Simulatorul ține plățile pe fiecare minut, pentru ultimele 15 minute, plus ultimele 200 de evenimente.
+- **Senzorii de coadă.** O dată pe minut, la fiecare bar și la Food Corner, citesc câți oameni stau la coadă.
 
-### Ce se reglează
-Valorile de pornire, de reglat până trece testul, toate într-un singur fișier, `src/sim/params.ts`:
-- atracțiile;
-- ritmul foamei și al setei;
-- intervalul răbdării;
-- câți dintre cei de la Arena sunt flămânzi la 23:00;
-- capacitatea și casele de la Food Corner.
+### Casele de marcat, calculate din cerere
+Fiecare zonă din model reprezintă o parte mare a hărții oficiale. De exemplu, Food Corner înseamnă cele 48 de standuri. De aceea, casele unei zone sunt toate casele din partea ei de hartă.
 
-Harta oficială are 48 de standuri la Food Corner, deci 12 case sunt prea puține. Capacitatea și casele sunt în `zones.ts`, deci schimbarea lor intră în pull request-ul fazei, iar Sebi trebuie anunțat.
+| | Calcul |
+|---|---|
+| Cererea | 20.000 de vizitatori cumpără în medie o dată la 180 de minute: ~110 cumpărări pe minut. |
+| Capacitatea | Barurile și Food Corner au 96 de case × 1,5 = 144 de cumpărări pe minut. |
+
+Într-o seară obișnuită, cozile sunt deci scurte. Numai o mulțime care pleacă dintr-odată de la un set le copleșește.
+
+| Zona | Case |
+|---|---|
+| Food Corner | 40 |
+| Berăria | 16 |
+| Fiecare bar mic | 10 |
+| Sponsorii | 3, 2 și 2 |
+
+La standurile sponsorilor cumpără doar un sfert dintre vizitatori: ceilalți doar se uită sau încearcă ceva gratuit.
+
+Toate cifrele reglabile sunt în `src/sim/params.ts`. Capacitățile și casele sunt în `src/data/zones.ts`.
 
 ## Structura
 
 ```
-src/sim/random.ts          generatorul cu seed (mulberry32, 10 rânduri)
-src/sim/params.ts          toate cifrele reglabile
-src/sim/geometry.ts        centrul și raza fiecărei zone, distanțe și pași de mers (din map.ts)
-src/sim/agents.ts          tablourile cu oamenii și stările lor
-src/sim/engine.ts          createSim(seed): step(), runUntil(minute), snapshot(), positions()
-src/sim/estimate.ts        waitMin din senzor și plăți (legea lui Little)
-src/sim/instance.ts        simulatorul demo-ului: creat cu seed-ul fix și derulat până la 22:40
-src/sim/runner.ts          bucla din browser: requestAnimationFrame, pași ficși, rezumatul la 500 ms, heatmap-ul la ~66 ms
-src/store/sim-controls.ts  pornit/oprit și viteza (store mic, separat de contractul cu Sebi)
-src/components/map2d/heat-layer.tsx      canvas-ul cu simpleheat, peste MapBase
-src/components/organizer/time-controls.tsx  pornește/oprește, viteza, butonul de concert, resetarea
-test/scenario.test.ts      scenariul vârfului, fără ecran
-test/engine.test.ts        determinismul și regulile de bază
-scripts/sim.report.ts      `pnpm sim:report`: tabelul minut cu minut, pentru reglare
+src/sim/random.ts          generatorul cu seed (mulberry32)
+src/sim/params.ts          toate cifrele reglabile, cu motivul fiecăreia
+src/sim/geometry.ts        distanțe în metri, raza zonelor, puncte aleatoare într-o zonă
+src/sim/engine.ts          createSim(seed): step(), runUntil(), snapshot(), stats(), sensor(), positions(), payments()
+src/sim/instance.ts        simulatorul demo-ului: seed-ul fix, derulat până la 22:40
+src/sim/runner.ts          bucla din browser: pași ficși în requestAnimationFrame, rezumatul la 500 ms
+src/store/sim-controls.ts  pornit/oprit și viteza (store separat de contractul cu Sebi)
+src/components/map2d/      harta organizatorului: heatmap-ul (heat-layer) și zonele (zones-layer) peste MapBase
+src/components/organizer/time-controls.tsx  pornește/oprește, viteza, butonul de concert, „Ia-o de la capăt”
+test/engine.test.ts        regulile simulatorului
+test/scenario.test.ts      vârful după headliner, cu seed-ul demo-ului și cu încă 5 seed-uri
+scripts/sim.report.ts      `pnpm sim:report`: seara minut cu minut și banii pe zone
 ```
 
-## Pașii
+`pnpm sim:report` arată implicit intervalul 22:40–23:20. Pentru alt interval: `REPORT_FROM=23:00 REPORT_TO=23:45 pnpm sim:report`.
 
-### 1. Nucleul simulatorului (40 min, până la ~13:10)
-- Scriem `random.ts`, `params.ts`, `geometry.ts` și `agents.ts`.
-- `engine.ts`: pasul de 5 secunde, deciziile, mersul, programul scenelor.
-- Pentru început, fără cozi: oamenii doar stau și se mută.
-- Test: același seed dă aceleași poziții după 1.000 de pași.
+## Testele
 
-### 2. Heatmap-ul pe hartă (35 min, până la ~13:45)
-- Adăugăm `simpleheat` și `@types/simpleheat`.
-- `runner.ts` rulează pașii ficși în `requestAnimationFrame`. Dacă tab-ul a stat ascuns, nu recuperează tot timpul pierdut dintr-odată.
-- `heat-layer.tsx`: un canvas cât `MapBase`, redesenat de ~15 ori pe secundă din pozițiile simulatorului, fără interpolare. Contextul are `willReadFrequently: true`. Pe ecrane cu densitate mare, canvas-ul rămâne la rezoluția CSS.
-- Gradientul vine din `HEAT_STOPS` (`heat.ts`), ca heatmap-ul și zonele să aibă aceleași culori.
-- **Aici heatmap-ul se mișcă deja pe hartă. Facem commit.**
+**Regulile simulatorului** (`test/engine.test.ts`):
+- același seed dă exact aceeași seară, iar alt seed dă alta;
+- toată lumea intră până la 21:45 și rămâne pe hartă;
+- fiecare om e numărat într-o singură zonă, sau în niciuna cât merge ori se plimbă;
+- nicio scenă și nicio experiență nu primește mai mulți oameni decât încap;
+- nicio casă nu încasează mai repede decât poate;
+- senzorii citesc o dată pe minut exact oamenii de la coadă;
+- publicul headlinerului rămâne până la finalul setului și pleacă după.
 
-### 3. Cozi, plăți, senzori (40 min, până la ~14:25)
-- Cozile FIFO, servirea la case, plățile la fiecare 40 de secunde, senzorii o dată pe minut, răbdarea și vânzările pierdute.
-- `estimate.ts`: `waitMin` = oamenii de la coadă ÷ plățile pe minut.
-- `snapshot()` dă `{ minute, zones: { people, load, waitMin }, quests: [] }`.
-- `runner.ts` trimite rezumatul în store la fiecare 500 ms.
-- Store-ul pornește din simulatorul derulat până la 22:40, iar `fixed.ts` dispare.
+**Scenariul** (`test/scenario.test.ts`), cu seed-ul demo-ului și cu seed-urile 1–5:
+- în timpul headlinerului, Arena e plină, iar coada de la Food Corner e scurtă (cel mult 5 minute);
+- la 23:10, Food Corner e roșu, cu o coadă de 15–30 de minute;
+- Central Stage rămâne sub 20% până la 23:30, fără quest;
+- după 23:00, Food Corner pierde vânzări din cauza cozii;
+- două rulări dau exact același rezumat.
 
-### 4. Testul scenariului, raportul și reglarea (50 min, până la ~15:15)
-Testul vine înaintea controalelor, pentru că reglarea e partea cu cel mai mare risc, iar controalele sunt cod simplu.
+**De ce 23:10 și nu 23:05, ca în planul inițial.** De la Arena până la Food Corner sunt 230 m, adică peste 3 minute de mers. Mulțimea pleacă eșalonat, în 4 minute. Valul ajunge deci între 23:05 și 23:08. La 23:05, coada abia începe (6 minute).
 
-`pnpm sim:report` afișează un tabel minut cu minut, de la 22:40 la 23:20:
-- coada și timpul de așteptare de la Food Corner;
-- aglomerarea de la Food Corner, Arena și Central Stage;
-- vânzările pierdute.
+## Rezultatul, cu seed-ul demo-ului
 
-Reglăm văzând toată curba, nu doar faptul că testul a picat.
+| Ora | Food Corner: coadă | Food Corner: aglomerare | Central Stage | Arena |
+|---|---|---|---|---|
+| 22:55 | 0 min | 21% | 4% | 100% |
+| 23:05 | 6 min | 100% | 4% | 8% |
+| 23:10 | 27 min | 100% | 12% | 2% |
+| 23:20 | 16 min | 100% | 12% | 1% |
+| 23:30 | 12 min | 100% | 16% | 2% |
 
-`test/scenario.test.ts` rulează simulatorul fără ecran:
-- la 22:55: coada de la Food Corner e între 2 și 6 minute;
-- la 23:05: coada de la Food Corner e între 15 și 25 de minute, Food Corner e roșu (peste 85%), iar Central Stage e sub 15%;
-- simulatorul numără vânzări pierdute la Food Corner după 23:00;
-- două rulări cu același seed dau exact același rezumat.
+În timpul headlinerului, 12.000 de oameni sunt la Arena și 4.000–5.000 se plimbă pe alei. Imediat după set, pe alei ajung până la 13.000.
 
-Reglăm doar din `params.ts` și din capacitățile și casele din `zones.ts`, până trece testul.
+## Pentru faza 3
 
-### 5. Controalele de timp (15 min, până la ~15:30)
-- Pornește/oprește și viteza: 1×, 2× și 5× (`Segmented`).
-- „Se termină concertul de la Arena” e singurul buton roz de pe ecran. Derulează până la 23:00 și se dezactivează după.
-- „Ia-o de la capăt” e un buton `ghost` care revine la 22:40 cu același seed.
-- Ora din antet vine deja din store (`FestivalClock`).
+**Fără quest, coada de la Food Corner scade singură:** 27 de minute la 23:10, 16 la 23:20 și 10 la 23:25. Ținta din plan, „la 15 minute după quest, coada de la Food Corner e sub 8 minute”, s-ar putea atinge aproape fără quest. Testul fazei 3 trebuie deci să compare aceeași seară, cu același seed, cu quest și fără quest. Quest-ul trebuie să facă o diferență clară: coada mai scurtă, Central Stage peste 40% față de sub 20% și mai puține vânzări pierdute.
 
-### 6. Verificare și commit (10 min)
-- `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`.
-- Capturi la 1440×900 la 22:40 și după buton.
-- Commit pe `marian`, apoi pull request în `develop`.
+**Cine poate fi mutat de un quest:** cei de la coadă, cei care se plimbă pe alei și cei care merg între zone. Cei aflați la o scenă în timpul unui set puternic nu pot fi mutați.
 
 ## Ce nu intră în faza 1
 
 - Estimarea aglomerării din plăți și declarațiile de la scene (faza 2).
-- Quest-urile: simulatorul are deja starea de om „care poate fi mutat”, dar nimeni nu îl mută încă (faza 3).
+- Quest-urile (faza 3).
 - Plecarea de la 03:00 și stația de autobuz (faza 7).
-- Simularea separată de pe `/app`, când juriul deschide aplicația pe telefon (faza 8).
+- Simularea separată de pe `/app`, pentru juriu (faza 8).
 
-## Riscuri
+## Ce s-a schimbat în contractul cu Sebi
 
-| Dacă | Atunci |
-|---|---|
-| Încălzirea până la 22:40 durează peste o secundă | Pornim de la 21:30 sau scădem numărul de oameni simulați |
-| Heatmap-ul încetinește pagina | Redesenăm la 10 cadre pe secundă și micșorăm canvas-ul |
-| Testul nu trece până la 15:15 | Lărgim intervalele țintă în test, notăm cifrele reale și reglăm în rezerva de la 02:00 |
-| Pinii lui Sebi ajung în timpul fazei | Nu schimbăm nimic: zonele își iau pozițiile din `map-pins.json`, iar testul se rulează din nou |
-
-## Rezultatul reglării
-
-Cu seed-ul demo-ului, `pnpm sim:report` dă:
-
-| Ora | Food Corner: coadă | Food Corner: aglomerare | Central Stage | Arena |
-|---|---|---|---|---|
-| 22:55 | 5 min | 55% | 2% | 100% |
-| 23:05 | 19 min | 100% | 5% | 3% |
-| 23:10 | 34 min | 100% | 28% | 2% |
-
-**Ce s-a schimbat față de planul inițial:**
-- **Headlinerul trage mai puțin (4 în loc de 30).** Altfel, tot festivalul stătea la Arena și restul hărții era gol.
-- **Doar seturile puternice țin publicul pe loc.** Pragul e atracția 3. La „Artist nou”, oamenii vin și pleacă, așa că Central Stage rămâne aproape gol până când îl umple un quest.
-- **Foamea crește mai încet (100–200 de minute).** Imediat după concert, oamenii aleg de două ori mai des Food Corner.
-- **Timpul de așteptare folosește ritmul plăților pe ultimele 2 minute,** nu pe 3. Cu 3 minute, la începutul vârfului intrau în calcul minutele liniștite de dinainte, iar coada ieșea supraestimată.
-
-**Schimbări în contractul cu Sebi (`zones.ts` și store-ul):**
-- Food Corner are 24 de case de marcat în loc de 12.
-- Barurile mici au 4–6 case și capacitate de 400.
-- Rezumatul din store are un câmp nou, `people`: toți oamenii din festival, inclusiv cei care merg între zone.
+- **`zones.ts`:** casele de marcat sunt calculate din cerere, ca mai sus. Barurile mici au capacitatea de 400 de oameni.
+- **Store-ul:** rezumatul are un câmp nou, `people`, cu toți oamenii din festival, inclusiv cei care merg sau se plimbă.

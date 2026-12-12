@@ -8,7 +8,7 @@ import { HeatLegend, SectionTitle } from "@/components/organizer/ui";
 import { ZoneList } from "@/components/organizer/zone-list";
 import { PhoneFrame } from "@/components/phone/phone-frame";
 
-/** The organizer's screen (docs/PLAN.md, "Forma finală"): the time controls, the map with the heatmap and the zones, the fan's phone on the right. */
+/** The organizer's screen (docs/PLAN.md, "Forma finală"): the time controls, the map with the heatmap and the zones, the night's figures, the fan's phone on the right. */
 export default function OrganizerPage() {
   return (
     <OrganizerShell
@@ -26,14 +26,15 @@ export default function OrganizerPage() {
         <TimeControls />
       </div>
 
-      <FestivalStats />
-
-      <section aria-labelledby="harta" className="mt-10 scroll-mt-20">
+      {/* The map first: the page's moment, whole on a 1440 × 900 screen without scrolling. */}
+      <section aria-labelledby="harta" className="mt-6 scroll-mt-20">
         <SectionTitle id="harta" aside={<HeatLegend />}>
           Harta
         </SectionTitle>
         <OrganizerMap className="mt-3" />
       </section>
+
+      <FestivalStats />
 
       <section aria-labelledby="zone" className="mt-12 scroll-mt-20">
         <SectionTitle id="zone">Zone</SectionTitle>

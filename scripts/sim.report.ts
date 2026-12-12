@@ -36,7 +36,19 @@ it("prints the night", () => {
       "baruri min": BARS.map((b) => zones[b].waitMin).join(" "),
       "baruri %": BARS.map(pct).join(" "),
       promenada: pct("promenada"),
+      "pe alei": sim.snapshot().people - Object.values(zones).reduce((n, z) => n + z.people, 0),
+      "pierdute total": Object.values(stats).reduce((n, s) => n + s.lost, 0),
     });
   }
   console.table(rows);
+
+  // Where the money went by the last row: visitors who paid, who left a queue without buying, and revenue.
+  const stats = sim.stats();
+  console.table(
+    Object.fromEntries(
+      Object.entries(stats)
+        .filter(([, s]) => s.paid + s.lost > 0)
+        .map(([id, s]) => [id, { plătit: s.paid, pierdute: s.lost, "încasat (lei)": Math.round(s.revenue / 100) }]),
+    ),
+  );
 });

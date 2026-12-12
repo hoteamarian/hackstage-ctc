@@ -15,7 +15,7 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
 }
 
 export function StatRow({ children, className }: { children: ReactNode; className?: string }) {
-  return <dl className={cn("grid grid-cols-2 gap-x-6 gap-y-5 border-y border-separator py-5 lg:grid-cols-4", className)}>{children}</dl>;
+  return <dl className={cn("mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-separator py-5 lg:grid-cols-4", className)}>{children}</dl>;
 }
 
 export function SectionTitle({ id, children, aside }: { id: string; children: ReactNode; aside?: ReactNode }) {

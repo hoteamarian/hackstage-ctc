@@ -36,12 +36,21 @@ export const NEED_DIST_M = 150;
 
 /** Minutes a person stays before deciding again; minutes spent eating or drinking after paying. */
 export const DWELL_MIN: readonly [number, number] = [3, 8];
+/** The open space between zones (alleys, lawns): how much a stroll draws people, how far around a zone it goes, how long a pause lasts. */
+export const STROLL_ATTRACTION = 2.5;
+export const STROLL_RADIUS_M = 80;
+export const STROLL_PAUSE_MIN: readonly [number, number] = [2, 6];
 export const AFTER_PAY_MIN: readonly [number, number] = [5, 10];
-/** After giving up on a queue, a short while before trying elsewhere. */
-export const AFTER_BALK_MIN: readonly [number, number] = [1, 3];
+/** Minutes at the gate before choosing where to go. */
+export const AFTER_ENTRY_MIN: readonly [number, number] = [0, 2];
 
-/** Hunger or thirst grows to 1 (time to eat or drink) in 100–200 minutes; at the gates it is 0–0,5. */
-export const NEED_FULL_MIN: readonly [number, number] = [100, 200];
+/**
+ * Hunger or thirst grows to 1 (time to eat or drink) in 120–240 minutes; at the gates it is 0–0,5.
+ * The tills are sized against this demand: 20.000 visitors buying every 180 minutes on average make about
+ * 110 purchases a minute, and the tills at the bars and Food Corner take 144 a minute (96 tills × 1,5).
+ * So queues stay short on an ordinary evening and only a crowd leaving a set at once overwhelms them.
+ */
+export const NEED_FULL_MIN: readonly [number, number] = [120, 240];
 export const NEED_AT_ENTRY: readonly [number, number] = [0, 0.5];
 /** After giving up on a queue, still hungry, but not first in line to try again. */
 export const NEED_AFTER_BALK = 0.85;
@@ -55,10 +64,10 @@ export const SET_LEAD_MIN = 20;
 export const SET_HOLDS_FROM = 3;
 export const AFTER_SET_SPREAD_MIN = 4;
 /** Share of a crowd leaving a set that heads straight for food or a drink. */
-export const AFTER_SET_HUNGRY = 0.55;
+export const AFTER_SET_HUNGRY = 0.5;
 
-/** Of those who stop at a sponsor's stand, the share who buy something. */
-export const SPONSOR_BUY = 0.5;
+/** Of those who stop at a sponsor's stand, the share who buy something: most only look or try something free. */
+export const SPONSOR_BUY = 0.25;
 
 /** How much a zone draws people, outside the schedule. */
 export const ATTRACTION_BY_KIND: Record<ZoneKind, number> = {
@@ -78,14 +87,14 @@ export const ATTRACTION_BY_ZONE: Partial<Record<ZoneId, number>> = {
   "the-fool": 0.6,
 };
 
-/** How much a set draws people, by its name in SCHEDULE. */
+/** How much a set draws people, by its name in SCHEDULE. A zone's capacity, not the pull, caps its crowd. */
 export const ATTRACTION_BY_SET: Record<string, number> = {
-  Headliner: 4,
-  "Set de deschidere": 6,
+  Headliner: 10,
+  "Set de deschidere": 5,
   "Live set": 4,
-  "Artist nou": 1,
   "Stand-up": 3,
-  "Set de închidere": 8,
+  "Set de închidere": 6,
+  "Artist nou": 0.6,
 };
 
 /** Where hungry or thirsty people prefer to go, before distance. */

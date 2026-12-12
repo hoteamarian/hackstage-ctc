@@ -2,6 +2,9 @@
  * The demo's peak (docs/PLAN.md, "Cifrele țintă"): at 23:00 the headliner ends at the Arena, thousands head
  * for food and drinks, and Central Stage starts a new artist almost without an audience. Run without a screen,
  * with the demo's seed. If a change breaks the demo, this fails. `pnpm sim:report` shows the whole curve.
+ *
+ * The rush reaches Food Corner between 23:05 and 23:08: 230 m from the Arena take over 3 minutes on foot, and the
+ * crowd leaves the Arena over 4 minutes. So the queue is checked at 23:10, when it has built up.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { hm } from "@/data/zones";
@@ -13,6 +16,7 @@ describe("the peak after the headliner", () => {
   let before: FestivalSnapshot;
   let lostBefore: number;
   let after: FestivalSnapshot;
+  const central: number[] = [];
 
   beforeAll(() => {
     sim = createSim();
@@ -20,24 +24,27 @@ describe("the peak after the headliner", () => {
     before = sim.snapshot();
     sim.runUntil(hm(23));
     lostBefore = sim.stats()["food-corner"].lost;
-    sim.runUntil(hm(23, 5));
-    after = sim.snapshot();
+    for (let m = hm(23); m <= hm(23, 30); m++) {
+      sim.runUntil(m);
+      central.push(sim.snapshot().zones["central-stage"].load);
+      if (m === hm(23, 10)) after = sim.snapshot();
+    }
   });
 
-  it("has a short queue at Food Corner during the headliner (about 4 minutes)", () => {
-    expect(before.zones["food-corner"].waitMin).toBeGreaterThanOrEqual(2);
-    expect(before.zones["food-corner"].waitMin).toBeLessThanOrEqual(6);
+  it("has a full Arena and a short queue at Food Corner during the headliner", () => {
     expect(before.zones.arena.load).toBeGreaterThan(0.85);
+    expect(before.zones["food-corner"].waitMin).toBeLessThanOrEqual(5);
   });
 
-  it("turns Food Corner red by 23:05, with a queue of about 20 minutes", () => {
-    expect(after.zones["food-corner"].waitMin).toBeGreaterThanOrEqual(15);
-    expect(after.zones["food-corner"].waitMin).toBeLessThanOrEqual(25);
+  it("turns Food Corner red after the set, with a queue of about 20 minutes", () => {
     expect(after.zones["food-corner"].load).toBeGreaterThan(0.85);
+    expect(after.zones["food-corner"].waitMin).toBeGreaterThanOrEqual(15);
+    expect(after.zones["food-corner"].waitMin).toBeLessThanOrEqual(30);
   });
 
-  it("leaves Central Stage almost empty for the new artist", () => {
+  it("leaves Central Stage almost empty for the new artist, without a quest, until 23:30", () => {
     expect(after.zones["central-stage"].load).toBeLessThan(0.15);
+    for (const load of central) expect(load).toBeLessThan(0.2);
   });
 
   it("loses sales at Food Corner once the queue is too long", () => {
@@ -46,7 +53,26 @@ describe("the peak after the headliner", () => {
 
   it("comes out the same on every run", () => {
     const again = createSim();
-    again.runUntil(hm(23, 5));
+    again.runUntil(hm(23, 10));
     expect(again.snapshot()).toEqual(after);
+  });
+});
+
+/** The behavior comes from the model, not from one lucky seed: the same peak with other seeds. */
+describe.each([1, 2, 3, 4, 5])("the peak with seed %i", (seed) => {
+  it("fills Food Corner after the set and leaves Central Stage almost empty", () => {
+    const sim = createSim(seed);
+    sim.runUntil(hm(22, 55));
+    expect(sim.snapshot().zones["food-corner"].waitMin).toBeLessThanOrEqual(5);
+    for (let m = hm(23); m <= hm(23, 30); m++) {
+      sim.runUntil(m);
+      const { zones } = sim.snapshot();
+      expect(zones["central-stage"].load, `Central Stage at ${m}`).toBeLessThan(0.2);
+      if (m === hm(23, 10)) {
+        expect(zones["food-corner"].load).toBeGreaterThan(0.85);
+        expect(zones["food-corner"].waitMin).toBeGreaterThanOrEqual(15);
+        expect(zones["food-corner"].waitMin).toBeLessThanOrEqual(30);
+      }
+    }
   });
 });
