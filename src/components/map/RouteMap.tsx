@@ -44,6 +44,8 @@ interface RouteMapProps {
   fill?: boolean;
   initialView?: "route" | "map";
   collapsible?: boolean;
+  bodyCollapsible?: boolean;
+  collapsedLabel?: string;
   onViewScale?: (scale: number) => void;
   onPrimaryAction?: () => void;
   primaryActionLabel?: string;
@@ -115,6 +117,8 @@ export function RouteMap({
   fill = false,
   initialView = "route",
   collapsible = false,
+  bodyCollapsible = false,
+  collapsedLabel = "Alege un prieten sau un loc",
   onViewScale,
   onPrimaryAction,
   primaryActionLabel,
@@ -141,7 +145,8 @@ export function RouteMap({
 
   const [viewMode, setViewMode] = useState<"route" | "map">(initialView);
   const [expanded, setExpanded] = useState(!collapsible);
-  const isExpanded = !collapsible || expanded || Boolean(cardBody);
+  const isExpanded = !collapsible || expanded || (!bodyCollapsible && Boolean(cardBody));
+  const [prevTargetKey, setPrevTargetKey] = useState<string | null>(target?.key ?? null);
   const [zoomAnchor, setZoomAnchor] = useState<{
     key: string;
     points: MapPoint[];
@@ -152,6 +157,13 @@ export function RouteMap({
     height: 0,
   });
   const [cardReservePx, setCardReservePx] = useState(collapsible ? 88 : 132);
+
+  if ((target?.key ?? null) !== prevTargetKey) {
+    setPrevTargetKey(target?.key ?? null);
+    if (target?.key && bodyCollapsible) {
+      setExpanded(true);
+    }
+  }
 
   if (target && path && zoomAnchor?.key !== target.key) {
     setZoomAnchor({ key: target.key, points: path.points });
@@ -299,7 +311,7 @@ export function RouteMap({
 
   const handleDragPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLElement>) => {
-      if (!collapsible || Boolean(cardBody)) return;
+      if (!collapsible || (!bodyCollapsible && Boolean(cardBody))) return;
       if (e.button !== 0 && e.pointerType === "mouse") return;
       if (snapTimerRef.current !== null) {
         window.clearTimeout(snapTimerRef.current);
@@ -316,7 +328,7 @@ export function RouteMap({
         cardRef.current.style.transition = "none";
       }
     },
-    [cardBody, collapsible, isExpanded],
+    [bodyCollapsible, cardBody, collapsible, isExpanded],
   );
 
   const handleDragPointerMove = useCallback((e: ReactPointerEvent<HTMLElement>) => {
@@ -539,11 +551,11 @@ export function RouteMap({
         className={cn(
           "absolute inset-x-3 bottom-3 z-40 flex flex-col gap-2 rounded-xl border border-card-border bg-card/95 p-4 backdrop-blur-md md:bottom-6",
           collapsible && !isExpanded && "pt-1 pb-3",
-          collapsible && isExpanded && !cardBody && "pt-1",
+          collapsible && isExpanded && (bodyCollapsible || !cardBody) && "pt-1",
           cardClassName,
         )}
       >
-        {collapsible && !cardBody && (
+        {collapsible && (bodyCollapsible || !cardBody) && (
           <button
             type="button"
             aria-expanded={isExpanded}
@@ -609,7 +621,7 @@ export function RouteMap({
               onClick={handleDragClick}
               className="flex min-h-11 touch-none items-center text-left text-small text-muted-foreground outline-none ui-focus:ring-2 ui-focus:ring-ring"
             >
-              Alege un prieten sau un loc
+              {collapsedLabel}
             </button>
           )
         ) : (

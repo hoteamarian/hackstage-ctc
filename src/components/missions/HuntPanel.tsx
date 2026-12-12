@@ -82,7 +82,7 @@ export function HuntPanel({
   };
 
   return (
-    <div className="flex max-h-[46dvh] flex-col gap-3 overflow-y-auto pr-0.5">
+    <div className="flex max-h-[38dvh] flex-col gap-3 overflow-y-auto overscroll-contain pr-0.5">
       {!hunt.started ? (
         <div className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">

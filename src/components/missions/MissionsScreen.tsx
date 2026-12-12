@@ -221,6 +221,19 @@ export function MissionsScreen({
       />
     );
 
+  const collapsedLabel = useMemo(() => {
+    if (mode === "hunt") {
+      if (!hunt.started) return "Treasure hunt: Comoara planetelor";
+      if (hunt.finished) return "Comoara planetelor · găsită";
+      return `Indiciul ${hunt.step + 1} din ${HUNT.steps.length}`;
+    }
+    const done = MISSIONS.filter((m) => missions[m.id] === "done").length;
+    const available = MISSIONS.filter(
+      (m) => missions[m.id] !== "done" && !(m.adultOnly && !adult),
+    ).length;
+    return `Misiuni: ${available} disponibile · ${done} făcute`;
+  }, [adult, hunt.finished, hunt.started, hunt.step, missions, mode]);
+
   return (
     <div
       className={cn(
@@ -234,6 +247,8 @@ export function MissionsScreen({
         fill
         initialView="map"
         collapsible
+        bodyCollapsible
+        collapsedLabel={collapsedLabel}
         extraMarkers={extraMarkers}
         cardTop={cardTop}
         cardBody={cardBody}

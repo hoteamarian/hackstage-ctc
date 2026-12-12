@@ -58,7 +58,7 @@ export function MissionList({
         </p>
       </div>
 
-      <div className="max-h-[36dvh] divide-y divide-separator overflow-y-auto pr-0.5">
+      <div className="max-h-[38dvh] divide-y divide-separator overflow-y-auto overscroll-contain pr-0.5">
         {rows.map(({ mission, loc, distM, done, locked }) => {
           const sponsor = sponsorOf(mission.sponsorId);
           return (
