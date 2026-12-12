@@ -11,8 +11,7 @@ import { ZonesLayer } from "./zones-layer";
 export function OrganizerMap({ className }: { className?: string }) {
   return (
     // The festival grounds, without the parking and the field beside them: the crop of the first map.
-    <MapBase className={className} view={MAP_CROP_V1}>
-      <div className="absolute inset-0 bg-background/60" aria-hidden />
+    <MapBase className={className} view={MAP_CROP_V1} dim>
       <HeatLayer />
       <InterventionsLayer />
       <ZonesLayer />

@@ -5,9 +5,12 @@ import { Layers } from "lucide-react";
 import type { PinTone } from "@/components/map/PinMarker";
 import { Button } from "@/components/ui/button";
 import { MAP_CATALOG } from "@/data/map-catalog";
+import { MAP_WIDTH_M } from "@/data/map";
+import { ZONES } from "@/data/zones";
 import { festivalClock } from "@/lib/format";
 import { heatColor, loadLevel, readableOn } from "@/lib/heat";
 import { cn } from "@/lib/utils";
+import { zoneRadiusM } from "@/sim/geometry";
 import { useFestival, type ZoneState } from "@/store/festival";
 
 /**
@@ -105,6 +108,39 @@ export function useCrowdPins(on: boolean): Record<string, { tone: PinTone; note?
     }
     return pins;
   }, [on, zones]);
+}
+
+/**
+ * The crowd's glow under the pins, as on the organizer's map: each zone a soft patch in its color, larger than its pin
+ * and stronger the fuller it is, so a full place reads at a glance on the washed-out map. No marks of its own: the
+ * numbers stay in the pins' labels.
+ */
+export function CrowdGlow() {
+  const zones = useFestival((s) => s.zones);
+  return (
+    <>
+      {ZONES.map((z) => {
+        const load = zones[z.id].load;
+        const color = heatColor(load);
+        const diameterPct = ((zoneRadiusM(z.capacity) * 4) / MAP_WIDTH_M) * 100;
+        return (
+          <span
+            key={z.id}
+            aria-hidden
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-[background,opacity] duration-500"
+            style={{
+              left: `${z.x}%`,
+              top: `${z.y}%`,
+              width: `max(5.5rem, ${diameterPct}%)`,
+              aspectRatio: "1",
+              background: `radial-gradient(circle, ${color} 0%, ${color}b3 30%, ${color}00 70%)`,
+              opacity: 0.35 + 0.55 * Math.min(1, load),
+            }}
+          />
+        );
+      })}
+    </>
+  );
 }
 
 function noteFor(z: ZoneState): string {

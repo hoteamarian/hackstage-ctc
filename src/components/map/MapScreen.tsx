@@ -21,11 +21,15 @@ interface MapScreenProps {
   className?: string;
   /** Pins shown another way, by location id (the live crowd recolors them); the rest keep their category color. */
   pins?: Record<string, { tone?: PinTone; note?: string }>;
+  /** Drawn on the map under the pins and the route (the crowd's glow). Positioned in percent of MAP_CROP. */
+  layers?: ReactNode;
+  /** Washes the map out, so what is drawn over it reads first. */
+  dimMap?: boolean;
   /** More controls, under "Punct de întâlnire" (the crowd switch). */
   controls?: ReactNode;
 }
 
-export function MapScreen({ className, pins, controls }: MapScreenProps = {}) {
+export function MapScreen({ className, pins, layers, dimMap = false, controls }: MapScreenProps = {}) {
   /** The pin whose label is open: tapping a pin shows its name (and its note), tapping the map closes it. */
   const [openPin, setOpenPin] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
@@ -136,6 +140,7 @@ export function MapScreen({ className, pins, controls }: MapScreenProps = {}) {
 
   const extraMarkers = (
     <>
+      {layers}
       {pinMarkers}
       {meetup.mode === "active" && focus === "friend" ? meetup.marker : null}
       {(meetup.mode === "composing" || isMeetupFocused) && friendFinder.target?.marker}
@@ -326,6 +331,7 @@ export function MapScreen({ className, pins, controls }: MapScreenProps = {}) {
         target={activeTarget}
         fill
         extraMarkers={extraMarkers}
+        dimMap={dimMap}
         cardTop={cardTop}
         cardBody={cardBody}
         cardActions={cardActions}

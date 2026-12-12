@@ -35,6 +35,8 @@ interface RouteMapProps {
   onArrive?: () => void;
   onMapClick?: (p: { x: number; y: number }) => void;
   className?: string;
+  /** Washes the map out (the fan's crowd view). */
+  dimMap?: boolean;
 }
 
 function isPointVisible(
@@ -64,6 +66,7 @@ export function RouteMap({
   onArrive,
   onMapClick,
   className,
+  dimMap = false,
 }: RouteMapProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -241,13 +244,13 @@ export function RouteMap({
           top: `${view.top}%`,
         }}
       >
-        <MapBase className="rounded-none">
+        <MapBase className="rounded-none" dim={dimMap}>
           {path && path.points.length >= 2 && (
             <svg
               viewBox="0 0 100 100"
               preserveAspectRatio="none"
               aria-hidden
-              className="pointer-events-none absolute inset-0 size-full"
+              className="pointer-events-none absolute inset-0 z-[5] size-full"
             >
               <polyline
                 points={path.points.map((p) => `${p.x},${p.y}`).join(" ")}

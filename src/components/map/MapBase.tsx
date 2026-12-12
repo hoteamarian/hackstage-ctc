@@ -16,6 +16,8 @@ interface MapBaseProps {
   overlayRef?: Ref<HTMLDivElement>;
   /** The part of the map to show (default: all of MAP_CROP). Children still position in percent of MAP_CROP. */
   view?: MapView;
+  /** Washes the map out so the data drawn over it reads first (the organizer's map, the fan's crowd). */
+  dim?: boolean;
 }
 
 /**
@@ -23,7 +25,7 @@ interface MapBaseProps {
  * Children position inside the overlay with `left: x%` and `top: y%` relative to MAP_CROP. With a `view`, the whole
  * MAP_CROP is laid out larger and shifted so that the view fills the box; outside it is clipped.
  */
-export function MapBase({ children, className, overlayRef, view }: MapBaseProps) {
+export function MapBase({ children, className, overlayRef, view, dim = false }: MapBaseProps) {
   const v = view ?? MAP_CROP;
   const imgWidthPct = (MAP_IMAGE.width / MAP_CROP.width) * 100;
   const imgLeftPct = (-MAP_CROP.x / MAP_CROP.width) * 100;
@@ -56,6 +58,7 @@ export function MapBase({ children, className, overlayRef, view }: MapBaseProps)
             maxWidth: "none",
           }}
         />
+        <div aria-hidden className={cn("pointer-events-none absolute inset-0 bg-background transition-opacity duration-300", dim ? "opacity-60" : "opacity-0")} />
         <div ref={overlayRef} className="absolute inset-0">
           {children}
         </div>
