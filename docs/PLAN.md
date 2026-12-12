@@ -57,7 +57,7 @@ La final de noapte, același motor organizează plecarea. Fanul se pune la coada
 | `/rezultate` | Organizatorul | „Cu și fără intervenții” (cifre și grafice), rezumatul serii, toate ponturile și quest-urile |
 | `/zone` | Organizatorul | Zonele, cu aglomerarea, cozile și declarațiile echipelor |
 | `/plecare` | Organizatorul | Plecarea: coada virtuală, autobuzele, coada de la stație (faza 7) |
-| `/app/harta`, `/app/wallet`, `/app/fan-pass` | Fanul, pe telefon sau în browser | Ecranele fanului, ca un tab din aplicația NIBIRU; responsive: tab-urile jos pe telefon, sus pe un ecran lat |
+| `/app`, `/app/harta`, `/app/misiuni`, `/app/comoara`, `/app/pass`, `/app/shop`, `/app/shop/comenzi` | Fanul, pe telefon sau în browser | Ecranele fanului (Fan Pass): Acasă, Hartă, Misiuni, Treasure hunt, Pass, Shop, Comenzile mele; responsive: tab-urile jos pe telefon, sus pe un ecran lat. Rutele stau într-un singur loc, `FAN_ROUTES` din `src/components/nav.ts` |
 | `/dev/...` | Echipa | Uneltele hărții: editorul de pini, editorul de alei, traseul, prietenii |
 
 Pe toate paginile organizatorului, ceasul și butoanele de scenariu stau sus. **Nu există telefon desenat în panou,** ca în producție: organizatorul are dashboard-ul, fanul aplicația.
@@ -69,15 +69,18 @@ Pe toate paginile organizatorului, ceasul și butoanele de scenariu stau sus. **
 - **Pe telefonul unui jurat:** `/app` deschis singur rulează aceeași seară pe telefon, cu șablonul pentru ponturi și quest-uri, deci telefonul nu apelează niciodată Claude. Nu e sincronizat cu proiectorul.
 - **Telefoane sincronizate, mai târziu, dacă vrem:** același rezumat, trimis printr-un canal realtime (de exemplu Supabase Realtime), fără altă schimbare.
 
-**Ecranele fanului: două tab-uri, Hartă și Wallet.**
-- **Hartă, „ce fac acum”:** harta lui Sebi, cu prietenii, punctul de întâlnire și drumul pe alei. Implicit, harta e exact a lui Sebi. Butonul „Aglomerație” e al doilea mod de a vedea aceeași hartă (`docs/AGLOMERATIE.md`): harta își pierde detaliile și rămân doar locurile care au ceva de spus. Barurile și Food Corner au minutele de coadă lângă pin, cu o clepsidră, pe roșu de la 15 min; celelalte zone apar doar cât sunt peste 85%, cu pinul roșu; toaletele și punctele fără date dispar. Atingerea unui pin spune „Coadă la Bar Central: 11 min” sau „Aglomerație la Stand Lunar Mobile”. Alegerea se ține minte pe telefon. Apoi pontul sau quest-ul activ, care vine ca notificare și deschide harta. Indiciul de la destinație se deschide din cardul quest-ului.
-- **Wallet, „cum intru, cum plec”:** biletul, cardul Fan Pass și, la final de noapte, cardul de autobuz.
-- **Fan Pass, „ce am câștigat”,** deschis din cardul lui din Wallet: nivelul, punctele, istoricul, trofeele, reducerile și jocul de indicii.
+**Ecranele fanului: patru tab-uri, Hartă, Misiuni, Pass și Shop** (header-ul lui Sebi), plus Acasă, deschisă din logo. „Fan” și „Fan alături” din banda de demo deschid direct Harta.
+- **Hartă, „ce fac acum”:** harta lui Sebi, cu prietenii, punctul de întâlnire, ping-ul și drumul pe alei până la orice loc atins. Implicit, harta e exact a lui Sebi. Butonul „Aglomerație”, pe al doilea rând de butoane din stânga sus, e al doilea mod de a vedea aceeași hartă (`docs/AGLOMERATIE.md`): harta își pierde detaliile și rămân doar locurile care au ceva de spus. Barurile și Food Corner au minutele de coadă lângă pin, cu o clepsidră, pe roșu de la 15 min; celelalte zone apar doar cât sunt peste 85%, cu pinul roșu; toaletele și punctele fără date dispar. Atingerea unui pin desenează drumul până acolo, ca pe harta lui Sebi, iar eticheta lui spune „Coadă la Bar Central: 11 min” sau „Aglomerație la Stand Lunar Mobile”. Alegerea se ține minte pe telefon. Apoi pontul sau quest-ul activ, care vine ca notificare și deschide harta. Indiciul de la destinație se deschide din cardul quest-ului.
+- **Misiuni (Sebi):** misiunile sponsorilor pe hartă, cu validare prin QR, cod, GPS sau quiz, și treasure hunt-ul „Comoara planetelor”.
+- **Pass, „ce am câștigat” (Sebi), în locul Wallet-ului:** nivelul din biletele scanate, trofeele, soldul de Beach, Coins!, recompensele pe niveluri și istoricul. Biletul și, la final de noapte, cardul de autobuz intră aici când le construim.
+- **Shop (Sebi):** Beach, Coins! cheltuite pe articole ridicate cu QR, în „Comenzile mele”.
+
+**Moneda e una singură: Beach, Coins!,** în Pass (`src/components/pass/pass-store.ts`). Store-ul serii nu mai ține un sold de puncte. Textele ponturilor și quest-urilor, ale lui Claude și ale șablonului, încă spun „puncte”: le trecem pe Beach, Coins! când pontul și quest-ul ajung în telefon (faza 4).
 
 **Fiecare lucru stă într-un singur loc:**
-- pontul și quest-ul complet apar doar pe hartă; în Fan Pass e un singur rând, „1 quest activ”, care duce la hartă;
-- istoricul apare doar în Fan Pass: ultimele 2–3 rânduri, apoi „Tot istoricul”;
-- la finalul unui pont sau quest apare un mesaj scurt, „+150 puncte”, care duce în Fan Pass;
+- pontul și quest-ul complet apar doar pe hartă; în Pass e un singur rând, „1 quest activ”, care duce la hartă;
+- istoricul apare doar în Pass;
+- la finalul unui pont sau quest apare un mesaj scurt, „+150 Beach, Coins!”, care duce în Pass;
 - fanul nu vede heatmap-ul, ci doar minutele de coadă și zonele peste prag, în roșu. Heatmap-ul, cu oamenii și cifrele, e pentru organizator.
 
 ## Cine ce face
@@ -122,8 +125,10 @@ src/components/map/          baza hărții, pinii, drumul pe alei, prietenii, î
 src/components/map2d/        heatmap-ul, zonele și intervențiile peste hartă (Marian)
 src/app/(organizer)/         paginile organizatorului: Live, Intervenții, Zone
 src/sync/                    rezumatul serii, de la organizator la aplicația fanului
-src/app/app/                 ecranele fanului: Hartă, Wallet, Fan Pass
-src/components/fan/          ecranele fanului și stratul „Aglomerație” peste harta lui Sebi
+src/app/app/                 ecranele fanului: Acasă, Hartă, Misiuni, Treasure hunt, Pass, Shop (rutele: FAN_ROUTES, src/components/nav.ts)
+src/components/fan/          harta fanului și stratul „Aglomerație” peste harta lui Sebi
+src/components/{home,missions,pass,shop,ping}/   Acasă, misiunile și treasure hunt-ul, Pass-ul cu Beach, Coins!, shop-ul, ping-ul (Sebi)
+src/components/site-header.tsx   header-ul și tab-urile aplicației fanului (Sebi)
 src/app/dev/                 uneltele hărții (Sebi)
 ```
 
@@ -147,7 +152,7 @@ interface Zone {
 
 Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1 = plină), `waitMin`, apoi ponturile și quest-urile active (`interventions`). Mai folosiți în comun:
 - `heatColor(load)`, ca harta, panoul organizatorului și Fan Pass-ul să folosească aceleași culori;
-- `addPoints(source, amount, label)`, prin care ponturile, quest-urile și indiciile adaugă puncte în Fan Pass.
+- `addPoints(source, amount, label)` din `src/components/pass/pass-store.ts` (Sebi), prin care ponturile, quest-urile și indiciile dau Beach, Coins! în Pass. E singurul sold al fanului.
 
 **Harta (de la Sebi):**
 - `MAP_IMAGE`, `MAP_CROP`: imaginea oficială și decupajul, acum toată imaginea. `Zone.x`, `Zone.y` sunt procente (0–100) din decupaj, cu stânga-sus = 0, 0. `MapBase` desenează harta; straturile organizatorului și harta fanului stau peste ea.
@@ -265,12 +270,14 @@ Reguli pentru mesaje:
 
 Nu facem traficul mașinilor, orarul trenurilor sau cumpărarea biletului de autobuz.
 
-## Fan Pass, în Wallet
+## Fan Pass, în tab-ul Pass
+
+Wallet-ul a fost înlocuit de tab-ul Pass al lui Sebi (`/app/pass`), cu nivelul, trofeele, Beach, Coins!, recompensele și istoricul; misiunile și shop-ul au tab-urile lor.
 
 **Partea care funcționează:**
-- **cardul pontului:** unde se servește mai repede, cât se așteaptă acolo, drumul și punctele care intră la plată;
-- **cardul quest-ului:** drumul până la destinație, indiciul de rezolvat, punctele și beneficiul;
-- **soldul de puncte și bara de nivel,** care cresc;
+- **cardul pontului:** unde se servește mai repede, cât se așteaptă acolo, drumul și Beach, Coins! care intră la plată;
+- **cardul quest-ului:** drumul până la destinație, indiciul de rezolvat, Beach, Coins! și beneficiul;
+- **soldul de Beach, Coins! și bara de nivel,** care cresc;
 - **la final de noapte, cardul de autobuz:** locul în coadă, ora plecării și mesajul de plecare.
 
 **Partea minimală, cu date fixe:**

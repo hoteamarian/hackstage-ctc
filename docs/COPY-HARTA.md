@@ -58,6 +58,8 @@ La întrebarea 7, rândul 6: pinul apare peste 85% de ocupare și dispare sub 80
 
 Trec fără schimbări; sunt în „Rămân cum sunt”.
 
+> **După integrarea cu branch-ul lui Sebi:** `tabs.tsx` și `wallet.tsx` nu mai există. Tab-urile fanului sunt în header-ul lui Sebi (Hartă, Misiuni, Pass, Shop), Wallet-ul a devenit Pass, iar soldul e în Beach, Coins!; textele lor sunt în `docs/COPY-FAN.md`. Titlul filei hărții e acum „Hartă · Fan Pass · NIBIRU”, ca la celelalte pagini ale lui Sebi.
+
 ## Ce nu trecea în prima versiune
 
 - **Culoarea cozii cu întârziere** (planul, prima formă): roșul ținea 2 min după ce coada scădea sub 12 min, deci pe simulare Bar Intrare arăta „7 min” pe roșu. Pica la întrebarea 7. Culoarea urmează acum cifra afișată, fără întârziere.

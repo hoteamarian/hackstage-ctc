@@ -3,7 +3,7 @@
 **Rezumat (12 dec):** urmăm planul echipei (`docs/PLAN.md` v2, Marian: quest-uri + coada virtuală la autobuz). Partea lui Sebi (`docs/PLAN-SEBI.md`): harta oficială și pinii, drumul până la destinație pe telefon, `DestinationClue`, `ArtistGuessCard`, harta 3D la final (faza 6).
 
 ## Gata
-- Design NIBIRU din eps-main. Shell provizoriu. Rulează: `npm run dev` → http://localhost:3000.
+- Design NIBIRU din eps-main. Shell provizoriu. Rulează: `pnpm dev` → http://localhost:3000 (cu npm până la integrarea cu `marian`).
 - T-002 editorul de pini (`/dev/map-editor`) + T-002-fix (etichete unice): REVIEW OK.
 - Contractul hărții (`src/data/map.ts`: imagine, decupaj, scară estimată, `distanceM`, `walkMinutes`), catalog de 25 de locații: 17 zone simulate + 8 puncte (inclusiv `statie-autobuz`).
 
@@ -64,3 +64,8 @@
 - T-034 zoom și pan line (cadre direct în DOM, rotiță animată, inerție) și „Tu” mutat prin tragere din chip sau de pe hartă, nu prin click: REVIEW OK (2 fix-uri mici în gesturi la review).
 - Apoi: perfecționăm tot (Hartă, Pass, Shop, Misiuni) până merge cap-coadă; integrarea cu `marian` mai târziu.
 - Misiunile și treasure hunt-ul sunt ale lui Sebi (după artefactul „Misiuni și treasure hunt”); după T-018 vine shop-ul (T-019), apoi misiunile.
+
+## Integrarea cu `marian` (12 dec, seara)
+- Branch-ul `integrare` = `marian` + `sebi` (până la `6b2797c`), cu PR în `develop`. Deciziile: `.ai/DECISIONS.md`, „Integrarea `sebi` + `marian`”.
+- Pentru Sebi, după merge: adu `develop` în `sebi`; proiectul folosește **pnpm** (`pnpm install`, `pnpm dev`; `package-lock.json` nu mai există); paginile tale sunt sub `src/app/app/` și link-urile folosesc `FAN_ROUTES`.
+- De făcut: textele ponturilor și quest-urilor spun încă „puncte”, iar moneda e Beach, Coins!; se schimbă când pontul și quest-ul ajung în telefon (faza 4).
