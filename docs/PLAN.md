@@ -42,6 +42,31 @@ La final de noapte, același motor organizează plecarea. Fanul se pune la coada
 |---|---|
 | **Complet**, funcționează live | Zonele și simulatorul, heatmap-ul, timpii de așteptare, motorul de quest-uri cu Claude, cardul de quest din telefon, punctele, panoul organizatorului cu efectul fiecărui quest, coada virtuală la autobuz |
 | **Minimal**, date fixe, fără logică completă | Restul Fan Pass-ului: nivelul și beneficiile lui, trofeele, reducerile din universul NIBIRU, jocul de indicii din pre-sezon, istoricul punctelor |
+## Forma finală
+
+**Ca produs, nu e o aplicație nouă.** Fanii o primesc în aplicația NIBIRU pe care o au deja, cu programul, harta și notificările: un card Fan Pass în Wallet și culoarea zonelor pe harta existentă. Echipa NIBIRU folosește un panou web în centrul de operațiuni. Același motor poate intra și în aplicația Beach, Please!.
+
+**Pentru Hackstage, o singură aplicație web, cu un singur link:**
+
+| Ruta | Pentru cine | Ce arată |
+|---|---|---|
+| `/` | Organizatorul, pe desktop și pe proiector | Harta 2D cu heatmap-ul, zonele și cozile, butoanele de scenariu, quest-urile și efectul lor, plecarea (coada virtuală, autobuzele, coada de la stație); în dreapta, telefonul fanului |
+| `/app` | Fanul, pe telefon | Ecranele fanului, ca un tab din aplicația NIBIRU |
+| `/bar` | Barmanul | Trei butoane pentru cât de lungă e coada |
+
+Telefonul din panou și `/app` folosesc aceleași componente. Juriul poate deschide `/app` pe telefon dintr-un QR; fără server, acolo rulează o simulare separată.
+
+**Ecranele fanului: două tab-uri, Hartă și Wallet.**
+- **Hartă, „ce fac acum”:** culoarea fiecărei zone, minutele de coadă la baruri și quest-ul activ, cu drumul până la destinație. Quest-ul vine ca notificare și deschide harta. Indiciul de la destinație se deschide din cardul quest-ului.
+- **Wallet, „cum intru, cum plec”:** biletul, cardul Fan Pass și, la final de noapte, cardul de autobuz.
+- **Fan Pass, „ce am câștigat”,** deschis din cardul lui din Wallet: nivelul, punctele, istoricul, trofeele, reducerile și jocul de indicii.
+
+**Fiecare lucru stă într-un singur loc:**
+- quest-ul complet apare doar pe hartă; în Fan Pass e un singur rând, „1 quest activ”, care duce la hartă;
+- istoricul apare doar în Fan Pass: ultimele 2–3 rânduri, apoi „Tot istoricul”;
+- la finalul unui quest apare un mesaj scurt, „+150 puncte”, care duce în Fan Pass;
+- fanul nu vede heatmap-ul, ci doar culoarea zonei și minutele de coadă. Heatmap-ul, cu oamenii și cifrele, e pentru organizator.
+
 ## Cine ce face
 
 | Marian | Sebi |
@@ -60,7 +85,7 @@ La final de noapte, același motor organizează plecarea. Fanul se pune la coada
 - **Store-ul (Zustand) primește un rezumat de două ori pe secundă:** aglomerarea zonelor, cozile, quest-urile. Desenul hărții citește direct din simulator, la fiecare cadru, ca React să nu se redeseneze de 60 de ori pe secundă.
 - **Heatmap-ul e un canvas** desenat cu `simpleheat` (2 KB, autorul Leaflet) din pozițiile oamenilor simulați, peste harta oficială 2D a festivalului, pe care desenăm zonele.
 - **O singură rută pe server, `/api/quest`**, apelează Claude, ca cheia să nu ajungă în browser. Ruta nu păstrează nimic între apeluri.
-- **Ecranul organizatorului și telefonul fanului** stau pe aceeași pagină, cu telefonul desenat în dreapta. Opțional, `/fan` se deschide în alt tab și primește aceleași date prin `BroadcastChannel`.
+- **Ecranul organizatorului și telefonul fanului** stau pe aceeași pagină, cu telefonul desenat în dreapta. Telefonul arată ecranele din `/app`, cu aceleași componente.
 
 ```
 src/data/zones.ts            zonele, casele de marcat, programul scenelor (contractul cu Sebi)
@@ -70,7 +95,9 @@ src/quests/planner.ts        alege mutările posibile, în cod
 src/exit/                    coada virtuală la autobuz
 src/app/api/quest/route.ts   Claude alege una și scrie quest-ul
 src/components/map2d/        harta 2D și heatmap-ul (Marian)src/app/page.tsx             ecranul organizatorului, cu telefonul alături
-src/app/fan-pass/            Fan Pass
+src/app/app/                 ecranele fanului: Hartă, Wallet, Fan Pass
+src/app/bar/                 ecranul barmanului
+src/components/fan/          componentele ecranelor fanului, folosite și în telefonul din panou
 ```
 
 Fiecare lucrează în folderele lui. Singurul fișier comun e `zones.ts`, care se schimbă doar prin pull request.
@@ -161,7 +188,7 @@ Fiecare fază se termină cu ceva ce se poate arăta. La finalul ei, facem commi
 
 | Faza | Interval | Cine | Ce facem | Gata când |
 |---|---|---|---|---|
-| **0. Schelet și contract** | sâm. 11:45–12:30 | Marian | Aplicația Next.js, shadcn/ui, Zustand, `zones.ts` cu zonele, store-ul cu date fixe, `heatColor`, pagina organizatorului cu loc pentru hartă și telefon | Sebi poate citi zonele și aglomerarea din store |
+| **0. Schelet și contract** | sâm. 11:45–12:30 | Marian | Aplicația Next.js, shadcn/ui, Zustand, `zones.ts` cu zonele, store-ul cu date fixe, `heatColor`, pagina organizatorului cu loc pentru hartă și telefon, ruta `/app` cu cele două tab-uri goale | Sebi poate citi zonele și aglomerarea din store |
 | **1. Simulator și heatmap 2D** | 12:30–15:30 | Marian | Simulatorul, harta 2D cu zonele, heatmap-ul, timpii de așteptare, controalele de timp, butonul „Se termină concertul de la Arena” | Testul scenariului trece pentru vârf: la apăsarea butonului, Food Corner se înroșește și cozile cresc, la fel de fiecare dată |
 | **2. Estimarea din semnale** | 15:30–16:00 | Marian | Calculul din plăți și un ecran simplu pentru declarațiile barmanilor și ale echipelor de la scene | Ce apare pe hartă vine din plăți și declarații, nu direct din simulator |
 | **3. Motorul de quest-uri** | 16:00–19:00 | Marian | Planificatorul, ruta către Claude, textul-șablon, reacția oamenilor, oprirea automată, panoul organizatorului | Scenariul merge cap-coadă (vârf, quest, mutare, echilibrare), și cu Claude, și fără internet, iar testul trece și pentru cifrele de după quest |
@@ -178,7 +205,7 @@ Fiecare fază se termină cu ceva ce se poate arăta. La finalul ei, facem commi
 
 Dacă faza 3 întârzie, faza 4 se reduce la cardul quest-ului și puncte, fără indiciu, ca predarea anticipată să nu se mute. Dacă la 22:00 suntem în urmă, faza 7 se reduce la cardul de autobuz cu date fixe, iar plecarea rămâne o replică în pitch.
 
-**Ce face Sebi în paralel:** componenta de indiciu de la destinație, gata la 19:00 pentru faza 4, apoi cardul cu jocul de indicii din Fan Pass. Ne sincronizăm la finalul fazelor 0, 3 și 6.
+**Ce face Sebi în paralel:** componenta de indiciu de la destinație, gata la 19:00 pentru faza 4, apoi cardul cu jocul de indicii din Fan Pass. Ecranele lui intră în `/app`, în același repository: indiciul se deschide din cardul quest-ului de pe hartă, iar jocul de indicii e o secțiune din pagina Fan Pass. Ne sincronizăm la finalul fazelor 0, 3 și 6.
 
 **În timpul construcției trece o echipă care alege până la 11 finaliști.** De aceea heatmap-ul trebuie să se miște pe hartă pe la 14:30, chiar dacă reglarea scenariului mai durează până la 15:30.
 
@@ -192,13 +219,15 @@ Dacă faza 3 întârzie, faza 4 se reduce la cardul quest-ului și puncte, făr�
 
 ## De lămurit azi
 
-- **Cu Sebi:** ce preia în timpul eliberat de harta 3D.
+- **Cu Sebi:** ce preia în timpul eliberat de harta 3D și cum își mută pagina în `/app`.
 - **Predarea anticipată:** ce trebuie predat exact (link, repository, descriere, video) și ora limită.
 - **Cheia pentru Claude:** `ant` nu e instalat pe laptop, deci punem `ANTHROPIC_API_KEY` în `.env.local` (care nu intră în git) și în setările proiectului de pe Vercel.
 
 ## Surse
 
 - [Pagina hackathonului](https://hackstage.ai/)
+- [Aplicația NIBIRU: program, hartă interactivă, notificări](https://zilesinopti.ro/?p=868563)
+- [Aplicația Beach, Please!](https://apps.apple.com/app/id6517347898)
 - [Festipay gestionează plățile cashless la NIBIRU](https://zilesinopti.ro/2026/08/10/nibiru-depaseste-pragul-1000000-vizite/)
 - [Crowd Connected: heatmap din aplicația festivalului și mutarea mulțimii prin notificări](https://news.pollstar.com/?p=256835)
 - [Coachella Quests: quest-uri care trimit oamenii spre activări, sponsori și scene](https://eventmarketer.com/article/coachella-quests-gamified-scavenger-hunts)
