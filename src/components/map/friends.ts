@@ -26,6 +26,7 @@ export interface FriendPosition {
   walking: boolean;
   atId: string | null;
   nextId: string | null;
+  note?: string;
 }
 
 export const FRIENDS: Friend[] = [

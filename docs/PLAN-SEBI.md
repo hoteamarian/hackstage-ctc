@@ -11,17 +11,18 @@ Festivalul vede unde e lumea (plăți, declarații, cozi) și o trimite, prin qu
 | 0 | **Harta oficială și pinii** (făcut: editorul `/dev/map-editor`, T-002): pozițiile zonelor în `src/data/map-pins.json`, imaginea și decupajul în `src/data/map.ts`, folosite și de harta 2D a lui Marian | P0 | Pinii exportați și dați lui Marian pentru `zones.ts` |
 | 1 | **Găsește-ți prietenul** pe telefonul fanului: harta oficială cu „Tu ești aici” și prietenii simulați, distanța până la prietenul ales (metri, minute), indicatorul cald/rece. Drumul spre punctele de interes există deja pe harta 3D a site-ului NIBIRU; componenta (`RouteMap`) rămâne generică și poate arăta și ținta quest-ului | P0 | `/dev/friends` merge pe iPhone; apoi intră în Fan Pass (faza 4, 19:30–21:30, cu Marian) |
 | 2 | **Indiciul de la destinație** (`DestinationClue`): fanul ajuns la țintă rezolvă indiciul de pe ecranul scenei/standului și primește punctele | P0 | Quest-ul se închide cu indiciul rezolvat și punctele intră în sold (faza 4) |
-| 3 | **Ghicește artistul** (`ArtistGuessCard`): jocul de indicii din pre-sezon, ca un card în Fan Pass | P1 | Cardul arată indiciile lansate, primește o ghicire pe indiciu și dă puncte (faza 4) |
+| 3 | **Punct de întâlnire** pe `/map`: pin pe hartă cu ora („ne vedem aici la 22:00”), prieteni invitați, răspunsuri simulate cu notificare, drumul pe alei până la pin; prietenii care confirmă merg spre pin | P0 | Fluxul merge cap-coadă pe iPhone (T-011, T-012) |
+| — | **Ghicește artistul** (`ArtistGuessCard`): **amânat, de discutat** (indicii-imagine lansate la oră fixă, o singură ghicire pe indiciu, puncte după cât de repede ghicești) | — | — |
 | 4 | **Harta 3D**: zonele, heatmap-ul lui Marian ca textură, quest-urile ca arce; buton 2D/3D | P1 | Același scenariu se vede pe 3D (faza 6, 23:30–01:30) |
 | 5 | Ajutor la **scenariul demo** (faza 7, 01:30–03:30) | — | Scenariul rulează de 3 ori la rând |
 
-Până la faza 6, Sebi lucrează în paralel: pinii, drumul pe telefon, `DestinationClue`, `ArtistGuessCard`, apoi scena 3D. Sincronizare cu Marian la finalul fazelor 0, 3 și 6.
+Până la faza 6, Sebi lucrează în paralel: pinii, harta fanului (`/map`: prieteni, punct de întâlnire), `DestinationClue`, apoi scena 3D. Sincronizare cu Marian la finalul fazelor 0, 3 și 6.
 
 **Pentru coada la autobuz (Marian), din partea noastră:** pinul `statie-autobuz` (stația e în afara decupajului, se pune la marginea din stânga, lângă Intrare nord) și `walkMinutes(a, b)` / `distanceM(a, b)` din `src/data/map.ts`, pentru mesajul „pornește spre stație”. Scara (`MAP_WIDTH_M = 700`) e estimată; de calibrat. Numele porților („poarta B” în planul lui Marian) se aliniază cu pinii `intrare-nord` / `intrare-sud`.
 
 **Atenție la suprapunere:** harta 2D a organizatorului (cu heatmap-ul) e a lui Marian (`src/components/map2d/`). Noi îi dăm baza (`MapBase` din `src/components/map/`, `map.ts`, pinii), nu o facem a doua oară.
 
-**Scos din scope** față de planul de dimineață: misiuni QR, treasure hunt, battle pass și shop (nivelul, punctele și reducerile sunt în Fan Pass-ul minimal al lui Marian, cu date fixe), punct de întâlnire, squad-uri. Rămân idei; se fac doar după faza 6 și doar cu acordul lui Marian.
+**Scos din scope** față de planul de dimineață: misiuni QR, treasure hunt, battle pass și shop (nivelul, punctele și reducerile sunt în Fan Pass-ul minimal al lui Marian, cu date fixe), squad-uri. Rămân idei; se fac doar după faza 6 și doar cu acordul lui Marian.
 
 ## Contractul cu Marian (din `docs/PLAN.md`)
 ```ts

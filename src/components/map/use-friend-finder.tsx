@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, EyeOff } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FRIEND_TONE_CLASS, FriendMarker } from "./FriendMarker";
-import { FRIENDS } from "./friends";
+import { FRIENDS, type FriendPosition } from "./friends";
 import { getLocation, nearestLocation } from "./locations";
 import { findPath } from "./pathfinding";
 import type { RouteTarget } from "./RouteMap";
@@ -23,18 +23,41 @@ export interface MeetingState {
 export function useFriendFinder({
   start,
   paused = false,
+  onFriendSelect,
+  cardTopLeading,
+  highlightSelected = true,
+  positionOverride,
 }: {
   start: MapPoint;
   paused?: boolean;
+  onFriendSelect?: (id: string) => void;
+  cardTopLeading?: ReactNode;
+  highlightSelected?: boolean;
+  positionOverride?: (id: string, base: FriendPosition | null) => FriendPosition | null;
 }) {
   const reduceMotion = useReducedMotion();
+  const onFriendSelectRef = useRef(onFriendSelect);
+  useEffect(() => {
+    onFriendSelectRef.current = onFriendSelect;
+  }, [onFriendSelect]);
 
   const [selectedFriendId, setSelectedFriendId] = useState("andrei");
   const [meeting, setMeeting] = useState<MeetingState | null>(null);
   const [met, setMet] = useState<Record<string, string>>({});
   const [snoozed, setSnoozed] = useState<Set<string>>(() => new Set());
 
-  const { positions } = useFriends({ paused: paused || meeting?.status === "pending" });
+  const { positions: basePositions } = useFriends({
+    paused: paused || meeting?.status === "pending",
+  });
+
+  const positions = useMemo(() => {
+    if (!positionOverride) return basePositions;
+    const next: Record<string, FriendPosition | null> = {};
+    for (const friend of FRIENDS) {
+      next[friend.id] = positionOverride(friend.id, basePositions[friend.id] ?? null);
+    }
+    return next;
+  }, [basePositions, positionOverride]);
 
   const selectedFriend = useMemo(
     () => FRIENDS.find((f) => f.id === selectedFriendId) ?? null,
@@ -80,6 +103,7 @@ export function useFriendFinder({
   const selectFriend = useCallback((id: string) => {
     setSelectedFriendId(id);
     setMeeting((prev) => (prev && prev.friendId !== id ? null : prev));
+    onFriendSelectRef.current?.(id);
   }, []);
 
   const target: RouteTarget | null = useMemo(() => {
@@ -88,6 +112,8 @@ export function useFriendFinder({
     let detail: string | undefined;
     if (selectedFriend.id in met) {
       detail = `V-ați întâlnit la ${met[selectedFriend.id]}`;
+    } else if (selectedPos.note) {
+      detail = selectedPos.note;
     } else if (selectedPos.walking && selectedPos.nextId) {
       const nextLoc = getLocation(selectedPos.nextId);
       detail = nextLoc ? `merge spre ${nextLoc.name}` : undefined;
@@ -116,7 +142,7 @@ export function useFriendFinder({
 
   const extraMarkers = useMemo(
     () =>
-      FRIENDS.filter((f) => f.sharing && f.id !== selectedFriendId).map((f) => {
+      FRIENDS.filter((f) => f.id !== selectedFriendId).map((f) => {
         const p = positions[f.id];
         if (!p) return null;
         return (
@@ -126,7 +152,7 @@ export function useFriendFinder({
             x={p.x}
             y={p.y}
             walking={p.walking}
-            onClick={() => selectFriend(f.id)}
+            onClick={f.sharing ? () => selectFriend(f.id) : undefined}
           />
         );
       }),
@@ -135,8 +161,9 @@ export function useFriendFinder({
 
   const cardTop = (
     <div className="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5">
+      {cardTopLeading}
       {FRIENDS.map((f) => {
-        const isSelected = f.id === selectedFriendId;
+        const isSelected = highlightSelected && f.id === selectedFriendId;
         const isMet = f.id in met;
         return (
           <button
@@ -263,6 +290,17 @@ export function useFriendFinder({
     setMeeting({ friendId: selectedFriend.id, status: "pending" });
   }, [met, selectedFriend, snoozed, stop]);
 
+  const markMet = useCallback((ids: string[], at: string) => {
+    if (ids.length === 0) return;
+    setMet((prev) => {
+      const next = { ...prev };
+      for (const id of ids) {
+        next[id] = at;
+      }
+      return next;
+    });
+  }, []);
+
   const resetMeetings = useCallback(() => {
     setMet({});
     setSnoozed(new Set());
@@ -276,12 +314,14 @@ export function useFriendFinder({
     stop,
     reset,
     selectedFriend,
+    positions,
     target,
     extraMarkers,
     cardTop,
     cardBody,
     onArrive,
     meeting,
+    markMet,
     resetMeetings,
   };
 }

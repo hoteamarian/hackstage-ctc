@@ -30,5 +30,7 @@
 - T-008-fix click pe prietenul ales de pe hartă: REVIEW OK.
 - T-009 „Confirmă întâlnirea” + urmărire fără dus-întors: REVIEW OK.
 - T-010 pagina `/map` (ce vede fanul în demo): REVIEW OK, de confirmat pe iPhone.
+- T-011 punct de întâlnire + T-011-fix + T-012 (prietenii merg spre pin, „Toată lumea e aici!”): REVIEW OK, de confirmat pe iPhone.
+- Ghicește artistul: amânat, de discutat.
 - Graful de alei actualizat de Sebi (alee până la Arena): 194 noduri, 228 muchii, o bucată, copiat în `src/data/map-paths.json`.
-- Apoi: `DestinationClue`, `ArtistGuessCard`; harta 3D în faza 6.
+- Apoi: `DestinationClue`; harta 3D în faza 6.
