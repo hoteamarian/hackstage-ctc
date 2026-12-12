@@ -1,0 +1,250 @@
+"use client";
+
+import { useCallback, useMemo, useState } from "react";
+import { HUNT, huntZone } from "@/data/hunt";
+import { distanceM } from "@/data/map";
+import { MISSIONS } from "@/data/missions";
+import { getLocation } from "@/components/map/locations";
+import { RouteMap, type RouteTarget } from "@/components/map/RouteMap";
+import { useChaseWalk } from "@/components/map/use-chase-walk";
+import type { MapPoint } from "@/components/map/use-simulated-walk";
+import { setAdult, usePass } from "@/components/pass/pass-store";
+import { Segmented } from "@/components/ui/segmented";
+import { cn } from "@/lib/utils";
+import { HuntPanel } from "./HuntPanel";
+import { HuntZone } from "./HuntZone";
+import { MissionDetail } from "./MissionDetail";
+import { MissionList } from "./MissionList";
+import { MissionPin } from "./MissionPin";
+import { RewardDialog } from "./RewardDialog";
+
+type ScreenMode = "missions" | "hunt";
+
+const MODE_OPTIONS: { value: ScreenMode; label: string }[] = [
+  { value: "missions", label: "Misiuni" },
+  { value: "hunt", label: "Treasure hunt" },
+];
+
+export function MissionsScreen({
+  className,
+  initialMode = "missions",
+}: {
+  className?: string;
+  initialMode?: ScreenMode;
+} = {}) {
+  const { missions, adult, hunt, coins } = usePass();
+
+  const initialStart = useMemo<MapPoint>(() => {
+    const loc = getLocation("intrare-nord");
+    return loc ? { x: loc.x, y: loc.y } : { x: 50, y: 50 };
+  }, []);
+
+  const [mode, setMode] = useState<ScreenMode>(initialMode);
+  const [start, setStart] = useState<MapPoint>(initialStart);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [reward, setReward] = useState<{ title: string; coins: number } | null>(null);
+
+  const selectedMission = useMemo(
+    () =>
+      mode === "missions" && selectedId
+        ? (MISSIONS.find((m) => m.id === selectedId) ?? null)
+        : null,
+    [mode, selectedId],
+  );
+  const selectedLoc = useMemo(
+    () => (selectedMission ? getLocation(selectedMission.placeId) : null),
+    [selectedMission],
+  );
+
+  const currentHuntStep =
+    mode === "hunt" && hunt.started && !hunt.finished
+      ? (HUNT.steps[hunt.step] ?? null)
+      : null;
+
+  const currentZone = useMemo(
+    () => (currentHuntStep ? huntZone(currentHuntStep, hunt.hint) : null),
+    [currentHuntStep, hunt.hint],
+  );
+
+  const chaseTarget = useMemo<MapPoint | null>(() => {
+    if (mode === "hunt") {
+      return currentZone ? { x: currentZone.x, y: currentZone.y } : null;
+    }
+    return selectedLoc ? { x: selectedLoc.x, y: selectedLoc.y } : null;
+  }, [currentZone, mode, selectedLoc]);
+
+  const walk = useChaseWalk(start, chaseTarget);
+
+  const handleModeChange = useCallback(
+    (next: ScreenMode) => {
+      if (next === mode) return;
+      if (walk.walking) walk.stop();
+      setStart(walk.pos);
+      setSelectedId(null);
+      setMode(next);
+    },
+    [mode, walk],
+  );
+
+  const selectMission = useCallback(
+    (id: string) => {
+      if (walk.walking) walk.stop();
+      setStart(walk.pos);
+      setSelectedId(id);
+    },
+    [walk],
+  );
+
+  const handleBack = useCallback(() => {
+    if (walk.walking) walk.stop();
+    setStart(walk.pos);
+    setSelectedId(null);
+  }, [walk]);
+
+  const target: RouteTarget | null = useMemo(() => {
+    if (mode === "hunt") return null;
+    if (!selectedMission || !selectedLoc) return null;
+    return {
+      key: selectedMission.id,
+      name: selectedLoc.name,
+      x: selectedLoc.x,
+      y: selectedLoc.y,
+      marker: (
+        <MissionPin
+          mission={selectedMission}
+          x={selectedLoc.x}
+          y={selectedLoc.y}
+          selected
+          done={missions[selectedMission.id] === "done"}
+          locked={selectedMission.adultOnly && !adult}
+          onSelect={() => selectMission(selectedMission.id)}
+        />
+      ),
+    };
+  }, [adult, missions, mode, selectMission, selectedLoc, selectedMission]);
+
+  const foundCount = hunt.finished ? HUNT.steps.length : hunt.started ? hunt.step : 0;
+
+  const extraMarkers = useMemo(() => {
+    if (mode === "hunt") {
+      return (
+        <>
+          {currentZone && <HuntZone zone={currentZone} stepIndex={hunt.step} />}
+          {HUNT.steps.slice(0, foundCount).map((step, idx) => {
+            const loc = getLocation(step.placeId);
+            if (!loc) return null;
+            return (
+              <span
+                key={step.placeId}
+                data-map-ui
+                aria-label={`Pasul ${idx + 1} găsit: ${loc.name}`}
+                style={{ left: `${loc.x}%`, top: `${loc.y}%` }}
+                className="pointer-events-none absolute z-20 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-background bg-brand-gold text-xs font-bold text-black shadow-sm"
+              >
+                {idx + 1}
+              </span>
+            );
+          })}
+        </>
+      );
+    }
+
+    return MISSIONS.filter((m) => m.id !== selectedId).map((m) => {
+      const loc = getLocation(m.placeId);
+      if (!loc) return null;
+      return (
+        <MissionPin
+          key={m.id}
+          mission={m}
+          x={loc.x}
+          y={loc.y}
+          done={missions[m.id] === "done"}
+          locked={m.adultOnly && !adult}
+          onSelect={() => selectMission(m.id)}
+        />
+      );
+    });
+  }, [adult, currentZone, foundCount, hunt.step, missions, mode, selectMission, selectedId]);
+
+  const missionDistM = selectedLoc ? distanceM(walk.pos, selectedLoc) : Infinity;
+
+  const huntHiddenLoc = currentHuntStep ? getLocation(currentHuntStep.placeId) : null;
+  const huntDistM = huntHiddenLoc ? distanceM(walk.pos, huntHiddenLoc) : Infinity;
+
+  const detailStatus = selectedMission
+    ? missions[selectedMission.id] === "done"
+      ? ("done" as const)
+      : selectedMission.adultOnly && !adult
+        ? ("locked" as const)
+        : missions[selectedMission.id] === "started"
+          ? ("started" as const)
+          : ("available" as const)
+    : null;
+
+  const cardTop = (
+    <Segmented
+      options={MODE_OPTIONS}
+      value={mode}
+      onChange={handleModeChange}
+      label="Mod"
+      className="mx-0 px-0"
+    />
+  );
+
+  const cardBody =
+    mode === "hunt" ? (
+      <HuntPanel
+        hunt={hunt}
+        coins={coins}
+        distanceM={huntDistM}
+        walk={{ walking: walk.walking, begin: walk.begin, stop: walk.stop }}
+        onFinished={(earned) => setReward({ title: HUNT.title, coins: earned })}
+      />
+    ) : selectedMission && detailStatus ? (
+      <MissionDetail
+        mission={selectedMission}
+        from={walk.pos}
+        walk={{ walking: walk.walking, begin: walk.begin, stop: walk.stop }}
+        distanceM={missionDistM}
+        status={detailStatus}
+        onBack={handleBack}
+        onReward={setReward}
+      />
+    ) : (
+      <MissionList
+        missions={MISSIONS}
+        statuses={missions}
+        adult={adult}
+        from={walk.pos}
+        onSelect={selectMission}
+        onAdultChange={setAdult}
+      />
+    );
+
+  return (
+    <div
+      className={cn(
+        "relative h-[calc(100dvh-var(--demo-band-h)-4rem-var(--tabbar-h))] w-full",
+        className,
+      )}
+    >
+      <RouteMap
+        from={walk.pos}
+        target={target}
+        fill
+        initialView="map"
+        collapsible
+        extraMarkers={extraMarkers}
+        cardTop={cardTop}
+        cardBody={cardBody}
+        cardClassName="md:inset-x-auto md:left-4 md:bottom-4 md:w-[380px]"
+        onMapClick={(p) => {
+          if (walk.walking) walk.stop();
+          setStart(p);
+        }}
+      />
+
+      <RewardDialog reward={reward} onClose={() => setReward(null)} />
+    </div>
+  );
+}
