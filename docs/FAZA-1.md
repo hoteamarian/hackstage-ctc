@@ -142,3 +142,24 @@ Reglăm doar din `params.ts` și din capacitățile și casele din `zones.ts`, p
 | Heatmap-ul încetinește pagina | Redesenăm la 10 cadre pe secundă și micșorăm canvas-ul |
 | Testul nu trece până la 15:15 | Lărgim intervalele țintă în test, notăm cifrele reale și reglăm în rezerva de la 02:00 |
 | Pinii lui Sebi ajung în timpul fazei | Nu schimbăm nimic: zonele își iau pozițiile din `map-pins.json`, iar testul se rulează din nou |
+
+## Rezultatul reglării
+
+Cu seed-ul demo-ului, `pnpm sim:report` dă:
+
+| Ora | Food Corner: coadă | Food Corner: aglomerare | Central Stage | Arena |
+|---|---|---|---|---|
+| 22:55 | 5 min | 55% | 2% | 100% |
+| 23:05 | 19 min | 100% | 5% | 3% |
+| 23:10 | 34 min | 100% | 28% | 2% |
+
+**Ce s-a schimbat față de planul inițial:**
+- **Headlinerul trage mai puțin (4 în loc de 30).** Altfel, tot festivalul stătea la Arena și restul hărții era gol.
+- **Doar seturile puternice țin publicul pe loc.** Pragul e atracția 3. La „Artist nou”, oamenii vin și pleacă, așa că Central Stage rămâne aproape gol până când îl umple un quest.
+- **Foamea crește mai încet (100–200 de minute).** Imediat după concert, oamenii aleg de două ori mai des Food Corner.
+- **Timpul de așteptare folosește ritmul plăților pe ultimele 2 minute,** nu pe 3. Cu 3 minute, la începutul vârfului intrau în calcul minutele liniștite de dinainte, iar coada ieșea supraestimată.
+
+**Schimbări în contractul cu Sebi (`zones.ts` și store-ul):**
+- Food Corner are 24 de case de marcat în loc de 12.
+- Barurile mici au 4–6 case și capacitate de 400.
+- Rezumatul din store are un câmp nou, `people`: toți oamenii din festival, inclusiv cei care merg între zone.

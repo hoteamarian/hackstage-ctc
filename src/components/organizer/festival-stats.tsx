@@ -13,7 +13,7 @@ const namesWhere = (zones: Record<ZoneId, ZoneState>, test: (z: ZoneState) => bo
 
 /** The night at a glance, from the store. Selectors return strings and numbers, so nothing re-renders for nothing. */
 export function FestivalStats() {
-  const people = useFestival((s) => ids.reduce((sum, id) => sum + s.zones[id].people, 0));
+  const people = useFestival((s) => s.people);
   const full = useFestival((s) => namesWhere(s.zones, (z) => z.load > FULL_ABOVE));
   const empty = useFestival((s) => namesWhere(s.zones, (z) => z.load < EMPTY_BELOW));
   const longest = useFestival((s) => ids.reduce<ZoneId | null>((best, id) => ((s.zones[id].waitMin ?? -1) > (best ? (s.zones[best].waitMin ?? -1) : -1) ? id : best), null));

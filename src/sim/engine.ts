@@ -151,18 +151,19 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     return pick(Z, (z) => attraction[z] / (1 + distM(x[i], y[i], zx[z], zy[z]) / P.LEISURE_DIST_M));
   }
 
-  function chooseNeed(i: number): number {
+  function chooseNeed(i: number, afterSet: boolean): number {
     const k = pick(needZones.length, (j) => {
       const z = needZones[j];
-      return needPref[z] / (1 + distM(x[i], y[i], zx[z], zy[z]) / P.NEED_DIST_M);
+      const pref = afterSet && kind[z] === "food" ? needPref[z] * P.AFTER_SET_FOOD_BOOST : needPref[z];
+      return pref / (1 + distM(x[i], y[i], zx[z], zy[z]) / P.NEED_DIST_M);
     });
     return k < 0 ? -1 : needZones[k];
   }
 
-  /** Stay at a stage while its set holds the crowd; leave over a few minutes after it ends. */
+  /** Stay at a stage while a strong set holds the crowd; leave over a few minutes after it ends. */
   function holdForSet(i: number, z: number): boolean {
     const set = setHolding(z, minuteNow());
-    if (!set) return false;
+    if (!set || (P.ATTRACTION_BY_SET[set.artist] ?? 1) < P.SET_HOLDS_FROM) return false;
     nextDecision[i] = toStep(set.end) + Math.floor(rng() * P.AFTER_SET_SPREAD_MIN * P.STEPS_PER_MIN);
     afterSet[i] = 1;
     return true;
@@ -187,14 +188,15 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
 
   function decide(i: number) {
     const here = zone[i];
-    if (afterSet[i]) {
+    const leavingSet = afterSet[i] === 1;
+    if (leavingSet) {
       afterSet[i] = 0;
       if (rng() < P.AFTER_SET_HUNGRY && need[i] < 1) need[i] = 1;
     } else if (here >= 0 && holdForSet(i, here)) return;
 
     let z: number;
     let g = LEISURE;
-    if (need[i] >= 1 && (z = chooseNeed(i)) >= 0) g = NEED;
+    if (need[i] >= 1 && (z = chooseNeed(i, leavingSet)) >= 0) g = NEED;
     else {
       z = chooseLeisure(i);
       if (z >= 0 && kind[z] === "sponsor" && rng() < P.SPONSOR_BUY) g = BUY;
@@ -318,13 +320,18 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS): Sim
     },
     snapshot() {
       const counts = new Float64Array(Z);
-      for (let i = 0; i < n; i++) if (state[i] !== OUT && state[i] !== WALK && zone[i] >= 0) counts[zone[i]]++;
+      let inside = 0;
+      for (let i = 0; i < n; i++) {
+        if (state[i] === OUT) continue;
+        inside++;
+        if (state[i] !== WALK && zone[i] >= 0) counts[zone[i]]++;
+      }
       const zones = {} as Record<ZoneId, ZoneState>;
       for (let z = 0; z < Z; z++) {
         const people = counts[z] * P.WEIGHT;
         zones[zoneIds[z]] = { people, load: Math.min(1, people / capacity[z]), waitMin: sensorZone[z] ? waitMin(z) : null };
       }
-      return { minute: Math.floor(minuteNow()), zones, quests: [] };
+      return { minute: Math.floor(minuteNow()), people: inside * P.WEIGHT, zones, quests: [] };
     },
     stats() {
       return Object.fromEntries(zoneIds.map((id, z) => [id, { ...stats[z] }])) as Record<ZoneId, ZoneStats>;

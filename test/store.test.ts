@@ -23,7 +23,7 @@ describe("festival store", () => {
   it("takes a snapshot from the simulator and keeps the points", () => {
     useFestival.getState().addPoints("quest", 150, "Quest la Central Stage");
     const zones = { ...initial.zones, "food-corner": { people: 1_150, load: 0.96, waitMin: 20 } };
-    useFestival.getState().setSnapshot({ minute: hm(23, 5), zones, quests: [] });
+    useFestival.getState().setSnapshot({ minute: hm(23, 5), people: 19_000, zones, quests: [] });
     const s = useFestival.getState();
     expect(s.minute).toBe(hm(23, 5));
     expect(s.zones["food-corner"].waitMin).toBe(20);

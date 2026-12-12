@@ -33,6 +33,8 @@ export interface Quest {
 export interface FestivalSnapshot {
   /** Festival minute from the midnight that starts the day (00:30 the next night = 1470). */
   minute: number;
+  /** Everyone inside the festival, walking between zones included. */
+  people: number;
   zones: Record<ZoneId, ZoneState>;
   quests: Quest[];
 }
@@ -57,7 +59,7 @@ export interface FestivalState extends FestivalSnapshot {
 export const useFestival = create<FestivalState>()((set) => ({
   ...getSim().snapshot(),
   points: { total: 0, history: [] },
-  setSnapshot: (snapshot) => set({ minute: snapshot.minute, zones: snapshot.zones, quests: snapshot.quests }),
+  setSnapshot: (snapshot) => set({ minute: snapshot.minute, people: snapshot.people, zones: snapshot.zones, quests: snapshot.quests }),
   addPoints: (source, amount, label) =>
     set((s) => ({
       points: {

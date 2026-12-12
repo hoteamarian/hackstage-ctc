@@ -28,7 +28,7 @@ export const SERVICE_STEPS = Math.round((WEIGHT / PAYMENTS_PER_TILL_MIN) * STEPS
 export const PAY_EVERY_STEPS = SERVICE_STEPS / WEIGHT;
 
 /** Wait estimate: payments per minute over the last full minutes. */
-export const RATE_WINDOW_MIN = 3;
+export const RATE_WINDOW_MIN = 2;
 
 /** Choosing where to go: attraction ÷ (1 + distance ÷ scale). No Math.exp: same result in every engine. */
 export const LEISURE_DIST_M = 250;
@@ -40,9 +40,9 @@ export const AFTER_PAY_MIN: readonly [number, number] = [5, 10];
 /** After giving up on a queue, a short while before trying elsewhere. */
 export const AFTER_BALK_MIN: readonly [number, number] = [1, 3];
 
-/** Hunger or thirst grows to 1 (time to eat or drink) in 60–150 minutes; at the gates it is 0–0,6. */
-export const NEED_FULL_MIN: readonly [number, number] = [60, 150];
-export const NEED_AT_ENTRY: readonly [number, number] = [0, 0.6];
+/** Hunger or thirst grows to 1 (time to eat or drink) in 100–200 minutes; at the gates it is 0–0,5. */
+export const NEED_FULL_MIN: readonly [number, number] = [100, 200];
+export const NEED_AT_ENTRY: readonly [number, number] = [0, 0.5];
 /** After giving up on a queue, still hungry, but not first in line to try again. */
 export const NEED_AFTER_BALK = 0.85;
 
@@ -51,9 +51,11 @@ export const PATIENCE_MIN: readonly [number, number] = [10, 35];
 
 /** A crowd gathers before a set starts, stays until it ends, then leaves over a few minutes. */
 export const SET_LEAD_MIN = 20;
-export const AFTER_SET_SPREAD_MIN = 6;
+/** Only a set that draws at least this much holds its crowd; at an unknown artist people come and go. */
+export const SET_HOLDS_FROM = 3;
+export const AFTER_SET_SPREAD_MIN = 4;
 /** Share of a crowd leaving a set that heads straight for food or a drink. */
-export const AFTER_SET_HUNGRY = 0.45;
+export const AFTER_SET_HUNGRY = 0.55;
 
 /** Of those who stop at a sponsor's stand, the share who buy something. */
 export const SPONSOR_BUY = 0.5;
@@ -78,7 +80,7 @@ export const ATTRACTION_BY_ZONE: Partial<Record<ZoneId, number>> = {
 
 /** How much a set draws people, by its name in SCHEDULE. */
 export const ATTRACTION_BY_SET: Record<string, number> = {
-  Headliner: 30,
+  Headliner: 4,
   "Set de deschidere": 6,
   "Live set": 4,
   "Artist nou": 1,
@@ -88,10 +90,12 @@ export const ATTRACTION_BY_SET: Record<string, number> = {
 
 /** Where hungry or thirsty people prefer to go, before distance. */
 export const NEED_PREFERENCE: Partial<Record<ZoneId, number>> = {
-  "food-corner": 1.6,
+  "food-corner": 1.3,
   beraria: 1.2,
 };
 export const NEED_PREFERENCE_DEFAULT = 1;
+/** Right after a set, people want a meal more than a drink: Food Corner's preference is multiplied by this. */
+export const AFTER_SET_FOOD_BOOST = 2;
 
 /** Average spend per visitor, in lei. */
 export const PRICE_LEI: Partial<Record<ZoneKind, number>> = { bar: 25, food: 40, sponsor: 15 };
