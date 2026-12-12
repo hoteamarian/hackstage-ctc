@@ -1,6 +1,16 @@
 # Handover pentru Gemini (executant), 12 dec 2026, seara
 
-Citește la începutul sesiunii: `GEMINI.md`, fișierul ăsta, apoi task-ul primit din `.ai/tasks/`. Unde `GEMINI.md` se contrazice cu fișierul ăsta, câștigă fișierul ăsta.
+Citește la începutul sesiunii: `.ai/GEMINI.md`, fișierul ăsta, apoi task-ul primit din `.ai/tasks/`. Unde `.ai/GEMINI.md` se contrazice cu fișierul ăsta, câștigă fișierul ăsta.
+
+## Schimbat după integrare (12 dec, noaptea): path-urile noi
+Regulile rămân la fel; s-au schimbat doar locurile:
+- **Folderul de lucru e `C:\Hackathon\hackstage-ctc-v2`**, branch-ul `sebi`. Folderul vechi `C:\Hackathon\hackstage-ctc` nu se mai folosește.
+- `GEMINI.md` și `CLAUDE.md` sunt acum în `.ai/`.
+- **pnpm**, nu npm.
+- Paginile fanului sunt în `src/app/app/` (`/app`, `/app/harta`, `/app/misiuni`, `/app/comoara`, `/app/pass`, `/app/shop`, `/app/shop/comenzi`). Link-urile se scriu doar cu `FAN_ROUTES` din `src/components/nav.ts`, niciodată ca text (`"/map"`).
+- `src/lib/data/` nu mai există.
+- Codul lui Marian (organizatorul, `src/store/`, `src/sim/`, `src/quests/`, `src/sync/`, `src/night/`, `src/components/{organizer,fan,map2d,charts}/`) nu se atinge.
+- Nu faci commit și nici push. Push-ul îl face Claude, doar pe `sebi`, când zice Sebi.
 
 ## Cum lucrezi
 - Faci doar task-ul cerut și atingi doar fișierele din „Fișiere permise”. Dacă îți lipsește ceva din alt fișier, scrii în raport; nu-l modifici.
@@ -8,10 +18,11 @@ Citește la începutul sesiunii: `GEMINI.md`, fișierul ăsta, apoi task-ul prim
 - La final, în PowerShell:
   ```
   $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
-  npm run lint
-  npx tsc --noEmit
+  pnpm lint
+  pnpm typecheck
+  pnpm test
   ```
-  Proiectul folosește **npm**, nu pnpm (`GEMINI.md` e depășit aici). Serverul dev rulează deja la `http://localhost:3000`; verifici rutele cu `Invoke-WebRequest -UseBasicParsing`.
+  Proiectul folosește **pnpm**. Serverul dev (`pnpm dev`) rulează deja la `http://localhost:3000`; verifici rutele `/app/*` cu `Invoke-WebRequest -UseBasicParsing`.
 - Nu ai browser automat. Scrie onest în raport ce n-ai putut verifica vizual și dă pașii „Cum testez” pentru Sebi (telefon 390 px, desktop 1440 px).
 - Raportul merge în `.ai/reports/` (același nume ca task-ul): STATUS, fișiere, ce ai făcut, criteriile bifate doar dacă le-ai verificat, întrebări.
 - Nu faci commit și nici push. Le face Claude după review.
@@ -49,4 +60,5 @@ Citește la începutul sesiunii: `GEMINI.md`, fișierul ăsta, apoi task-ul prim
 - Datele: `src/data/` (`pass.ts`, `festivals.ts`, `shop.ts`, `missions.ts`, `hunt.ts`, `map.ts`, `map-catalog.ts`).
 - Pass și shop: `src/components/pass/`, `src/components/shop/`.
 - Misiunile și hunt-ul: `src/components/missions/`.
-- Codul vechi din `src/lib/data/` nu e folosit; nu-l atinge.
+- Paginile fanului: `src/app/app/`; rutele: `FAN_ROUTES` din `src/components/nav.ts`.
+- `src/lib/data/` a fost șters la integrare; soldul unic e Beach, Coins! din `pass-store.ts`.

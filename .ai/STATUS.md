@@ -69,3 +69,4 @@
 - Branch-ul `integrare` = `marian` + `sebi` (până la `6b2797c`), cu PR în `develop`. Deciziile: `.ai/DECISIONS.md`, „Integrarea `sebi` + `marian`”.
 - Pentru Sebi, după merge: adu `develop` în `sebi`; proiectul folosește **pnpm** (`pnpm install`, `pnpm dev`; `package-lock.json` nu mai există); paginile tale sunt sub `src/app/app/` și link-urile folosesc `FAN_ROUTES`.
 - De făcut: textele ponturilor și quest-urilor spun încă „puncte”, iar moneda e Beach, Coins!; se schimbă când pontul și quest-ul ajung în telefon (faza 4).
+- Sebi (12 dec, noaptea): `develop` adus în `sebi` (fast-forward la `10b2272`), lucrul continuă în clona nouă `C:\Hackathon\hackstage-ctc-v2`; handover-urile din `.ai/` actualizate cu path-urile noi. Push doar pe `sebi`, când zice Sebi.
