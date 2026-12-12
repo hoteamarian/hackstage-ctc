@@ -505,15 +505,20 @@ export function MapScreen({ initialFriendId }: { initialFriendId?: string } = {}
 
   const handleMapClick = useCallback(
     (p: MapPoint) => {
-      if (meetup.mode === "picking") {
-        switchFocus("friend");
-        meetup.placeDraft(p);
-        focusOn(p);
-        return;
-      }
-      setStart(p);
+      if (meetup.mode !== "picking") return;
+      switchFocus("friend");
+      meetup.placeDraft(p);
+      focusOn(p);
     },
     [focusOn, meetup, switchFocus],
+  );
+
+  const handleMoveFrom = useCallback(
+    (p: MapPoint) => {
+      if (walk.walking) walk.stop();
+      setStart(p);
+    },
+    [walk],
   );
 
   const handleArrive = useMemo(() => {
@@ -588,34 +593,36 @@ export function MapScreen({ initialFriendId }: { initialFriendId?: string } = {}
         primaryActionLabel={primaryActionLabel}
         primaryActionActive={walk.walking}
         primaryActionDisabled={primaryActionDisabled}
+        topLeftExtra={
+          meetup.mode !== "picking" ? (
+            <>
+              <MapLegend from={walk.pos} onSelectPlace={selectPlace} />
+              {meetup.mode === "idle" && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  aria-label="Punct de întâlnire"
+                  onClick={handleStartPicking}
+                  className="size-11 px-0 md:h-9 md:w-auto md:px-4"
+                >
+                  <MapPinPlus className="size-4" aria-hidden />
+                  <span className="hidden md:inline">Punct de întâlnire</span>
+                </Button>
+              )}
+            </>
+          ) : undefined
+        }
         topRightExtra={fullscreenBtn}
         extraMarkers={extraMarkers}
         cardTop={cardTop}
         cardBody={cardBody}
         cardActions={cardActions}
         cardClassName="md:inset-x-auto md:left-4 md:bottom-4 md:w-[380px]"
+        onMoveFrom={meetup.mode === "picking" ? undefined : handleMoveFrom}
         onMapClick={handleMapClick}
         onArrive={handleArrive}
       />
-
-      {meetup.mode !== "picking" && (
-        <div data-map-ui className="absolute top-3 left-3 z-40 flex items-center gap-2">
-          <MapLegend from={walk.pos} onSelectPlace={selectPlace} />
-          {meetup.mode === "idle" && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              aria-label="Punct de întâlnire"
-              onClick={handleStartPicking}
-              className="size-11 px-0 md:h-9 md:w-auto md:px-4"
-            >
-              <MapPinPlus className="size-4" aria-hidden />
-              <span className="hidden md:inline">Punct de întâlnire</span>
-            </Button>
-          )}
-        </div>
-      )}
 
       {meetup.mode === "picking" && (
         <div

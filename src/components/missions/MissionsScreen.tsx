@@ -331,7 +331,7 @@ export function MissionsScreen({
         cardTop={cardTop}
         cardBody={cardBody}
         cardClassName="md:inset-x-auto md:left-4 md:bottom-4 md:w-[380px]"
-        onMapClick={(p) => {
+        onMoveFrom={(p) => {
           if (walk.walking) walk.stop();
           setStart(p);
         }}

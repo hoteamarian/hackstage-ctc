@@ -25,6 +25,7 @@ import {
 } from "./fit-view";
 import { HotColdMeter } from "./HotColdMeter";
 import { MapBase } from "./MapBase";
+import { useYouDrag, YouChip, YouGhost } from "./YouChip";
 import { findPath, pathWalkMinutes } from "./pathfinding";
 import { useMapGestures } from "./use-map-gestures";
 import type { MapPoint } from "./use-simulated-walk";
@@ -53,6 +54,7 @@ interface RouteMapProps {
   primaryActionLabel?: string;
   primaryActionActive?: boolean;
   primaryActionDisabled?: boolean;
+  topLeftExtra?: ReactNode;
   topRightExtra?: ReactNode;
   extraMarkers?: ReactNode;
   cardTop?: ReactNode;
@@ -61,6 +63,7 @@ interface RouteMapProps {
   cardClassName?: string;
   arrivedLabel?: string;
   onArrive?: () => void;
+  onMoveFrom?: (p: { x: number; y: number }) => void;
   onMapClick?: (p: { x: number; y: number }) => void;
   className?: string;
 }
@@ -132,6 +135,7 @@ export function RouteMap({
   primaryActionLabel,
   primaryActionActive = false,
   primaryActionDisabled = false,
+  topLeftExtra,
   topRightExtra,
   extraMarkers,
   cardTop,
@@ -140,11 +144,15 @@ export function RouteMap({
   cardClassName,
   arrivedLabel = "Ai ajuns",
   onArrive,
+  onMoveFrom,
   onMapClick,
   className,
 }: RouteMapProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const [pickingYou, setPickingYou] = useState(false);
+  const isPickingYou = pickingYou && Boolean(onMoveFrom);
 
   const path = useMemo(
     () => (target ? findPath(from, { x: target.x, y: target.y }) : null),
@@ -252,12 +260,27 @@ export function RouteMap({
 
   const arrivedForRef = useRef<string | null>(null);
   const onArriveRef = useRef(onArrive);
+  const onMoveFromRef = useRef(onMoveFrom);
   const onMapClickRef = useRef(onMapClick);
+  const isPickingYouRef = useRef(isPickingYou);
 
   useEffect(() => {
     onArriveRef.current = onArrive;
+    onMoveFromRef.current = onMoveFrom;
     onMapClickRef.current = onMapClick;
-  }, [onArrive, onMapClick]);
+    isPickingYouRef.current = isPickingYou;
+  }, [isPickingYou, onArrive, onMapClick, onMoveFrom]);
+
+  useEffect(() => {
+    if (!isPickingYou) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPickingYou(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isPickingYou]);
 
   useEffect(() => {
     if (!targetKey) {
@@ -451,21 +474,60 @@ export function RouteMap({
     setExpanded((prev) => !prev);
   }, []);
 
-  const handleTap = useCallback(
+  const clientFracToMap = useCallback(
     (fx: number, fy: number) => {
-      const cb = onMapClickRef.current;
-      if (!cb) return;
       const v = viewRef.current;
       const verticalRatio = effectiveAspect / MAP_ASPECT;
       const mx = Math.min(100, Math.max(0, (fx * 100 - v.left) / v.scale));
       const my = Math.min(100, Math.max(0, (fy * 100 - v.top) / (v.scale * verticalRatio)));
-      cb({ x: mx, y: my });
+      return { x: mx, y: my };
     },
     [effectiveAspect],
   );
 
+  const handleYouDrop = useCallback(
+    (ghostX: number, ghostY: number) => {
+      const vp = viewportRef.current;
+      const cb = onMoveFromRef.current;
+      if (!vp || !cb) return;
+      const rect = vp.getBoundingClientRect();
+      if (
+        rect.width <= 0 ||
+        rect.height <= 0 ||
+        ghostX < rect.left ||
+        ghostX > rect.right ||
+        ghostY < rect.top ||
+        ghostY > rect.bottom
+      ) {
+        return;
+      }
+      const fx = (ghostX - rect.left) / rect.width;
+      const fy = (ghostY - rect.top) / rect.height;
+      setPickingYou(false);
+      cb(clientFracToMap(fx, fy));
+    },
+    [clientFracToMap],
+  );
+
+  const markerDrag = useYouDrag({ onDrop: handleYouDrop });
+
+  const handleTap = useCallback(
+    (fx: number, fy: number) => {
+      if (isPickingYouRef.current && onMoveFromRef.current) {
+        setPickingYou(false);
+        onMoveFromRef.current(clientFracToMap(fx, fy));
+        return;
+      }
+      const cb = onMapClickRef.current;
+      if (!cb) return;
+      cb(clientFracToMap(fx, fy));
+    },
+    [clientFracToMap],
+  );
+
   const { view, gesturing, adjusted, reset } = useMapGestures({
     viewportRef,
+    layerRef,
     base: baseView,
     viewportAspect: effectiveAspect,
     bottomInsetPct,
@@ -519,6 +581,7 @@ export function RouteMap({
       style={fill ? undefined : { aspectRatio: viewportAspect }}
     >
       <div
+        ref={layerRef}
         className={cn(
           "absolute",
           !gesturing && "transition-[left,top,width] duration-500 ease-out-quart",
@@ -557,14 +620,50 @@ export function RouteMap({
           <span
             role="img"
             aria-label="Tu ești aici"
+            data-map-ui={onMoveFrom ? "" : undefined}
+            {...(onMoveFrom ? markerDrag.pointerProps : {})}
             style={{ left: `${from.x}%`, top: `${from.y}%` }}
-            className="pointer-events-none absolute z-30 flex size-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+            className={cn(
+              "absolute z-30 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center",
+              onMoveFrom
+                ? "pointer-events-auto size-11 touch-none cursor-grab active:cursor-grabbing"
+                : "pointer-events-none size-4",
+            )}
           >
-            <span className="absolute -inset-1.5 animate-ping rounded-full bg-foreground/30 motion-reduce:animate-none" />
-            <span className="relative size-4 rounded-full border-[3px] border-background bg-foreground" />
+            <span className="pointer-events-none relative flex size-4 items-center justify-center">
+              <span className="absolute -inset-1.5 animate-ping rounded-full bg-foreground/30 motion-reduce:animate-none" />
+              <span className="relative size-4 rounded-full border-[3px] border-background bg-foreground" />
+            </span>
           </span>
         </MapBase>
       </div>
+
+      <YouGhost pos={markerDrag.ghost} />
+
+      {(topLeftExtra || onMoveFrom) && (
+        <div data-map-ui className="absolute top-3 left-3 z-40 flex items-center gap-2">
+          {topLeftExtra}
+          {onMoveFrom && (
+            <YouChip
+              active={isPickingYou}
+              onTap={() => setPickingYou((prev) => !prev)}
+              onDrop={handleYouDrop}
+            />
+          )}
+        </div>
+      )}
+
+      {isPickingYou && (
+        <div
+          data-map-ui
+          className="absolute inset-x-3 top-3 z-50 flex items-center justify-between gap-3 rounded-xl bg-foreground p-3 text-background"
+        >
+          <span className="text-sm font-semibold">Atinge harta unde ești</span>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setPickingYou(false)}>
+            Anulează
+          </Button>
+        </div>
+      )}
 
       <div data-map-ui className="absolute top-3 right-3 z-40 flex items-center gap-2">
         {topRightExtra}
