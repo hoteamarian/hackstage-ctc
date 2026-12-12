@@ -72,3 +72,4 @@
 - Sebi (12 dec, noaptea): `develop` adus în `sebi` (fast-forward la `10b2272`), lucrul continuă în clona nouă `C:\Hackathon\hackstage-ctc-v2`; handover-urile din `.ai/` actualizate cu path-urile noi. Push doar pe `sebi`, când zice Sebi.
 - T-035 „Centrează” păstrează zoom-ul (centrează pe „Tu” cu zoom-ul curent) și pan instant pe telefon (fără re-randare la start, fără tranziția CSS în gest, pan și inerție prin `transform`): REVIEW OK (fix mic în useLayoutEffect la review), confirmat de Sebi pe telefon și desktop.
 - T-036 pinii cu litere cresc la zoom, cel puțin cât pinii tipăriți pe hartă (70 px din 3840, `--pin-scale` pe layer, eticheta nu se mărește): REVIEW OK, de confirmat pe telefon și desktop.
+- T-036-fix eticheta pinului selectat era acoperită de inelul mărit la zoom (desktop): eticheta urcă cu inelul și are `z-10`: REVIEW OK, de confirmat pe desktop.

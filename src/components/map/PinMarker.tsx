@@ -87,9 +87,9 @@ export function PinMarker({
       )}
     >
       <span
-        style={{ bottom: "calc(100% * var(--pin-scale, 1) + 6px)" }}
+        style={{ bottom: "calc((100% + 5px) * var(--pin-scale, 1) + 2px)" }}
         className={cn(
-          "pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-foreground px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-background transition-opacity duration-150",
+          "pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 rounded-full bg-foreground px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-background transition-opacity duration-150",
           selected ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
         )}
       >
