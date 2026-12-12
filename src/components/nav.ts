@@ -1,4 +1,4 @@
-import { Award, Compass, ListOrdered, Map, Puzzle, Receipt, ShoppingBag, Target, Users, type LucideIcon } from "lucide-react";
+import { Award, Compass, ListOrdered, Map, Receipt, ShoppingBag, Target, Users, type LucideIcon } from "lucide-react";
 
 export type Dest = { href: string; label: string; icon: LucideIcon; match: (p: string) => boolean };
 
@@ -8,8 +8,7 @@ const starts = (prefix: string) => (p: string) => p === prefix || p.startsWith(`
 export const MAIN_NAV: Dest[] = [
   { href: "/map", label: "Hartă", icon: Map, match: starts("/map") },
   { href: "/missions", label: "Misiuni", icon: Target, match: (p) => starts("/missions")(p) || p.startsWith("/m/") },
-  { href: "/guess", label: "Ghicește", icon: Puzzle, match: starts("/guess") },
-  { href: "/season", label: "Sezon", icon: Award, match: starts("/season") },
+  { href: "/pass", label: "Pass", icon: Award, match: starts("/pass") },
   { href: "/shop", label: "Shop", icon: ShoppingBag, match: (p) => starts("/shop")(p) && !p.startsWith("/shop/orders") },
 ];
 

@@ -1,0 +1,85 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePass, type Order } from "@/components/pass/pass-store";
+import { Card } from "@/components/ui/card";
+import { dayTime, num } from "@/lib/format";
+import { OrderQrDialog } from "./OrderQrDialog";
+
+export function OrdersScreen() {
+  const { orders } = usePass();
+  const [activeOrder, setActiveOrder] = useState<Order | null>(null);
+
+  const readyOrders = orders.filter((o) => o.status === "ready");
+  const pickedOrders = orders.filter((o) => o.status === "picked");
+
+  const renderList = (list: Order[]) => (
+    <Card className="divide-y divide-separator overflow-hidden">
+      {list.map((order) => (
+        <button
+          key={order.id}
+          type="button"
+          onClick={() => setActiveOrder(order)}
+          className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors ui-hover:bg-muted outline-none ui-focus:ring-2 ui-focus:ring-ring"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-medium">{order.name}</p>
+            <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+              {dayTime(order.at)} · {order.code}
+            </p>
+          </div>
+          <span className="shrink-0 text-sm font-semibold tabular-nums">
+            −{num(order.price)} Beach, Coins!
+          </span>
+        </button>
+      ))}
+    </Card>
+  );
+
+  return (
+    <div className="mx-auto w-full max-w-[480px] px-4 py-6">
+      <Link
+        href="/shop"
+        className="inline-flex min-h-11 items-center text-sm font-semibold text-muted-foreground transition-colors ui-hover:text-foreground"
+      >
+        ← Shop
+      </Link>
+      <h1 className="mt-1 text-h1">Comenzile mele</h1>
+
+      {orders.length === 0 ? (
+        <Card className="mt-6 p-5 text-center">
+          <p className="text-small text-muted-foreground">Încă n-ai comenzi.</p>
+          <Link
+            href="/shop"
+            className="mt-4 inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors ui-hover:bg-primary/85 ui-focus:ring-2 ui-focus:ring-ring"
+          >
+            Mergi la shop
+          </Link>
+        </Card>
+      ) : (
+        <div className="mt-6 flex flex-col gap-6">
+          {readyOrders.length > 0 && (
+            <section aria-labelledby="orders-ready-title" className="flex flex-col gap-3">
+              <h2 id="orders-ready-title" className="text-h3">
+                De ridicat
+              </h2>
+              {renderList(readyOrders)}
+            </section>
+          )}
+
+          {pickedOrders.length > 0 && (
+            <section aria-labelledby="orders-picked-title" className="flex flex-col gap-3">
+              <h2 id="orders-picked-title" className="text-h3">
+                Ridicate
+              </h2>
+              {renderList(pickedOrders)}
+            </section>
+          )}
+        </div>
+      )}
+
+      <OrderQrDialog order={activeOrder} onClose={() => setActiveOrder(null)} />
+    </div>
+  );
+}

@@ -38,3 +38,13 @@
 - Ghicește artistul: amânat, de discutat.
 - Graful de alei actualizat de Sebi (alee până la Arena): 194 noduri, 228 muchii, o bucată, copiat în `src/data/map-paths.json`.
 - Apoi: `DestinationClue`; harta 3D în faza 6.
+- Harta închisă și urcată pe `sebi` (c4f2841).
+- T-017 tab-ul Pass în locul lui Ghicește și Sezon, ecranul `/pass` (schelet): REVIEW OK. Fără merge cu `marian` deocamdată (decis de Sebi). Pass e tab separat; la integrare intră ca al treilea tab în `/app`, cu acordul lui Marian.
+- Apoi: XP, battle pass și shop în ecranul Pass.
+- T-018 Pass: nivel, XP, Beach, Coins!, recompense pe niveluri, istoric, level up: REVIEW OK, de confirmat în browser și pe iPhone. Store propriu în `src/components/pass/pass-store.ts`, cu `addPoints` de aceeași formă ca la Marian; codul vechi din `src/lib/data` nu se folosește.
+- T-018-fix recompensele revendicate dispar din listă și trec în istoric (cerut de Sebi): REVIEW OK.
+- T-018-fix-profile meniul de profil citea nivelul din store-ul vechi `src/lib/data`; trece pe pass-store, fără check-in separat: REVIEW OK. După el, `src/lib/data` nu mai e folosit nicăieri (de șters la integrare).
+- T-019 shop-ul cu Beach, Coins! (7 articole fictive, 4 categorii), QR de ridicare cu `qrcode.react` (deja instalat), „Comenzile mele”, −15% la nivelul 10: REVIEW OK, de confirmat în browser și QR-ul pe telefon.
+- T-020 XP doar din bilete scanate (8 festivaluri NIBIRU 2027, 1.200 XP fiecare), trofee mini-bilet cu posterele de pe nibiru.net (`public/img/trophies/`), quest-urile dau doar Beach, Coins!: REVIEW OK, de confirmat în browser.
+- T-020-fix Pass-ul pornește gol (0 XP, nivelul 0, 0 Beach, Coins!, fără bilete); nivelul n = 100×n² XP, 1.250 XP pe festival, Legend = toate 8 trofeele: REVIEW OK.
+- Misiunile și treasure hunt-ul sunt ale lui Sebi (după artefactul „Misiuni și treasure hunt”); după T-018 vine shop-ul (T-019), apoi misiunile.
