@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { OrganizerMap } from "@/components/map2d/organizer-map";
-import { FestivalStats } from "@/components/organizer/festival-stats";
+import { Alerts } from "@/components/organizer/alerts";
 import { ActiveInterventions } from "@/components/organizer/interventions";
+import { KpiRow } from "@/components/organizer/kpi-row";
 import { HeatLegend, SectionTitle } from "@/components/organizer/ui";
 
 /**
- * Live (docs/PLAN.md, "Forma finală"): the map with the heatmap, the zones and the arrows of the active ponts and
- * quests; beside it on a wide screen (under it on a narrow one), the cards of those ponts and quests, so the arrow and
- * its card are seen together; then the night's figures.
+ * Live (docs/DASHBOARD.md, "Live"): the four figures that say how the night is going; the map with the heatmap, the
+ * zones and the arrows of the active ponts and quests; beside it, what needs attention and what NIBIRU is doing.
  */
 export default function LivePage() {
   return (
@@ -19,24 +19,30 @@ export default function LivePage() {
         </div>
       </div>
 
-      <div className="mt-3 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <OrganizerMap />
-        <section aria-labelledby="active">
-          <SectionTitle
-            id="active"
-            aside={
-              <Link href="/interventii" className="underline underline-offset-4 ui-hover:text-foreground">
-                Toate
-              </Link>
-            }
-          >
-            Intervenții active
-          </SectionTitle>
-          <ActiveInterventions />
-        </section>
-      </div>
+      <KpiRow />
 
-      <FestivalStats />
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <OrganizerMap />
+        <div className="space-y-8">
+          <section aria-labelledby="alerte">
+            <SectionTitle id="alerte">Alerte</SectionTitle>
+            <Alerts />
+          </section>
+          <section aria-labelledby="active">
+            <SectionTitle
+              id="active"
+              aside={
+                <Link href="/interventii" className="underline underline-offset-4 ui-hover:text-foreground">
+                  Toate
+                </Link>
+              }
+            >
+              Intervenții active
+            </SectionTitle>
+            <ActiveInterventions />
+          </section>
+        </div>
+      </div>
     </>
   );
 }
