@@ -1,11 +1,11 @@
 /**
  * The shared state (docs/PLAN.md): zone crowding, queues, quests and the fan's points.
- * From phase 1 the simulator pushes a snapshot twice a second with setSnapshot; until then it holds
- * the fixed data from fixed.ts. Read one zone at a time: useFestival((s) => s.zones[id]).
+ * The simulator pushes a snapshot twice a second with setSnapshot (src/sim/runner.ts); the store starts from
+ * the demo's simulator at 22:40. Read one zone at a time: useFestival((s) => s.zones[id]).
  */
 import { create } from "zustand";
 import type { ZoneId } from "@/data/zones";
-import { FIXED_SNAPSHOT } from "./fixed";
+import { getSim } from "@/sim/instance";
 
 export interface ZoneState {
   people: number;
@@ -55,7 +55,7 @@ export interface FestivalState extends FestivalSnapshot {
 }
 
 export const useFestival = create<FestivalState>()((set) => ({
-  ...FIXED_SNAPSHOT,
+  ...getSim().snapshot(),
   points: { total: 0, history: [] },
   setSnapshot: (snapshot) => set({ minute: snapshot.minute, zones: snapshot.zones, quests: snapshot.quests }),
   addPoints: (source, amount, label) =>

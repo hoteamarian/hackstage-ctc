@@ -1,14 +1,14 @@
 import { FanApp } from "@/components/fan/fan-app";
-import { MapBase } from "@/components/map/MapBase";
-import { ZonesLayer } from "@/components/map2d/zones-layer";
+import { OrganizerMap } from "@/components/map2d/organizer-map";
 import { FestivalClock } from "@/components/organizer/festival-clock";
 import { FestivalStats } from "@/components/organizer/festival-stats";
 import { OrganizerShell } from "@/components/organizer/shell";
+import { TimeControls } from "@/components/organizer/time-controls";
 import { HeatLegend, SectionTitle } from "@/components/organizer/ui";
 import { ZoneList } from "@/components/organizer/zone-list";
 import { PhoneFrame } from "@/components/phone/phone-frame";
 
-/** The organizer's screen (docs/PLAN.md, "Forma finală"): the map and the zones, the fan's phone on the right. */
+/** The organizer's screen (docs/PLAN.md, "Forma finală"): the time controls, the map with the heatmap and the zones, the fan's phone on the right. */
 export default function OrganizerPage() {
   return (
     <OrganizerShell
@@ -22,6 +22,9 @@ export default function OrganizerPage() {
         <h1 className="text-h1">Harta festivalului</h1>
         <FestivalClock />
       </div>
+      <div className="mt-4">
+        <TimeControls />
+      </div>
 
       <FestivalStats />
 
@@ -29,9 +32,7 @@ export default function OrganizerPage() {
         <SectionTitle id="harta" aside={<HeatLegend />}>
           Harta
         </SectionTitle>
-        <MapBase className="mt-3">
-          <ZonesLayer />
-        </MapBase>
+        <OrganizerMap className="mt-3" />
       </section>
 
       <section aria-labelledby="zone" className="mt-12 scroll-mt-20">

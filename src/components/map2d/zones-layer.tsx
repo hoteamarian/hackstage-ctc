@@ -5,24 +5,20 @@ import { heatColor, loadLevel } from "@/lib/heat";
 import { useFestival } from "@/store/festival";
 
 /**
- * The zones on the official map, colored by how full they are. Goes inside Sebi's MapBase, which places
- * children in percent of the map crop. The heatmap canvas joins this layer in phase 1.
+ * The zones on the official map, colored by how full they are, above the heatmap. Goes inside Sebi's MapBase,
+ * which places children in percent of the map crop.
  */
 export function ZonesLayer() {
   return (
-    <>
-      {/* The official map is busy and pink: a white wash keeps it as a backdrop, so the zone colors read first. */}
-      <div className="absolute inset-0 bg-background/60" aria-hidden />
-      <ul aria-label="Zonele pe hartă">
-        {ZONES.map((z) => (
-          <ZoneDot key={z.id} zone={z} />
-        ))}
-      </ul>
-    </>
+    <ul aria-label="Zonele pe hartă">
+      {ZONES.map((z) => (
+        <ZoneDot key={z.id} zone={z} />
+      ))}
+    </ul>
   );
 }
 
-const SIZE: Record<Zone["kind"], number> = { stage: 40, food: 30, experience: 26, entrance: 22, bar: 20, sponsor: 20 };
+const SIZE: Record<Zone["kind"], number> = { stage: 22, food: 18, experience: 16, entrance: 14, bar: 14, sponsor: 14 };
 
 function ZoneDot({ zone }: { zone: Zone & { id: ZoneId } }) {
   const load = useFestival((s) => s.zones[zone.id].load);
