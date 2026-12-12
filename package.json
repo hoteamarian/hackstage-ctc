@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "sim:report": "vitest run --config vitest.report.mts sim.report",
-    "sim:effect": "vitest run --config vitest.report.mts effect.report"
+    "sim:effect": "vitest run --config vitest.report.mts effect.report",
+    "map:build": "node scripts/build-map.mjs",
+    "map:migrate": "node scripts/migrate-pins-v2.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",
@@ -40,6 +42,7 @@
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "sharp": "0.35.6",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
     "vitest": "5.1.2"

@@ -3,7 +3,7 @@
 import type { MouseEvent, PointerEvent } from "react";
 import type { CatalogItem } from "@/data/map-catalog";
 import { cn } from "@/lib/utils";
-import { CATEGORY_CLASS, CATEGORY_LABEL } from "./categories";
+import { CATEGORY_CLASS } from "./categories";
 
 interface PinMarkerProps {
   item: CatalogItem;
@@ -30,8 +30,6 @@ export function PinMarker({
   onPointerCancel,
   onClick,
 }: PinMarkerProps) {
-  const badge = item.code ?? CATEGORY_LABEL[item.category].slice(0, 1);
-
   return (
     <button
       type="button"
@@ -59,12 +57,12 @@ export function PinMarker({
       </span>
       <span
         className={cn(
-          "inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-xs font-bold leading-none transition-transform duration-150",
+          "inline-flex h-7 min-w-8 items-center justify-center rounded-full px-1.5 text-xs font-bold leading-none transition-transform duration-150",
           CATEGORY_CLASS[item.category],
           selected && "scale-105 ring-2 ring-ring ring-offset-2 ring-offset-background",
         )}
       >
-        {badge}
+        {item.label}
       </span>
       <span
         aria-hidden

@@ -1,0 +1,95 @@
+import { MAP_ASPECT } from "@/data/map";
+
+export interface FitPoint {
+  x: number;
+  y: number;
+}
+
+export interface FitViewOpts {
+  padding?: number;
+  maxScale?: number;
+}
+
+export interface ViewTransform {
+  scale: number;
+  left: number;
+  top: number;
+}
+
+export function clampTransform(
+  scale: number,
+  left: number,
+  top: number,
+  viewportAspect: number,
+): ViewTransform {
+  const MA = MAP_ASPECT;
+  const Av = viewportAspect;
+  const clampedScale = Math.min(8, Math.max(1, scale));
+
+  const wPct = 100 * clampedScale;
+  const clampedLeft =
+    wPct <= 100
+      ? (100 - wPct) / 2
+      : Math.min(0, Math.max(100 - wPct, left));
+
+  const hPct = 100 * clampedScale * (Av / MA);
+  const clampedTop =
+    hPct <= 100
+      ? (100 - hPct) / 2
+      : Math.min(0, Math.max(100 - hPct, top));
+
+  return { scale: clampedScale, left: clampedLeft, top: clampedTop };
+}
+
+function clampView(scale: number, cx: number, cy: number, viewportAspect: number): ViewTransform {
+  return clampTransform(
+    scale,
+    50 - scale * cx,
+    50 - scale * (viewportAspect / MAP_ASPECT) * cy,
+    viewportAspect,
+  );
+}
+
+export function fullMapView(viewportAspect: number): ViewTransform {
+  return clampView(1, 50, 50, viewportAspect);
+}
+
+export function fitView(
+  points: FitPoint[],
+  viewportAspect: number,
+  opts?: FitViewOpts,
+): ViewTransform {
+  const padding = opts?.padding ?? 0.2;
+  const maxScale = opts?.maxScale ?? 6;
+  const MA = MAP_ASPECT;
+  const Av = viewportAspect;
+
+  if (points.length === 0) {
+    return clampView(1, 50, 50, Av);
+  }
+
+  let minX = points[0].x;
+  let maxX = points[0].x;
+  let minY = points[0].y;
+  let maxY = points[0].y;
+
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i];
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+
+  const bw = maxX - minX;
+  const bh = maxY - minY;
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+
+  const usable = 1 - 2 * padding;
+  const sx = bw > 0 ? (usable * 100) / bw : Infinity;
+  const sy = bh > 0 ? (usable * 100 * MA) / (Av * bh) : Infinity;
+
+  const s = Math.min(maxScale, Math.max(1, Math.min(sx, sy)));
+  return clampView(s, cx, cy, Av);
+}
