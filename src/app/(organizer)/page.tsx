@@ -32,7 +32,7 @@ export default function LivePage() {
             <SectionTitle
               id="active"
               aside={
-                <Link href="/interventii" className="underline underline-offset-4 ui-hover:text-foreground">
+                <Link href="/rezultate#interventii" className="underline underline-offset-4 ui-hover:text-foreground">
                   Toate
                 </Link>
               }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { Check, Pause, Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
@@ -50,7 +51,14 @@ export function ScenarioBar() {
           <RotateCcw aria-hidden />
           Ia-o de la capăt
         </Button>
-        {ended && <p className="text-sm font-semibold">Seara s-a încheiat.</p>}
+        {ended && (
+          <p className="text-sm">
+            <span className="font-semibold">Seara s-a încheiat.</span>{" "}
+            <Link href="/rezultate" className="underline underline-offset-4 ui-hover:text-muted-foreground">
+              Vezi rezultatele
+            </Link>
+          </p>
+        )}
       </div>
       <Timeline minute={minute} disabled={deciding} />
     </section>

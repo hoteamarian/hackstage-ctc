@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 /** The organizer's pages (docs/PLAN.md, "Forma finală"). */
 const NAV = [
   { href: "/", label: "Live" },
-  { href: "/interventii", label: "Intervenții" },
   { href: "/zone", label: "Zone" },
+  { href: "/rezultate", label: "Rezultate" },
 ];
 
 const linkClass = "flex min-h-10 items-center rounded-md px-3 text-[15px] font-medium text-foreground transition-colors duration-150 ui-hover:bg-muted ui-focus:ring-2 ui-focus:ring-ring";
