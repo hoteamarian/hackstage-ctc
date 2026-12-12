@@ -17,9 +17,9 @@ export function OrganizerShell({ children, toolbar, clock }: { children: ReactNo
       </aside>
 
       <div className="min-w-0 flex-1">
-        <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-separator bg-background/90 px-4 backdrop-blur-md sm:gap-4 2xl:hidden">
+        <div className="sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-separator bg-background/90 px-3 backdrop-blur-md sm:gap-4 sm:px-4 2xl:hidden">
           <Logo />
-          <OrganizerNav className="flex gap-1 overflow-x-auto" />
+          <OrganizerNav className="flex min-w-0 gap-0.5 sm:gap-1" />
           <div className="ml-auto">{clock}</div>
         </div>
         <div className="mx-auto max-w-[1440px] px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-8">

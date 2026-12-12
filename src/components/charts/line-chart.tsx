@@ -84,9 +84,13 @@ export function LineChart({ title, xs, series, yMax, format, threshold, marker, 
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
   const endY = new Map(ends.map((e) => [e.k, e.y]));
 
-  // A time every 20 minutes from the start, and the last one, unless it would sit on top of the one before.
-  const xTicks = xs.filter((x) => (x - x0) % 20 === 0 && xs[last] - x >= 6);
-  if (xs.length > 0 && !xTicks.includes(xs[last])) xTicks.push(xs[last]);
+  // A time every 20 minutes from the start, and the last one; a time too close to the next one kept is dropped.
+  const candidates = xs.filter((x, i) => (x - x0) % 20 === 0 || i === last);
+  const xTicks: number[] = [];
+  for (let i = candidates.length - 1; i >= 0; i--) {
+    const next = xTicks[0];
+    if (next === undefined || sx(next) - sx(candidates[i]) >= 44) xTicks.unshift(candidates[i]);
+  }
   const pick = (clientX: number, el: SVGSVGElement) => {
     const rect = el.getBoundingClientRect();
     const px = ((clientX - rect.left) / rect.width) * width;

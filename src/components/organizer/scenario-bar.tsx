@@ -97,7 +97,7 @@ function Timeline({ minute, disabled }: { minute: number; disabled: boolean }) {
           const label = (
             <>
               <span className="flex items-center gap-1 font-semibold tabular-nums">
-                {reached && <Check className="size-3.5" aria-hidden />}
+                {reached && <Check className="hidden size-3.5 md:block" aria-hidden />}
                 {festivalClock(c.at)}
               </span>
               <span className="hidden whitespace-nowrap md:block">{c.title}</span>

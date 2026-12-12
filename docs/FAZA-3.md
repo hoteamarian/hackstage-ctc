@@ -165,7 +165,7 @@ interface CatalogEntry {
 
 **Modul „AI” sau „șablon”** se alege dintr-un comutator pe pagina organizatorului („NIBIRU AI” / „Șablon”); pornește pe NIBIRU AI. Testele folosesc șablonul. În modul șablon, seara iese identic la fiecare rulare. Cu Claude, alegerea poate diferi de la o rulare la alta, deci și efectul.
 
-**Butonul „Se termină concertul de la Arena”** nu mai sare direct la 23:00: rulează minut cu minut până acolo și se oprește la fiecare decizie de pe drum, ca seara să fie aceeași.
+**Saltul la 23:00** (capitolul „Se termină concertul” din scenariu, `docs/DASHBOARD.md`) nu sare direct: rulează minut cu minut până acolo și se oprește la fiecare decizie de pe drum, ca seara să fie aceeași.
 
 **Verificat** (`test/runner.test.ts`): bucla din browser, rulată cadru cu cadru în modul șablon, dă exact seara din `runDirected`, cu aceleași intervenții și aceeași stare la 23:40. Cu Claude, ceasul stă pe loc până vine răspunsul, iar intervenția pornește la minutul la care s-a cerut. Dacă ruta cade, pornește șablonul.
 
@@ -222,13 +222,13 @@ Totalul punctelor date stă lângă titlul secțiunii.
 - un quest e o țintă pe scena sau standul lui. Aria de 350 m pe care o atinge ar acoperi jumătate de hartă, deci nu o desenăm;
 - un „pont-timp” e un cerc punctat pe zona lui.
 
-**Secțiunea „Efectul”** compară cu aceeași seară fără intervenții. În browser rulează, alături, un al doilea simulator, cu același seed și fără intervenții, creat abia la prima intervenție. Patru cifre, „cu” și, dedesubt, „fără intervenții”:
-- coada de la Food Corner, acum;
-- aglomerarea de la Central Stage, acum;
-- banii pierduți la cozi, de la prima intervenție;
-- plățile la sponsori, de la prima intervenție.
+**„Cu și fără NIBIRU”** (pagina Rezultate, `docs/DASHBOARD.md`, secțiunea 6) compară cu aceeași seară fără intervenții. În browser rulează, alături, un al doilea simulator, cu același seed și fără intervenții, pornit abia de la prima intervenție, pentru că până atunci cele două seri sunt aceeași. Pagina arată:
+- patru cifre mari: minute în roșu, ore la coadă, câți au renunțat, vârful de la Central Stage;
+- două grafice în timp, în care cele două seri merg împreună până la prima intervenție și apoi se despart;
+- minutele în roșu pe zone;
+- ipotezele.
 
-Cifrele vin din ce s-a întâmplat în cele două seri simulate, nu din estimare: o asemenea comparație există doar în simulare, pentru că un festival adevărat are o singură seară. Subtitlul secțiunii o spune: „Față de aceeași seară simulată, fără intervenții”.
+Cifrele vin din ce s-a întâmplat în cele două seri simulate, nu din estimare: o asemenea comparație există doar în simulare, pentru că un festival adevărat are o singură seară, iar pagina o spune. Banii estimați și plățile la sponsori, din prima versiune, au ieșit.
 
 ## 9. Testele
 

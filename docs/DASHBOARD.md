@@ -233,6 +233,36 @@ Fiecare pas se termină cu typecheck, lint, teste și un commit.
 - **Măsurătoarea:** cifrele „cu și fără” pe cele 6 seri, trecute aici.
 - **Documentele:** `docs/PLAN.md` (rutele, scenariul) și `docs/FAZA-3.md` (comparația).
 
+## Ce am construit și ce am măsurat
+
+Toți pașii din secțiunea 8 sunt făcuți, fiecare cu testele lui.
+- **Scenariul:** pauză la pornire, „+1 min”, capitolele, oprirea la 23:40 (`test/runner.test.ts`).
+- **Istoricul:** `src/night/` și `test/night.test.ts`.
+- **Alertele:** `test/alerts.test.ts`.
+- **Comparația pe 6 seri:** `test/results.test.ts`.
+
+**Cu și fără NIBIRU,** pe seed-ul demo-ului și pe seed-urile 1–5, de la prima intervenție (23:00) la 23:40, în modul Șablon:
+
+| | Cu NIBIRU | Fără | Diferența |
+|---|---|---|---|
+| Minute în roșu (toate zonele) | 236–266 | 252–278 | 4–9% mai puține |
+| Au renunțat la coadă | 6.460–6.950 | 6.630–7.120 | 1–3% mai puțini |
+| Central Stage, vârful | 28–33% | 13–17% | +14 până la +19 puncte procentuale |
+| Ore stat la coadă | 1.340–1.459 | 1.351–1.461 | practic la fel (0–1%) |
+
+**Ce înseamnă:**
+- NIBIRU umple scena goală și scurtează timpul în care zonele sunt roșii.
+- Timpul total stat la coadă abia se schimbă. Ponturile mută oameni între cozi, dar nu adaugă case, iar la vârf locurile cu mâncare sunt pline toate odată. O spunem așa.
+
+**Testele cer:**
+- mai puține minute în roșu și mai puțini care renunță, pe toate cele 6 seri;
+- Central Stage cu cel puțin 10 puncte mai sus;
+- orele la coadă nu mai multe.
+
+**În browser,** seara demo dă exact aceleași cifre ca testul (236/252 minute, 33%/14%), pentru că bucla din browser și testele rulează aceiași pași.
+
+**O limită văzută pe pagina Zone:** la începutul unui val, estimarea cozii poate sări peste adevăr câteva minute. La Berăria apare un vârf estimat de 44 de minute la 23:07, față de ~35 real. Plățile din ultimele două minute sunt atunci încă puține. Testele de precizie (cel mult 5 minute eroare în 90% din momente) trec.
+
 ## 9. Pentru mai târziu
 
 - graficele mari pe fiecare zonă, cu intervențiile marcate;

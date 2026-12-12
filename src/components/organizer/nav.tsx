@@ -11,7 +11,7 @@ const NAV = [
   { href: "/rezultate", label: "Rezultate" },
 ];
 
-const linkClass = "flex min-h-10 items-center rounded-md px-3 text-[15px] font-medium text-foreground transition-colors duration-150 ui-hover:bg-muted ui-focus:ring-2 ui-focus:ring-ring";
+const linkClass = "flex min-h-10 items-center rounded-md px-2 text-[15px] font-medium text-foreground transition-colors duration-150 ui-hover:bg-muted ui-focus:ring-2 ui-focus:ring-ring sm:px-3";
 
 export function OrganizerNav({ className }: { className?: string }) {
   const pathname = usePathname();

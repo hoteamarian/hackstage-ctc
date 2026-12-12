@@ -13,7 +13,7 @@ export function FestivalClock() {
       <p role="status" className="text-sm font-semibold text-muted-foreground">
         {deciding ? "NIBIRU AI alege…" : ""}
       </p>
-      <p className="text-2xl font-bold tabular-nums">
+      <p className="text-xl font-bold tabular-nums sm:text-2xl">
         <span className="sr-only">Ora festivalului: </span>
         {festivalClock(minute)}
       </p>

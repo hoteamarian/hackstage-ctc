@@ -54,7 +54,7 @@ La final de noapte, același motor organizează plecarea. Fanul se pune la coada
 | Ruta | Pentru cine | Ce arată |
 |---|---|---|
 | `/` | Organizatorul, pe desktop și pe proiector | **Live:** harta 2D cu heatmap-ul și zonele, alături ponturile și quest-urile active, ceasul și butoanele de scenariu, cifrele serii |
-| `/interventii` | Organizatorul | Toate ponturile și quest-urile serii și efectul lor, față de aceeași seară fără ele |
+| `/rezultate` | Organizatorul | „Cu și fără NIBIRU” (cifre și grafice), rezumatul serii, toate ponturile și quest-urile |
 | `/zone` | Organizatorul | Zonele, cu aglomerarea, cozile și declarațiile echipelor |
 | `/plecare` | Organizatorul | Plecarea: coada virtuală, autobuzele, coada de la stație (faza 7) |
 | `/app/harta`, `/app/wallet`, `/app/fan-pass` | Fanul, pe telefon sau în browser | Ecranele fanului, ca un tab din aplicația NIBIRU; responsive: tab-urile jos pe telefon, sus pe un ecran lat |
@@ -172,7 +172,7 @@ Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1
 - **Plățile.** Fiecare casă de marcat servește în jur de 1,5 plăți pe minut. Fiecare plată devine un eveniment cu zona, casa și suma, exact ca de la un POS real.
 - **Senzorii de coadă.** La fiecare bar și la Food Corner, un senzor simulat, ca o cameră deasupra cozii, numără o dată pe minut câți oameni stau la coadă.
 - **Renunțarea la coadă.** Fiecare om are o răbdare. Dacă așteptarea trece de ea, pleacă fără să cumpere, iar simulatorul numără aceste vânzări pierdute.
-- **Scenariul.** La 22:00 cântă headlinerul la Arena. La 23:00 concertul se termină și mii de oameni pleacă spre mâncare și baruri, în timp ce la Central Stage începe un artist nou, aproape fără public. La 03:00 se termină ultimul set și oamenii pleacă, cei mai mulți cu autobuzul, restul cu mașina sau pe jos. Stația are o capacitate fixă (autobuze × locuri la fiecare 10 minute). Un buton sare direct la 02:50.
+- **Scenariul.** La 22:00 cântă headlinerul la Arena. La 23:00 concertul se termină și mii de oameni pleacă spre mâncare și baruri, în timp ce la Central Stage începe un artist nou, aproape fără public. La 03:00 se termină ultimul set și oamenii pleacă, cei mai mulți cu autobuzul, restul cu mașina sau pe jos. Stația are o capacitate fixă (autobuze × locuri la fiecare 10 minute). În demo, seara e un scenariu, „Vârful de după headliner”, de la 22:40 la 23:40. Pagina se deschide pe pauză. Se pornește, se dă „+1 min”, se sare înainte la un capitol (23:00 se termină concertul, 23:10 vârful, 23:30 cozile scad), iar la 23:40 se oprește singur. Detaliile sunt în `docs/DASHBOARD.md`. Plecarea (02:50) va fi al doilea scenariu.
 
 **Cifrele țintă, verificate de un test.** Un test (Vitest) rulează scenariul fără ecran și verifică:
 - în timpul headlinerului, coada de la Food Corner e scurtă (cel mult 5 minute); la 23:10, după ce mulțimea a ajuns de la Arena, a urcat la aproximativ o jumătate de oră (15–35; pe alei, vârful e 30–32 de minute, la 23:08–23:09) și zona e roșie, iar Central Stage rămâne sub 20% până la 23:30, fără quest;

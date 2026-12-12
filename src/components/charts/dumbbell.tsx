@@ -45,7 +45,7 @@ export function Dumbbell({
           const lo = Math.min(r.context, r.story);
           const hi = Math.max(r.context, r.story);
           return (
-            <li key={r.label} className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+            <li key={r.label} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-3 text-sm sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto]">
               <span className="truncate">{r.label}</span>
               <span aria-hidden className="relative h-4">
                 <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-separator" />
