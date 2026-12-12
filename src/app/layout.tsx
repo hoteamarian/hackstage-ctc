@@ -15,14 +15,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-/** No site header or footer: the organizer page and the fan app each bring their own navigation. */
+/** No site header or footer: the organizer's pages and the fan's app each bring their own navigation and <main>. */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ro" className={`${instrumentSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <Providers>
           <DemoBand />
-          <main className="flex-1">{children}</main>
+          <div className="flex flex-1 flex-col">{children}</div>
         </Providers>
       </body>
     </html>

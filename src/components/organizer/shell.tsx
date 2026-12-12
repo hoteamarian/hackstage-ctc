@@ -22,10 +22,10 @@ export function OrganizerShell({ children, toolbar, clock }: { children: ReactNo
           <OrganizerNav className="flex min-w-0 gap-0.5 sm:gap-1" />
           <div className="ml-auto">{clock}</div>
         </div>
-        <div className="mx-auto max-w-[1440px] px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-8">
+        <main className="mx-auto max-w-[1440px] px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-8">
           {toolbar}
           <div className="mt-6">{children}</div>
-        </div>
+        </main>
       </div>
     </div>
   );

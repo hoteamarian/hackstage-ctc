@@ -14,6 +14,7 @@ import { PassHistory } from "./PassHistory";
 import { PassTrack } from "./PassTrack";
 import { TrophyGrid } from "./TrophyGrid";
 import { usePass } from "./pass-store";
+import { FAN_ROUTES } from "@/components/nav";
 
 export function PassScreen({ className }: { className?: string } = {}) {
   const { xp, coins, level, next, entries, claimed, orders, tickets } = usePass();
@@ -37,13 +38,13 @@ export function PassScreen({ className }: { className?: string } = {}) {
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
-                href="/shop"
+                href={FAN_ROUTES.shop}
                 className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors ui-hover:bg-primary/85 ui-focus:ring-2 ui-focus:ring-ring"
               >
                 Vezi shop-ul
               </Link>
               <Link
-                href="/shop/orders"
+                href={FAN_ROUTES.orders}
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-input bg-background px-5 text-[15px] font-semibold text-foreground transition-colors ui-hover:bg-muted ui-focus:ring-2 ui-focus:ring-ring"
               >
                 <span>Comenzile mele</span>

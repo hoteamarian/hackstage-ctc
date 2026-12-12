@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { shopPrice, type ShopItem } from "@/data/shop";
 import { num } from "@/lib/format";
+import { FAN_ROUTES } from "@/components/nav";
 
 interface BuyDialogProps {
   item: ShopItem | null;
@@ -66,7 +67,7 @@ export function BuyDialog({ item, coins, level, onClose, onBought }: BuyDialogPr
               <>
                 <p>Îți mai trebuie {num(diff)} Beach, Coins!</p>
                 <Link
-                  href="/pass"
+                  href={FAN_ROUTES.pass}
                   className="inline-flex h-11 items-center justify-center rounded-full border border-input bg-background px-5 text-[15px] font-semibold text-foreground transition-colors ui-hover:bg-muted ui-focus:ring-2 ui-focus:ring-ring"
                 >
                   Vezi pass-ul

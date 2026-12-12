@@ -20,6 +20,7 @@ import { LevelCard } from "@/components/pass/LevelCard";
 import { usePass } from "@/components/pass/pass-store";
 import { count, num } from "@/lib/format";
 import { mediaFor } from "@/lib/media";
+import { FAN_ROUTES } from "@/components/nav";
 
 interface HomeRow {
   href: string;
@@ -55,7 +56,7 @@ export function HomeScreen() {
 
   const rows: HomeRow[] = [
     {
-      href: "/missions",
+      href: FAN_ROUTES.missions,
       icon: Target,
       title: nextMission ? nextMission.title : "Misiuni",
       subtitle: nextMission
@@ -67,13 +68,13 @@ export function HomeScreen() {
           : "Le-ai făcut pe toate",
     },
     {
-      href: "/hunts",
+      href: FAN_ROUTES.hunt,
       icon: Compass,
       title: HUNT.title,
       subtitle: huntSubtitle,
     },
     {
-      href: "/pass",
+      href: FAN_ROUTES.pass,
       icon: Award,
       title: `Trofee: ${scannedCount} din ${FESTIVALS.length}`,
       subtitle: nextFestival ? `Următorul: ${nextFestival.name}` : "Le ai pe toate",
@@ -81,7 +82,7 @@ export function HomeScreen() {
     ...(readyCount > 0
       ? [
           {
-            href: "/shop/orders",
+            href: FAN_ROUTES.orders,
             icon: Receipt,
             title: `${count(readyCount, "comandă", "comenzi")} de ridicat`,
             subtitle: readyOrders[0].name,
@@ -89,13 +90,13 @@ export function HomeScreen() {
         ]
       : []),
     {
-      href: "/shop",
+      href: FAN_ROUTES.shop,
       icon: ShoppingBag,
       title: "Shop",
       subtitle: `Ai ${num(coins)} Beach, Coins!`,
     },
     {
-      href: "/map",
+      href: FAN_ROUTES.map,
       icon: Users,
       title: "Prietenii pe hartă",
       subtitle: "Găsește-i și stabilește un punct de întâlnire",
@@ -127,7 +128,7 @@ export function HomeScreen() {
 
         <div className="contents lg:block">
           <Link
-            href="/pass"
+            href={FAN_ROUTES.pass}
             aria-label="Vezi pass-ul"
             className="mt-4 block rounded-2xl outline-none ui-focus:ring-2 ui-focus:ring-ring lg:mt-0"
           >

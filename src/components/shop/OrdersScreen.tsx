@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { sponsorOf } from "@/data/missions";
 import { dayTime, num } from "@/lib/format";
 import { OrderQrDialog } from "./OrderQrDialog";
+import { FAN_ROUTES } from "@/components/nav";
 
 export function OrdersScreen() {
   const { orders } = usePass();
@@ -55,7 +56,7 @@ export function OrdersScreen() {
   return (
     <PageShell>
       <Link
-        href="/shop"
+        href={FAN_ROUTES.shop}
         className="inline-flex min-h-11 items-center text-sm font-semibold text-muted-foreground transition-colors ui-hover:text-foreground"
       >
         ← Shop
@@ -66,7 +67,7 @@ export function OrdersScreen() {
         <Card className="mt-6 p-5 text-center lg:max-w-[480px]">
           <p className="text-small text-muted-foreground">Nu ai încă nicio comandă.</p>
           <Link
-            href="/shop"
+            href={FAN_ROUTES.shop}
             className="mt-4 inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors ui-hover:bg-primary/85 ui-focus:ring-2 ui-focus:ring-ring"
           >
             Vezi shop-ul

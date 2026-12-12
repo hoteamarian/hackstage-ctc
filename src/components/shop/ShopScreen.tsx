@@ -10,6 +10,7 @@ import { num } from "@/lib/format";
 import { BuyDialog } from "./BuyDialog";
 import { OrderQrDialog } from "./OrderQrDialog";
 import { ShopItemCard } from "./ShopItemCard";
+import { FAN_ROUTES } from "@/components/nav";
 
 export function ShopScreen({ className }: { className?: string } = {}) {
   const { coins, level, orders } = usePass();
@@ -29,7 +30,7 @@ export function ShopScreen({ className }: { className?: string } = {}) {
         </div>
 
         <Link
-          href="/shop/orders"
+          href={FAN_ROUTES.orders}
           className="inline-flex min-h-11 items-center gap-2 rounded-full border border-input bg-background px-4 text-sm font-semibold text-foreground transition-colors ui-hover:bg-muted ui-focus:ring-2 ui-focus:ring-ring"
         >
           <span>Comenzile mele</span>

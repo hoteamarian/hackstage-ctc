@@ -10,7 +10,7 @@ import { resetPass, usePass } from "@/components/pass/pass-store";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/logo";
-import { MAIN_NAV, MORE_NAV } from "@/components/nav";
+import { FAN_ROUTES, MAIN_NAV, MORE_NAV } from "@/components/nav";
 
 /** Header: logo, destinations, account menu. On phones the destinations move to a bottom bar (docs/DESIGN.md §8). */
 export function SiteHeader() {
@@ -22,7 +22,7 @@ export function SiteHeader() {
     <>
       <header className="sticky top-0 z-40 border-b border-separator bg-background/72 backdrop-blur-md print:hidden">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 sm:px-5">
-          <Logo />
+          <Logo brand="fan-pass" href={FAN_ROUTES.home} />
           <nav aria-label="Principal" className="ml-auto hidden items-center gap-1 md:flex">
             {MAIN_NAV.map((d) => {
               const active = d.match(path);
@@ -116,7 +116,7 @@ function AccountMenu() {
               </p>
             </div>
             <Menu.Separator className="my-1.5 h-px bg-separator" />
-            <Menu.LinkItem render={<Link href="/pass" />} className={item}>
+            <Menu.LinkItem render={<Link href={FAN_ROUTES.pass} />} className={item}>
               <Award className="size-4" aria-hidden /> Vezi pass-ul
             </Menu.LinkItem>
             <Menu.Separator className="my-1.5 h-px bg-separator" />

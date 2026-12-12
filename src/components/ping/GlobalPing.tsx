@@ -7,6 +7,7 @@ import { FRIENDS } from "@/components/map/friends";
 import { PingAlert } from "./PingAlert";
 import { ME_ID, sendPing, type Ping } from "./ping-store";
 import { usePingInbox } from "./use-ping-inbox";
+import { FAN_ROUTES, friendOnMap } from "@/components/nav";
 
 export function GlobalPing() {
   const pathname = usePathname();
@@ -20,7 +21,7 @@ export function GlobalPing() {
 
   const handleIncoming = useCallback(
     (ping: Ping) => {
-      if (pathname.startsWith("/map")) return;
+      if (pathname.startsWith(FAN_ROUTES.map)) return;
       setActive(ping);
     },
     [pathname],
@@ -28,7 +29,7 @@ export function GlobalPing() {
 
   usePingInbox(ME_ID, handleIncoming);
 
-  if (pathname.startsWith("/map")) {
+  if (pathname.startsWith(FAN_ROUTES.map)) {
     // A banner left open when leaving for /map must not replay on the way back.
     if (active !== null) setActive(null);
     return null;
@@ -46,7 +47,7 @@ export function GlobalPing() {
         canShowSender
           ? (fromId) => {
               setActive(null);
-              router.push(`/map?friend=${fromId}`);
+              router.push(friendOnMap(fromId));
             }
           : undefined
       }

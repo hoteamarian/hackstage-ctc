@@ -17,6 +17,7 @@ import type { Sponsor } from "@/data/missions";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SponsorBadge } from "./SponsorBadge";
+import { FAN_ROUTES } from "@/components/nav";
 
 const CONFETTI_COLORS = [
   "bg-primary",
@@ -111,7 +112,7 @@ export function RewardDialog({ reward, sponsor, voucher, onClose }: RewardDialog
         <DialogFooter className="relative flex-col gap-2 sm:flex-col">
           {voucher && (
             <Link
-              href="/shop/orders"
+              href={FAN_ROUTES.orders}
               onClick={onClose}
               className={cn(buttonVariants({ variant: "secondary", size: "default" }), "w-full")}
             >

@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ExternalLink } from "lucide-react";
+import { FAN_ROUTES } from "@/components/nav";
 import { cn } from "@/lib/utils";
+
+const isFan = (p: string) => p === FAN_ROUTES.home || p.startsWith(`${FAN_ROUTES.home}/`);
 
 /**
  * The demo's two sides, in the demo band (docs/PLAN.md, "Forma finală"): the organizer's dashboard and the fan's app.
@@ -11,8 +14,8 @@ import { cn } from "@/lib/utils";
  * a phone beside the dashboard, both following the same night.
  */
 const ROLES = [
-  { label: "Organizator", href: "/", isOn: (p: string) => !p.startsWith("/app") && !p.startsWith("/dev") },
-  { label: "Fan", href: "/app/harta", isOn: (p: string) => p.startsWith("/app") },
+  { label: "Organizator", href: "/", isOn: (p: string) => !isFan(p) && !p.startsWith("/dev") },
+  { label: "Fan", href: FAN_ROUTES.map, isOn: isFan },
 ];
 
 const linkClass = "flex h-[var(--demo-band-h)] items-center px-2.5 font-semibold transition-colors duration-150 ui-focus:ring-2 ui-focus:ring-ring";
@@ -37,10 +40,10 @@ export function RoleSwitch() {
       })}
       {organizer && (
         <a
-          href="/app/harta"
+          href={FAN_ROUTES.map}
           target="nibiru-fan"
           onClick={(e) => {
-            if (window.open("/app/harta", "nibiru-fan", "popup,width=420,height=860")) e.preventDefault();
+            if (window.open(FAN_ROUTES.map, "nibiru-fan", "popup,width=420,height=860")) e.preventDefault();
           }}
           className={cn(linkClass, "ml-1 hidden gap-1 text-muted-foreground ui-hover:text-foreground md:flex")}
         >

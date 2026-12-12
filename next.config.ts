@@ -2,10 +2,17 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
-  // Sebi's fan map moved into the fan's Hartă tab.
+  // Sebi's fan pages moved into the fan's app, under /app (src/components/nav.ts). A query goes along (/map?friend=).
   async redirects() {
     return [
       { source: "/map", destination: "/app/harta", permanent: false },
+      { source: "/missions", destination: "/app/misiuni", permanent: false },
+      { source: "/hunts", destination: "/app/comoara", permanent: false },
+      { source: "/pass", destination: "/app/pass", permanent: false },
+      { source: "/shop/orders", destination: "/app/shop/comenzi", permanent: false },
+      { source: "/shop", destination: "/app/shop", permanent: false },
+      // The fan's Wallet became Pass.
+      { source: "/app/wallet", destination: "/app/pass", permanent: false },
       // The interventions now live on the results page.
       { source: "/interventii", destination: "/rezultate#interventii", permanent: false },
     ];

@@ -9,14 +9,14 @@ import { CrowdGlow, CrowdToggle, MapWidthProbe, useCrowdPins, useCrowdView, useC
  * "Aglomerație" on, the map loses its details and only the places with something to say stay: the queue on the pin of
  * each bar and of Food Corner, a crowded zone in red (docs/AGLOMERATIE.md).
  */
-export function FanMap() {
+export function FanMap({ initialFriendId }: { initialFriendId?: string }) {
   const [crowd, setCrowd] = useCrowdVisible();
   const view = useCrowdView();
   const [mapWidth, setMapWidth] = useState(0);
   const pins = useCrowdPins(view, mapWidth);
   return (
     <MapScreen
-      className="h-full"
+      initialFriendId={initialFriendId}
       pins={crowd ? pins : undefined}
       quietMap={crowd}
       layers={
