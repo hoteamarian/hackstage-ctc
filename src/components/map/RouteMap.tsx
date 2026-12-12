@@ -9,13 +9,14 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { LocateFixed, Maximize2, Navigation, Route } from "lucide-react";
-import { MAP_ASPECT, MAP_HEIGHT_M, MAP_WIDTH_M } from "@/data/map";
+import { LocateFixed, Maximize2, Navigation, Route, ZoomIn, ZoomOut } from "lucide-react";
+import { MAP_ASPECT, MAP_CROP, MAP_CROP_V1, MAP_HEIGHT_M, MAP_WIDTH_M } from "@/data/map";
 import { Button } from "@/components/ui/button";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   clampTransform,
+  coverView,
   fitView,
   fullMapView,
   type FitPoint,
@@ -68,6 +69,11 @@ const FULL_MAP_POINTS: FitPoint[] = [
   { x: 0, y: 0 },
   { x: 100, y: 100 },
 ];
+
+const FESTIVAL_CENTER = {
+  x: ((MAP_CROP_V1.x + MAP_CROP_V1.width / 2) / MAP_CROP.width) * 100,
+  y: ((MAP_CROP_V1.y + MAP_CROP_V1.height / 2) / MAP_CROP.height) * 100,
+};
 
 const COLLAPSED_BADGES = [
   { label: "Rece", badgeClass: "bg-brand-blue text-black" },
@@ -145,7 +151,9 @@ export function RouteMap({
     [from, target],
   );
 
+  const coverMode = fill && initialView === "map";
   const [viewMode, setViewMode] = useState<"route" | "map">(initialView);
+  const [overview, setOverview] = useState(false);
   const [expanded, setExpanded] = useState(!collapsible);
   const isExpanded = !collapsible || expanded || (!bodyCollapsible && Boolean(cardBody));
   const [prevTargetKey, setPrevTargetKey] = useState<string | null>(target?.key ?? null);
@@ -169,6 +177,7 @@ export function RouteMap({
     setPrevFocusKey(focusKey);
     if (focus && focusKey !== null) {
       setFocusPoint({ x: focus.x, y: focus.y, radiusM: focus.radiusM ?? 120 });
+      setOverview(false);
     } else {
       setFocusPoint(null);
     }
@@ -296,6 +305,14 @@ export function RouteMap({
     }
     if (viewMode === "map" || !zoomAnchor) {
       if (initialView === "map") {
+        if (coverMode && !overview) {
+          return coverView(
+            effectiveAspect,
+            FESTIVAL_CENTER.x,
+            FESTIVAL_CENTER.y,
+            bottomInsetPct,
+          );
+        }
         return fitAboveCard(
           FULL_MAP_POINTS,
           effectiveAspect,
@@ -318,9 +335,11 @@ export function RouteMap({
   }, [
     bottomInsetPct,
     cardReservePx,
+    coverMode,
     effectiveAspect,
     focusView,
     initialView,
+    overview,
     viewMode,
     viewportHeightPx,
     zoomAnchor,
@@ -560,6 +579,27 @@ export function RouteMap({
             <span className="hidden md:inline">Centrează</span>
           </Button>
         )}
+        {coverMode && viewMode === "map" && focusPoint === null && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label={overview ? "Mărește" : "Toată harta"}
+            onClick={(e) => {
+              e.stopPropagation();
+              setOverview((v) => !v);
+              reset();
+            }}
+            className="size-11 px-0 md:h-9 md:w-auto md:px-4"
+          >
+            {overview ? (
+              <ZoomIn className="size-4" aria-hidden />
+            ) : (
+              <ZoomOut className="size-4" aria-hidden />
+            )}
+            <span className="hidden md:inline">{overview ? "Mărește" : "Toată harta"}</span>
+          </Button>
+        )}
         {target && (
           <Button
             type="button"
@@ -576,6 +616,7 @@ export function RouteMap({
                 }
                 setViewMode("route");
               } else {
+                setOverview(true);
                 setViewMode("map");
               }
             }}

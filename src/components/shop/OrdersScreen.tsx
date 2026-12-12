@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Gift } from "lucide-react";
 import { SponsorBadge } from "@/components/missions/SponsorBadge";
+import { PageShell } from "@/components/page-shell";
 import { usePass, type Order } from "@/components/pass/pass-store";
 import { Card } from "@/components/ui/card";
 import { sponsorOf } from "@/data/missions";
@@ -51,7 +52,7 @@ export function OrdersScreen() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[480px] px-4 py-6">
+    <PageShell>
       <Link
         href="/shop"
         className="inline-flex min-h-11 items-center text-sm font-semibold text-muted-foreground transition-colors ui-hover:text-foreground"
@@ -61,7 +62,7 @@ export function OrdersScreen() {
       <h1 className="mt-1 text-h1">Comenzile mele</h1>
 
       {orders.length === 0 ? (
-        <Card className="mt-6 p-5 text-center">
+        <Card className="mt-6 p-5 text-center lg:max-w-[480px]">
           <p className="text-small text-muted-foreground">Încă n-ai comenzi.</p>
           <Link
             href="/shop"
@@ -71,7 +72,7 @@ export function OrdersScreen() {
           </Link>
         </Card>
       ) : (
-        <div className="mt-6 flex flex-col gap-6">
+        <div className="mt-6 flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
           {readyOrders.length > 0 && (
             <section aria-labelledby="orders-ready-title" className="flex flex-col gap-3">
               <h2 id="orders-ready-title" className="text-h3">
@@ -93,6 +94,6 @@ export function OrdersScreen() {
       )}
 
       <OrderQrDialog order={activeOrder} onClose={() => setActiveOrder(null)} />
-    </div>
+    </PageShell>
   );
 }

@@ -64,6 +64,19 @@ export function fullMapView(viewportAspect: number, bottomInsetPct = 0): ViewTra
   return clampView(1, 50, 50, viewportAspect, bottomInsetPct);
 }
 
+/** Fills the whole viewport, with no empty bands: the map is as tall as the viewport, centred on (cx, cy) in map %. */
+export function coverView(
+  viewportAspect: number,
+  cx: number,
+  cy: number,
+  bottomInsetPct = 0,
+): ViewTransform {
+  const scale = Math.max(1, MAP_ASPECT / viewportAspect);
+  const v = clampView(scale, cx, cy, viewportAspect, bottomInsetPct);
+  // Never leave an empty band under the map, not even behind the card.
+  return { ...v, top: Math.max(v.top, 100 - 100 * scale * (viewportAspect / MAP_ASPECT)) };
+}
+
 export function fitView(
   points: FitPoint[],
   viewportAspect: number,

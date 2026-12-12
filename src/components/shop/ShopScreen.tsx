@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { PageShell } from "@/components/page-shell";
 import { usePass, type Order } from "@/components/pass/pass-store";
 import { SHOP_CATEGORIES, SHOP_ITEMS, type ShopItem } from "@/data/shop";
 import { num } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { BuyDialog } from "./BuyDialog";
 import { OrderQrDialog } from "./OrderQrDialog";
 import { ShopItemCard } from "./ShopItemCard";
@@ -18,7 +18,7 @@ export function ShopScreen({ className }: { className?: string } = {}) {
   const readyCount = orders.filter((o) => o.status === "ready").length;
 
   return (
-    <div className={cn("mx-auto w-full max-w-[480px] px-4 py-6", className)}>
+    <PageShell className={className}>
       <h1 className="text-h1">Shop</h1>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -54,7 +54,7 @@ export function ShopScreen({ className }: { className?: string } = {}) {
               <h2 id={`shop-cat-${category}`} className="text-h3">
                 {category}
               </h2>
-              <div className="flex flex-col gap-2.5">
+              <div className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-3">
                 {items.map((item) => (
                   <ShopItemCard
                     key={item.id}
@@ -78,6 +78,6 @@ export function ShopScreen({ className }: { className?: string } = {}) {
       />
 
       <OrderQrDialog order={activeOrder} onClose={() => setActiveOrder(null)} />
-    </div>
+    </PageShell>
   );
 }

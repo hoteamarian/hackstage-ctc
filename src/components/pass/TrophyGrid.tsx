@@ -32,7 +32,7 @@ export function TrophyGrid({ tickets, onLevelUp }: TrophyGridProps) {
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-3 lg:grid-cols-4">
         {FESTIVALS.map((festival) => {
           const ticket = ticketByFestival.get(festival.id);
           const state: TrophyState = ticket
