@@ -8,7 +8,7 @@ import { useFestival } from "@/store/festival";
 export function FanWallet() {
   const points = useFestival((s) => s.points.total);
   return (
-    <div className="px-4 pt-4 pb-6">
+    <div className="mx-auto max-w-md px-4 pt-6 pb-8">
       <h1 className="text-h2">Wallet</h1>
       <Card className="mt-4 p-4">
         <p className="font-semibold">Fan Pass</p>

@@ -27,7 +27,7 @@ export function TimeControls() {
   const { playing, speed, mode, setPlaying, setSpeed, setMode } = useSimControls();
   const setOver = useFestival((s) => s.minute >= ARENA_SET_END);
 
-  useEffect(() => startRunner(), []);
+  useEffect(() => startRunner({ broadcast: true }), []);
 
   return (
     <div className="flex flex-wrap items-center gap-2">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, MapPin, MapPinPlus } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
@@ -16,8 +16,16 @@ import { useFriendFinder } from "./use-friend-finder";
 import { useMeetup } from "./use-meetup";
 import type { MapPoint } from "./use-simulated-walk";
 
-/** `className` sizes the screen from outside (the phone on the organizer page, the fan's Hartă tab). */
-export function MapScreen({ className }: { className?: string } = {}) {
+interface MapScreenProps {
+  /** Sizes the screen from outside (the fan's Hartă tab). */
+  className?: string;
+  /** More layers on the map, under the pins (the live crowd). Positioned in percent of MAP_CROP. */
+  layers?: ReactNode;
+  /** More controls, under "Punct de întâlnire" (the crowd switch). */
+  controls?: ReactNode;
+}
+
+export function MapScreen({ className, layers, controls }: MapScreenProps = {}) {
   const reduceMotion = useReducedMotion();
   const locations = useMemo(() => getLocations(), []);
 
@@ -118,6 +126,7 @@ export function MapScreen({ className }: { className?: string } = {}) {
 
   const extraMarkers = (
     <>
+      {layers}
       {pinMarkers}
       {meetup.mode === "active" && focus === "friend" ? meetup.marker : null}
       {(meetup.mode === "composing" || isMeetupFocused) && friendFinder.target?.marker}
@@ -316,17 +325,13 @@ export function MapScreen({ className }: { className?: string } = {}) {
       />
 
       {meetup.mode === "idle" && (
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          data-map-ui
-          onClick={handleStartPicking}
-          className="absolute top-3 left-3 z-40"
-        >
-          <MapPinPlus className="size-4" aria-hidden />
-          Punct de întâlnire
-        </Button>
+        <div data-map-ui className="absolute top-3 left-3 z-40 flex flex-col items-start gap-2">
+          <Button type="button" variant="secondary" size="sm" onClick={handleStartPicking}>
+            <MapPinPlus className="size-4" aria-hidden />
+            Punct de întâlnire
+          </Button>
+          {controls}
+        </div>
       )}
 
       {meetup.mode === "picking" && (

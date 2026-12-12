@@ -57,13 +57,18 @@ La final de noapte, același motor organizează plecarea. Fanul se pune la coada
 | `/interventii` | Organizatorul | Toate ponturile și quest-urile serii și efectul lor, față de aceeași seară fără ele |
 | `/zone` | Organizatorul | Zonele, cu aglomerarea, cozile și declarațiile echipelor |
 | `/plecare` | Organizatorul | Plecarea: coada virtuală, autobuzele, coada de la stație (faza 7) |
-| `/app/harta`, `/app/wallet`, `/app/fan-pass` | Fanul, pe telefon | Ecranele fanului, ca un tab din aplicația NIBIRU |
+| `/app/harta`, `/app/wallet`, `/app/fan-pass` | Fanul, pe telefon sau în browser | Ecranele fanului, ca un tab din aplicația NIBIRU; responsive: tab-urile jos pe telefon, sus pe un ecran lat |
 | `/dev/...` | Echipa | Uneltele hărții: editorul de pini, editorul de alei, traseul, prietenii |
 
-Pe toate paginile organizatorului, ceasul și butoanele de scenariu stau sus, iar telefonul fanului în dreapta. Telefonul din panou și `/app` folosesc aceleași componente. Juriul poate deschide `/app` pe telefon dintr-un QR; fără server, acolo rulează o simulare separată.
+Pe toate paginile organizatorului, ceasul și butoanele de scenariu stau sus. **Nu există telefon desenat în panou,** ca în producție: organizatorul are dashboard-ul, fanul aplicația.
+
+**Aceeași seară pentru organizator și fan.** Simularea rulează într-un singur loc, în pagina organizatorului, care joacă rolul serverului. La fiecare jumătate de secundă publică rezumatul serii: pentru fiecare zonă, cât e de plină și cât se stă la coadă, plus ponturile și quest-urile (`src/sync/`). Aplicația fanului doar îl arată.
+- **În pitch:** butonul „Aplicația fanului” din panou deschide aplicația într-o fereastră de mărimea unui telefon, alături. Cele două ferestre văd aceleași cozi în aceeași secundă, prin `BroadcastChannel`, fără server și fără internet. Ferestrele trebuie să rămână vizibile: browserul oprește animația într-un tab ascuns.
+- **Pe telefonul unui jurat:** `/app` deschis singur rulează aceeași seară pe telefon, cu șablonul pentru ponturi și quest-uri, deci telefonul nu apelează niciodată Claude. Nu e sincronizat cu proiectorul.
+- **Telefoane sincronizate, mai târziu, dacă vrem:** același rezumat, trimis printr-un canal realtime (de exemplu Supabase Realtime), fără altă schimbare.
 
 **Ecranele fanului: două tab-uri, Hartă și Wallet.**
-- **Hartă, „ce fac acum”:** culoarea fiecărei zone, minutele de coadă la baruri, pontul sau quest-ul activ, cu drumul până la destinație pe alei, găsirea unui prieten și punctul de întâlnire. Pontul și quest-ul vin ca notificare și deschid harta. Indiciul de la destinație se deschide din cardul quest-ului.
+- **Hartă, „ce fac acum”:** harta lui Sebi, cu prietenii, punctul de întâlnire și drumul pe alei. Butonul „Aglomerație” pune pe aceeași hartă culoarea fiecărei zone și minutele de coadă la baruri și la mâncare; alegerea se ține minte pe telefon. Apoi pontul sau quest-ul activ, care vine ca notificare și deschide harta. Indiciul de la destinație se deschide din cardul quest-ului.
 - **Wallet, „cum intru, cum plec”:** biletul, cardul Fan Pass și, la final de noapte, cardul de autobuz.
 - **Fan Pass, „ce am câștigat”,** deschis din cardul lui din Wallet: nivelul, punctele, istoricul, trofeele, reducerile și jocul de indicii.
 
@@ -97,7 +102,7 @@ Pe toate paginile organizatorului, ceasul și butoanele de scenariu stau sus, ia
 - **Harta e harta oficială NIBIRU 2026,** toată imaginea, cu parcarea și stația de autobuz (`public/map/nibiru-2026-campus.webp`), aceeași la organizator și în telefon (`src/data/map.ts`).
 - **Heatmap-ul e un canvas** desenat cu `simpleheat` (2 KB, autorul Leaflet) din locațiile celor cu aplicația NIBIRU (în simulare, 40% dintre oameni), peste harta oficială 2D a festivalului, pe care desenăm zonele.
 - **O singură rută pe server, `/api/quest`**, apelează Claude pentru ponturi și quest-uri, ca cheia să nu ajungă în browser. Ruta nu păstrează nimic între apeluri.
-- **Paginile organizatorului și telefonul fanului** stau împreună, cu telefonul desenat în dreapta. Telefonul arată ecranele din `/app`, cu aceleași componente.
+- **Paginile organizatorului și aplicația fanului sunt separate,** fiecare responsive. Fanul primește rezumatul serii de la pagina organizatorului (secțiunea „Forma finală”).
 
 ```
 src/data/zones.ts            zonele, casele de marcat, programul scenelor (contractul cu Sebi)
@@ -113,9 +118,10 @@ src/data/map-pins.json       pozițiile locațiilor, din editorul de pini (contr
 src/data/map-paths.json      aleile, pentru drumuri (Sebi)
 src/components/map/          baza hărții, pinii, drumul pe alei, prietenii, întâlnirea, editoarele (Sebi)
 src/components/map2d/        heatmap-ul, zonele și intervențiile peste hartă (Marian)
-src/app/(organizer)/         paginile organizatorului: Live, Intervenții, Zone, cu telefonul alături
+src/app/(organizer)/         paginile organizatorului: Live, Intervenții, Zone
+src/sync/                    rezumatul serii, de la organizator la aplicația fanului
 src/app/app/                 ecranele fanului: Hartă, Wallet, Fan Pass
-src/components/fan/          componentele ecranelor fanului, folosite și în telefonul din panou
+src/components/fan/          ecranele fanului și stratul „Aglomerație” peste harta lui Sebi
 src/app/dev/                 uneltele hărții (Sebi)
 ```
 

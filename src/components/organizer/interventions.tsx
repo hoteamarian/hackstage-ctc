@@ -31,7 +31,7 @@ export function ActiveInterventions() {
   const active = interventions.filter((i) => i.status === "active").reverse();
   if (active.length === 0) return <p className="mt-3 text-muted-foreground">Nicio intervenție activă.</p>;
   return (
-    <ul className="mt-3 grid gap-3 md:grid-cols-3">
+    <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
       {active.map((i) => (
         <li key={i.id} className="flex flex-col rounded-lg border border-separator p-4">
           <p className="text-sm text-muted-foreground">{KIND[i.kind]}</p>

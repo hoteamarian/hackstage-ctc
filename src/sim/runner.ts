@@ -13,6 +13,7 @@ import { nightEffect, totals, type Totals } from "@/quests/effect";
 import type { Variant } from "@/quests/planner";
 import { templateDecision } from "@/quests/templates";
 import { useNightEffect } from "@/store/effect";
+import { createPublisher } from "@/sync/festival-channel";
 import { useFestival } from "@/store/festival";
 import { useSimControls } from "@/store/sim-controls";
 import { getDirector, getNightWithout, getSim, organizerView, resetSim } from "./instance";
@@ -31,6 +32,8 @@ let pending = 0; // festival seconds not yet stepped
 let target: number | null = null;
 /** Changes on "Ia-o de la capăt": a decision that comes back for an earlier night is dropped. */
 let night = 0;
+/** On the organizer's page: the channel the fan's windows listen to. */
+let channel: ReturnType<typeof createPublisher> | null = null;
 /** The totals at the first pont or quest, and its minute: until then the two nights are the same. */
 let first: { totals: Totals; minute: number } | null = null;
 
@@ -92,7 +95,9 @@ async function decide(variants: Variant[]) {
  * the comparison with the same night without ponts and quests, once there is something to compare.
  */
 export function publish() {
-  useFestival.getState().setSnapshot(organizerView());
+  const snapshot = organizerView();
+  useFestival.getState().setSnapshot(snapshot);
+  channel?.publish(snapshot);
   useNightEffect.setState({ effect: first ? nightEffect(getSim(), getNightWithout(), first.totals, first.minute) : null });
 }
 
@@ -108,8 +113,12 @@ export function stopIntervention(id: string) {
   publish();
 }
 
-/** Starts the loop; returns the function that stops it. */
-export function startRunner(): () => void {
+/**
+ * Starts the loop; returns the function that stops it. `broadcast`: the organizer's page, whose summary the fan's
+ * windows in the same browser show.
+ */
+export function startRunner(options: { broadcast?: boolean } = {}): () => void {
+  if (options.broadcast && !channel) channel = createPublisher();
   if (!frame) {
     last = performance.now();
     frame = requestAnimationFrame(tick);
@@ -117,6 +126,8 @@ export function startRunner(): () => void {
   return () => {
     cancelAnimationFrame(frame);
     frame = 0;
+    channel?.close();
+    channel = null;
   };
 }
 

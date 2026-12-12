@@ -5,9 +5,9 @@ import { ActiveInterventions } from "@/components/organizer/interventions";
 import { HeatLegend, SectionTitle } from "@/components/organizer/ui";
 
 /**
- * Live (docs/PLAN.md, "Forma finală"): the map with the heatmap, the zones and the active ponts and quests, as large
- * as the screen allows (on 1440 × 900 it fills the view), the cards of those ponts and quests right under it, then
- * the night's figures.
+ * Live (docs/PLAN.md, "Forma finală"): the map with the heatmap, the zones and the arrows of the active ponts and
+ * quests; beside it on a wide screen (under it on a narrow one), the cards of those ponts and quests, so the arrow and
+ * its card are seen together; then the night's figures.
  */
 export default function LivePage() {
   return (
@@ -18,21 +18,23 @@ export default function LivePage() {
           <HeatLegend />
         </div>
       </div>
-      <OrganizerMap className="mt-3" />
 
-      <section aria-labelledby="active" className="mt-8">
-        <SectionTitle
-          id="active"
-          aside={
-            <Link href="/interventii" className="underline underline-offset-4 ui-hover:text-foreground">
-              Toate intervențiile
-            </Link>
-          }
-        >
-          Intervenții active
-        </SectionTitle>
-        <ActiveInterventions />
-      </section>
+      <div className="mt-3 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <OrganizerMap />
+        <section aria-labelledby="active">
+          <SectionTitle
+            id="active"
+            aside={
+              <Link href="/interventii" className="underline underline-offset-4 ui-hover:text-foreground">
+                Toate
+              </Link>
+            }
+          >
+            Intervenții active
+          </SectionTitle>
+          <ActiveInterventions />
+        </section>
+      </div>
 
       <FestivalStats />
     </>
