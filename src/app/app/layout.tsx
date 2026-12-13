@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { FestivalFeed } from "@/components/fan/festival-feed";
 import { GlobalPing } from "@/components/ping/GlobalPing";
+import { RewardBurst } from "@/components/rewards/RewardBurst";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
@@ -17,6 +18,7 @@ export default function FanLayout({ children }: { children: ReactNode }) {
       <main className="flex-1">{children}</main>
       <SiteFooter />
       <GlobalPing />
+      <RewardBurst />
     </>
   );
 }

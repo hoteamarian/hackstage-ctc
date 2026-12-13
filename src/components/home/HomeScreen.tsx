@@ -45,11 +45,14 @@ export function HomeScreen() {
       ? "Comoară găsită"
       : `Indiciul ${hunt.step + 1} din ${HUNT.steps.length}`;
 
-  const scannedIds = new Set(
-    tickets.filter((t) => t.scannedAt !== null).map((t) => t.festivalId),
-  );
-  const scannedCount = FESTIVALS.filter((f) => scannedIds.has(f.id)).length;
-  const nextFestival = FESTIVALS.find((f) => !scannedIds.has(f.id));
+  const festivalNameById = new Map(FESTIVALS.map((f) => [f.id, f.name]));
+  const scannedTickets = tickets
+    .map((t, index) => ({ t, index }))
+    .filter(({ t }) => t.scannedAt !== null && festivalNameById.has(t.festivalId))
+    .sort((a, b) => (b.t.scannedAt ?? 0) - (a.t.scannedAt ?? 0) || b.index - a.index);
+  const attended = scannedTickets.length;
+  const lastFestivalName =
+    attended > 0 ? festivalNameById.get(scannedTickets[0].t.festivalId) : undefined;
 
   const readyOrders = orders.filter((o) => o.status === "ready");
   const readyCount = readyOrders.length;
@@ -76,8 +79,10 @@ export function HomeScreen() {
     {
       href: FAN_ROUTES.pass,
       icon: Award,
-      title: `Trofee: ${scannedCount} din ${FESTIVALS.length}`,
-      subtitle: nextFestival ? `Următorul: ${nextFestival.name}` : "Le ai pe toate",
+      title: `Evenimentele tale: ${attended}`,
+      subtitle: lastFestivalName
+        ? `Ultimul: ${lastFestivalName}`
+        : "Scanează biletul la intrare",
     },
     ...(readyCount > 0
       ? [

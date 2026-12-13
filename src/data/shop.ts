@@ -1,11 +1,28 @@
-export type ShopCategory = "Băuturi" | "Reduceri" | "Merch" | "Experiențe";
+export type ShopCategory = "Băuturi" | "Mâncare" | "Reduceri" | "Merch" | "Experiențe";
 
 export const SHOP_CATEGORIES: ShopCategory[] = [
   "Băuturi",
+  "Mâncare",
   "Reduceri",
   "Merch",
   "Experiențe",
 ];
+
+export type ShopIcon =
+  | "water"
+  | "soda"
+  | "coffee"
+  | "lemonade"
+  | "chips"
+  | "icecream"
+  | "pizza"
+  | "discount"
+  | "powerbank"
+  | "wristband"
+  | "cap"
+  | "tshirt"
+  | "stage"
+  | "lounge";
 
 export interface ShopItem {
   id: string;
@@ -15,71 +32,149 @@ export interface ShopItem {
   pickup: string;
   minLevel: number | null;
   description: string;
+  icon: ShopIcon;
 }
 
 export const SHOP_ITEMS: ShopItem[] = [
   {
     id: "apa",
-    name: "Apă plată 0,5 l",
+    name: "Apă plată",
     category: "Băuturi",
-    price: 60,
-    pickup: "Barul Solar",
+    price: 100,
+    pickup: "Bar Intrare",
     minLevel: null,
-    description: "O sticlă de apă, rece.",
+    description: "Sticlă de 0,5 l",
+    icon: "water",
+  },
+  {
+    id: "orbit",
+    name: "Bulbuc Cola",
+    category: "Băuturi",
+    price: 120,
+    pickup: "Stand Bulbuc Cola",
+    minLevel: null,
+    description: "Doză de 0,33 l",
+    icon: "soda",
+  },
+  {
+    id: "cafea",
+    name: "Cafea Bufnița",
+    category: "Băuturi",
+    price: 150,
+    pickup: "Bar Central",
+    minLevel: null,
+    description: "Espresso sau americano",
+    icon: "coffee",
   },
   {
     id: "limonada",
-    name: "Limonadă de casă",
+    name: "Limonadă Lămâița",
     category: "Băuturi",
-    price: 150,
-    pickup: "Barul Solar",
+    price: 220,
+    pickup: "Bar Promenadă",
     minLevel: null,
-    description: "Limonadă cu mentă, 0,4 l.",
+    description: "Pahar de 0,4 l",
+    icon: "lemonade",
   },
   {
-    id: "food20",
-    name: "−20% la Food Corner",
-    category: "Reduceri",
+    id: "chips",
+    name: "Chipsuri Crănț",
+    category: "Mâncare",
     price: 100,
     pickup: "Food Corner",
     minLevel: null,
-    description: "Reducere la o comandă, la orice stand din Food Corner.",
+    description: "Pungă de 90 g",
+    icon: "chips",
+  },
+  {
+    id: "inghetata",
+    name: "Înghețată Brrr",
+    category: "Mâncare",
+    price: 180,
+    pickup: "Parcul de distracții",
+    minLevel: null,
+    description: "Două cupe la alegere",
+    icon: "icecream",
+  },
+  {
+    id: "pizza",
+    name: "Felie de pizza La Colț",
+    category: "Mâncare",
+    price: 250,
+    pickup: "Food Corner",
+    minLevel: null,
+    description: "Margherita sau salami",
+    icon: "pizza",
+  },
+  {
+    id: "food20",
+    name: "−20% în Food Corner",
+    category: "Reduceri",
+    price: 150,
+    pickup: "Food Corner",
+    minLevel: null,
+    description: "O comandă la orice stand",
+    icon: "discount",
+  },
+  {
+    id: "powerbank",
+    name: "Powerbank Semnal Mobil",
+    category: "Reduceri",
+    price: 300,
+    pickup: "Stand Semnal Mobil",
+    minLevel: null,
+    description: "Îl returnezi la stand până la 05:00",
+    icon: "powerbank",
   },
   {
     id: "bratara",
-    name: "Brățară Nibiru",
+    name: "Brățară NIBIRU 2026",
     category: "Merch",
-    price: 250,
-    pickup: "Standul Fan Pass, lângă intrare",
+    price: 350,
+    pickup: "Help desk",
     minLevel: null,
-    description: "Brățară textilă, ediția 2026.",
+    description: "Mărime reglabilă",
+    icon: "wristband",
   },
   {
     id: "sapca",
-    name: "Șapcă Solaris Waves",
+    name: "Șapcă Nisip",
     category: "Merch",
-    price: 400,
-    pickup: "Standul Fan Pass, lângă intrare",
+    price: 800,
+    pickup: "Promenada și Fashion Street",
     minLevel: null,
-    description: "Șapcă brodată, mărime unică.",
+    description: "Mărime unică",
+    icon: "cap",
+  },
+  {
+    id: "tricou",
+    name: "Tricou NIBIRU 2026",
+    category: "Merch",
+    price: 1200,
+    pickup: "Help desk",
+    minLevel: null,
+    description: "Mărimi S–XXL",
+    icon: "tshirt",
   },
   {
     id: "fata",
     name: "Loc în față la Central Stage",
     category: "Experiențe",
-    price: 500,
-    pickup: "Intrarea laterală de la Central Stage",
+    price: 1000,
+    pickup: "NIBIRU Central Stage, intrarea laterală",
     minLevel: 5,
-    description: "Acces în zona din fața scenei, pentru un set.",
+    description: "Pentru un set la alegere",
+    icon: "stage",
   },
   {
     id: "lounge",
-    name: "O băutură în Legend Lounge",
+    name: "O oră în Legend Lounge",
     category: "Experiențe",
-    price: 300,
-    pickup: "Legend Lounge",
+    price: 1500,
+    pickup: "Help desk",
     minLevel: 10,
-    description: "Orice băutură din meniul lounge-ului.",
+    description: "Cu o băutură fără alcool inclusă",
+    icon: "lounge",
   },
 ];
 

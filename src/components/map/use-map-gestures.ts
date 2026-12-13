@@ -58,21 +58,11 @@ export function useMapGestures({
 
   const [prevBase, setPrevBase] = useState(base);
   const [prevInset, setPrevInset] = useState(bottomInsetPct);
+  const centerTargetRef = useRef<{ x: number; y: number } | null>(null);
 
   if (prevInset !== bottomInsetPct) {
     setPrevInset(bottomInsetPct);
     setPrevBase(base);
-    if (userView) {
-      setUserView(
-        clampTransform(
-          userView.scale,
-          userView.left,
-          userView.top,
-          viewportAspect,
-          bottomInsetPct,
-        ),
-      );
-    }
   } else if (
     prevBase.scale !== base.scale ||
     prevBase.left !== base.left ||
@@ -173,6 +163,20 @@ export function useMapGestures({
     }
   });
 
+  const appliedInsetRef = useRef(bottomInsetPct);
+  useLayoutEffect(() => {
+    if (appliedInsetRef.current === bottomInsetPct) return;
+    appliedInsetRef.current = bottomInsetPct;
+    if (activeRef.current) return;
+    const tgt = centerTargetRef.current;
+    setUserView((prev) => {
+      if (!prev) return null;
+      return tgt
+        ? centerOnView(tgt.x, tgt.y, prev.scale, viewportAspect, bottomInsetPct)
+        : clampTransform(prev.scale, prev.left, prev.top, viewportAspect, bottomInsetPct);
+    });
+  }, [bottomInsetPct, viewportAspect]);
+
   useLayoutEffect(() => {
     if (!activeRef.current) return;
     const layer = layerRef.current;
@@ -192,6 +196,7 @@ export function useMapGestures({
     stopAnim();
     settle();
     activeRef.current = false;
+    centerTargetRef.current = null;
     writeLayout(latestBaseRef.current);
     setUserView(null);
   }, [settle, stopAnim, writeLayout]);
@@ -203,6 +208,7 @@ export function useMapGestures({
       const s = Math.max(latestViewRef.current.scale, minScale);
       const v = centerOnView(x, y, s, latestAspectRef.current, latestBottomInsetRef.current);
       activeRef.current = false;
+      centerTargetRef.current = { x, y };
       writeLayout(v);
       setUserView(v);
     },
@@ -360,6 +366,7 @@ export function useMapGestures({
       tapCandidateRef.current = null;
       panSamplesRef.current = [];
       activeRef.current = true;
+      centerTargetRef.current = null;
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -432,6 +439,7 @@ export function useMapGestures({
           tap.moved = true;
           prevPointerRef.current = { x: tap.startX, y: tap.startY };
           activeRef.current = true;
+          centerTargetRef.current = null;
         }
 
         const dx = e.clientX - prevPointerRef.current.x;
@@ -501,6 +509,7 @@ export function useMapGestures({
                 panSamplesRef.current = [];
                 animRef.current = { kind: "inertia", vx, vy, lastTime: now };
                 activeRef.current = true;
+                centerTargetRef.current = null;
                 ensureAnimLoop();
                 return;
               }
@@ -561,12 +570,14 @@ export function useMapGestures({
 
       if (prefersReducedMotion()) {
         stopAnim();
+        centerTargetRef.current = null;
         commitView(target);
         return;
       }
 
       animRef.current = { kind: "wheel", target, lastTime: performance.now() };
       activeRef.current = true;
+      centerTargetRef.current = null;
       ensureAnimLoop();
     };
 

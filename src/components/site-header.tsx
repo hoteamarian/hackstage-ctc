@@ -1,16 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "@base-ui/react/menu";
-import { Award, RotateCcw, User } from "lucide-react";
+import { Award, RotateCcw, User, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { resetYou } from "@/components/map/you-position";
 import { resetPass, usePass } from "@/components/pass/pass-store";
+import { AddFriendDialog } from "@/components/profile/AddFriendDialog";
+import { resetAddedFriends } from "@/components/profile/friends-store";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/logo";
 import { FAN_ROUTES, MAIN_NAV, MORE_NAV } from "@/components/nav";
+import { CoinBalance } from "@/components/rewards/CoinBalance";
 
 /** Header: logo, destinations, account menu. On phones the destinations move to a bottom bar (docs/DESIGN.md §8). */
 export function SiteHeader() {
@@ -42,6 +46,7 @@ export function SiteHeader() {
             })}
           </nav>
           <div className="ml-auto flex items-center gap-1 md:ml-2">
+            <CoinBalance />
             <AccountMenu />
           </div>
         </div>
@@ -76,6 +81,7 @@ export function SiteHeader() {
 /** Account menu: XP/level status, secondary destinations, and demo controls. */
 function AccountMenu() {
   const { xp, coins, level } = usePass();
+  const [addFriendOpen, setAddFriendOpen] = useState(false);
 
   const item =
     "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-sm font-medium outline-none select-none data-[highlighted]:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
@@ -83,11 +89,13 @@ function AccountMenu() {
   function handleReset() {
     resetPass();
     resetYou();
+    resetAddedFriends();
     toast("Demo resetat");
   }
 
   return (
-    <Menu.Root>
+    <>
+      <Menu.Root>
       <Menu.Trigger
         aria-label="Cont"
         className="flex size-11 items-center justify-center rounded-full transition-colors duration-150 ui-hover:bg-muted ui-focus:ring-2 ui-focus:ring-ring data-[popup-open]:bg-muted"
@@ -128,6 +136,10 @@ function AccountMenu() {
                 </Menu.LinkItem>
               );
             })}
+            <Menu.Item onClick={() => setAddFriendOpen(true)} className={item}>
+              <UserPlus className="size-4" aria-hidden />
+              Adaugă prieten
+            </Menu.Item>
             <Menu.Separator className="my-1.5 h-px bg-separator" />
             <Menu.Item onClick={handleReset} className={item}>
               <RotateCcw className="size-4" aria-hidden />
@@ -137,5 +149,11 @@ function AccountMenu() {
         </Menu.Positioner>
       </Menu.Portal>
     </Menu.Root>
+
+    <AddFriendDialog
+        open={addFriendOpen}
+        onClose={() => setAddFriendOpen(false)}
+      />
+    </>
   );
 }

@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { FESTIVALS } from "@/data/festivals";
+import { FESTIVALS, type Festival } from "@/data/festivals";
 import { HUNT } from "@/data/hunt";
 import { MAP_CATALOG } from "@/data/map-catalog";
-import { MISSIONS, sponsorOf } from "@/data/missions";
+import { MISSIONS, sponsorOf, type Mission } from "@/data/missions";
 import {
   PASS_REWARDS,
   levelOf,
@@ -88,6 +88,25 @@ let cachedState: PassState = INITIAL_STATE;
 let initialized = false;
 let entryCounter = 0;
 const listeners = new Set<() => void>();
+
+export interface RewardEvent {
+  kind: "coins" | "xp";
+  amount: number;
+  label: string;
+}
+
+const rewardListeners = new Set<(e: RewardEvent) => void>();
+
+export function onReward(listener: (e: RewardEvent) => void): () => void {
+  rewardListeners.add(listener);
+  return () => {
+    rewardListeners.delete(listener);
+  };
+}
+
+function emitReward(e: RewardEvent) {
+  for (const l of rewardListeners) l(e);
+}
 
 function readFromStorage(): PassState {
   if (typeof window === "undefined") return INITIAL_STATE;
@@ -261,6 +280,7 @@ export function addXp(amount: number, label: string): { levelUp: PassLevel | nul
     ...base,
     entries: nextEntries,
   });
+  emitReward({ kind: "xp", amount, label });
 
   const newLevel = levelOf(prevXp + amount);
   return {
@@ -285,6 +305,9 @@ export function addPoints(source: PointsSource, amount: number, label: string): 
     ...base,
     entries: [...base.entries, entry],
   });
+  if (amount > 0) {
+    emitReward({ kind: "coins", amount, label });
+  }
 }
 
 export function claimReward(id: string): boolean {
@@ -445,10 +468,48 @@ export function scanTicket(
   return { xp: festival.xp, levelUp };
 }
 
-export function startMission(id: string): void {
+export function scanNextTicket(): {
+  festival: Festival;
+  xp: number;
+  levelUp: PassLevel | null;
+} | null {
   ensureInitialized();
-  const mission = MISSIONS.find((m) => m.id === id);
-  if (!mission) return;
+  const base = readFromStorage();
+  const festival = FESTIVALS.find((f) => {
+    const existing = base.tickets.find((t) => t.festivalId === f.id);
+    return !existing || existing.scannedAt === null;
+  });
+  if (!festival) return null;
+
+  const now = Date.now();
+  const hasTicket = base.tickets.some((t) => t.festivalId === festival.id);
+  const nextTickets = hasTicket
+    ? base.tickets.map((t) =>
+        t.festivalId === festival.id ? { ...t, scannedAt: now } : t,
+      )
+    : [
+        ...base.tickets,
+        {
+          festivalId: festival.id,
+          code: generateCode("TK-", 6),
+          boughtAt: now,
+          scannedAt: now,
+        },
+      ];
+
+  writeState({
+    ...base,
+    tickets: nextTickets,
+  });
+
+  const { levelUp } = addXp(festival.xp, `Bilet scanat: ${festival.name}`);
+  return { festival, xp: festival.xp, levelUp };
+}
+
+export function startMission(id: string, mission?: Mission): void {
+  ensureInitialized();
+  const resolved = mission ?? MISSIONS.find((m) => m.id === id);
+  if (!resolved) return;
 
   const base = readFromStorage();
   if (base.missions[id] === "done" || base.missions[id] === "started") return;
@@ -459,13 +520,18 @@ export function startMission(id: string): void {
   });
 }
 
-export function completeMission(id: string): { coins: number; voucher: string | null } {
+export function completeMission(
+  id: string,
+  opts?: { mission?: Mission; coins?: number },
+): { coins: number; voucher: string | null } {
   ensureInitialized();
-  const mission = MISSIONS.find((m) => m.id === id);
+  const mission = opts?.mission ?? MISSIONS.find((m) => m.id === id);
   if (!mission) return { coins: 0, voucher: null };
 
   const base = readFromStorage();
   if (base.missions[id] === "done") return { coins: 0, voucher: null };
+
+  const coins = opts?.coins ?? mission.coins;
 
   let nextOrders = base.orders;
   if (mission.voucher) {
@@ -493,8 +559,14 @@ export function completeMission(id: string): { coins: number; voucher: string | 
     orders: nextOrders,
   });
 
-  addPoints("mission", mission.coins, `Misiune: ${mission.title}`);
-  return { coins: mission.coins, voucher: mission.voucher };
+  const label = id.startsWith("live-")
+    ? `Misiune live: ${mission.title}`
+    : coins === mission.coins * 2
+      ? `Misiune: ${mission.title} (×2)`
+      : `Misiune: ${mission.title}`;
+
+  addPoints("mission", coins, label);
+  return { coins, voucher: mission.voucher };
 }
 
 export function setAdult(adult: boolean): void {

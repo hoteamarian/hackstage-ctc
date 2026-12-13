@@ -1,4 +1,13 @@
-import { Award, Compass, Map, Receipt, ShoppingBag, Target, type LucideIcon } from "lucide-react";
+import {
+  Award,
+  Compass,
+  Map,
+  Receipt,
+  ShoppingBag,
+  Target,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 
 /** The fan's app, under /app (docs/PLAN.md, "Forma finală"); the organizer's pages are at the root. */
 export const FAN_ROUTES = {
@@ -7,12 +16,16 @@ export const FAN_ROUTES = {
   missions: "/app/misiuni",
   hunt: "/app/comoara",
   pass: "/app/pass",
+  profile: "/app/profil",
   shop: "/app/shop",
   orders: "/app/shop/comenzi",
 } as const;
 
 /** The fan's map, opened on a friend (a ping's "Arată pe hartă"). */
 export const friendOnMap = (friendId: string) => `${FAN_ROUTES.map}?friend=${encodeURIComponent(friendId)}`;
+
+/** A friend's profile page. */
+export const friendProfile = (id: string) => `${FAN_ROUTES.profile}/${encodeURIComponent(id)}`;
 
 export type Dest = { href: string; label: string; icon: LucideIcon; match: (p: string) => boolean };
 
@@ -28,6 +41,7 @@ export const MAIN_NAV: Dest[] = [
 
 /** Secondary destinations: account menu. */
 export const MORE_NAV: Dest[] = [
+  { href: FAN_ROUTES.profile, label: "Profil", icon: UserRound, match: starts(FAN_ROUTES.profile) },
   { href: FAN_ROUTES.hunt, label: "Treasure hunt", icon: Compass, match: starts(FAN_ROUTES.hunt) },
   { href: FAN_ROUTES.orders, label: "Comenzile mele", icon: Receipt, match: starts(FAN_ROUTES.orders) },
 ];

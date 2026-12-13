@@ -24,7 +24,7 @@ export const HUNT: {
   sponsorId: "lunar",
   coins: 200,
   hintCost: 20,
-  voucher: "Husă de telefon Lunar Mobile",
+  voucher: "Husă de telefon Semnal Mobil",
   steps: [
     {
       clue: "Planetele nu se învârt aici în jurul Soarelui, ci în jurul tău. Caut-o pe cea cu inele.",

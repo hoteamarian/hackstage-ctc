@@ -18,6 +18,7 @@ import { MissionDetail } from "./MissionDetail";
 import { MissionList } from "./MissionList";
 import { MissionPin } from "./MissionPin";
 import { RewardDialog } from "./RewardDialog";
+import { useLiveMissions } from "./live-missions";
 
 type ScreenMode = "missions" | "hunt";
 
@@ -34,6 +35,8 @@ export function MissionsScreen({
   initialMode?: ScreenMode;
 } = {}) {
   const { missions, adult, hunt, coins } = usePass();
+  const { liveMissions, liveInfo, loadStates } = useLiveMissions();
+  const allMissions = useMemo(() => [...liveMissions, ...MISSIONS], [liveMissions]);
 
   const initialStart = useMemo<MapPoint>(() => {
     const loc = getLocation("intrare-nord");
@@ -73,10 +76,14 @@ export function MissionsScreen({
   const selectedMission = useMemo(
     () =>
       mode === "missions" && selectedId
-        ? (MISSIONS.find((m) => m.id === selectedId) ?? null)
+        ? (allMissions.find((m) => m.id === selectedId) ?? null)
         : null,
-    [mode, selectedId],
+    [allMissions, mode, selectedId],
   );
+  if (mode === "missions" && selectedId !== null && selectedMission === null) {
+    setSelectedId(null);
+    setFocusState((prev) => (prev.req ? { seq: prev.seq, req: null } : prev));
+  }
   const selectedLoc = useMemo(
     () => (selectedMission ? getLocation(selectedMission.placeId) : null),
     [selectedMission],
@@ -151,13 +158,13 @@ export function MissionsScreen({
       if (walk.walking) walk.stop();
       setStart(walk.pos);
       setSelectedId(id);
-      const mission = MISSIONS.find((item) => item.id === id);
+      const mission = allMissions.find((item) => item.id === id);
       const loc = mission ? getLocation(mission.placeId) : null;
       if (loc) {
         focusOn(loc);
       }
     },
-    [focusOn, walk],
+    [allMissions, focusOn, walk],
   );
 
   const handleBack = useCallback(() => {
@@ -183,11 +190,12 @@ export function MissionsScreen({
           selected
           done={missions[selectedMission.id] === "done"}
           locked={selectedMission.adultOnly && !adult}
+          loadState={liveInfo[selectedMission.id] ? undefined : loadStates[selectedMission.id]}
           onSelect={() => selectMission(selectedMission.id)}
         />
       ),
     };
-  }, [adult, missions, mode, selectMission, selectedLoc, selectedMission]);
+  }, [adult, liveInfo, loadStates, missions, mode, selectMission, selectedLoc, selectedMission]);
 
   const foundCount = hunt.finished ? HUNT.steps.length : hunt.started ? hunt.step : 0;
 
@@ -215,22 +223,37 @@ export function MissionsScreen({
       );
     }
 
-    return MISSIONS.filter((m) => m.id !== selectedId).map((m) => {
-      const loc = getLocation(m.placeId);
-      if (!loc) return null;
-      return (
-        <MissionPin
-          key={m.id}
-          mission={m}
-          x={loc.x}
-          y={loc.y}
-          done={missions[m.id] === "done"}
-          locked={m.adultOnly && !adult}
-          onSelect={() => selectMission(m.id)}
-        />
-      );
-    });
-  }, [adult, currentZone, foundCount, hunt.step, missions, mode, selectMission, selectedId]);
+    return allMissions
+      .filter((m) => m.id !== selectedId)
+      .map((m) => {
+        const loc = getLocation(m.placeId);
+        if (!loc) return null;
+        return (
+          <MissionPin
+            key={m.id}
+            mission={m}
+            x={loc.x}
+            y={loc.y}
+            done={missions[m.id] === "done"}
+            locked={m.adultOnly && !adult}
+            loadState={liveInfo[m.id] ? undefined : loadStates[m.id]}
+            onSelect={() => selectMission(m.id)}
+          />
+        );
+      });
+  }, [
+    adult,
+    allMissions,
+    currentZone,
+    foundCount,
+    hunt.step,
+    liveInfo,
+    loadStates,
+    missions,
+    mode,
+    selectMission,
+    selectedId,
+  ]);
 
   const missionDistM = selectedLoc ? distanceM(walk.pos, selectedLoc) : Infinity;
 
@@ -253,7 +276,7 @@ export function MissionsScreen({
       value={mode}
       onChange={handleModeChange}
       label="Mod"
-      className="mx-0 px-0"
+      className="mx-0 shrink-0 px-0"
     />
   );
 
@@ -276,6 +299,8 @@ export function MissionsScreen({
     ) : selectedMission && detailStatus ? (
       <MissionDetail
         mission={selectedMission}
+        loadState={loadStates[selectedMission.id]}
+        liveInfo={liveInfo[selectedMission.id]}
         from={walk.pos}
         walk={{ walking: walk.walking, begin: walk.begin, stop: walk.stop }}
         distanceM={missionDistM}
@@ -286,6 +311,9 @@ export function MissionsScreen({
     ) : (
       <MissionList
         missions={MISSIONS}
+        liveMissions={liveMissions}
+        liveInfo={liveInfo}
+        loadStates={loadStates}
         statuses={missions}
         adult={adult}
         from={walk.pos}
@@ -304,12 +332,12 @@ export function MissionsScreen({
       if (hunt.finished) return `${HUNT.title} e găsită`;
       return `Indiciul ${hunt.step + 1} din ${HUNT.steps.length}`;
     }
-    const done = MISSIONS.filter((m) => missions[m.id] === "done").length;
-    const available = MISSIONS.filter(
+    const done = allMissions.filter((m) => missions[m.id] === "done").length;
+    const available = allMissions.filter(
       (m) => missions[m.id] !== "done" && !(m.adultOnly && !adult),
     ).length;
     return `Misiuni: ${available} disponibile și ${done} făcute`;
-  }, [adult, hunt.finished, hunt.started, hunt.step, missions, mode]);
+  }, [adult, allMissions, hunt.finished, hunt.started, hunt.step, missions, mode]);
 
   return (
     <div
@@ -330,7 +358,7 @@ export function MissionsScreen({
         extraMarkers={extraMarkers}
         cardTop={cardTop}
         cardBody={cardBody}
-        cardClassName="md:inset-x-auto md:left-4 md:bottom-4 md:w-[380px]"
+        cardClassName="max-h-[calc(100%-1.5rem)] overflow-hidden md:inset-x-auto md:left-4 md:bottom-4 md:w-[420px]"
         onMoveFrom={(p) => {
           if (walk.walking) walk.stop();
           setStart(p);

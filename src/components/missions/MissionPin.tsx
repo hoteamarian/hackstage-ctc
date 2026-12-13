@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { sponsorOf, type Mission } from "@/data/missions";
 import { cn } from "@/lib/utils";
+import type { LoadState } from "./live-missions";
 
 interface MissionPinProps {
   mission: Mission;
@@ -11,6 +12,7 @@ interface MissionPinProps {
   selected?: boolean;
   done?: boolean;
   locked?: boolean;
+  loadState?: LoadState;
   onSelect: () => void;
 }
 
@@ -21,9 +23,13 @@ export function MissionPin({
   selected = false,
   done = false,
   locked = false,
+  loadState,
   onSelect,
 }: MissionPinProps) {
   const sponsor = sponsorOf(mission.sponsorId);
+  const isLive = mission.id.startsWith("live-");
+  const isFull = loadState === "full";
+  const isBonus = loadState === "bonus";
 
   return (
     <button
@@ -41,12 +47,12 @@ export function MissionPin({
         selected ? "z-20" : "z-10",
       )}
     >
-      {!done && !locked && (
+      {!done && !locked && !isFull && (
         <span
           aria-hidden
           className={cn(
             "pointer-events-none absolute size-8 animate-ping rounded-lg opacity-40 motion-reduce:animate-none",
-            sponsor.colorClass,
+            isLive ? "bg-primary" : sponsor.colorClass,
           )}
         />
       )}
@@ -54,7 +60,7 @@ export function MissionPin({
       <span
         className={cn(
           "relative flex size-8 items-center justify-center rounded-lg border-2 border-background text-xs font-bold shadow-sm transition-transform duration-150",
-          done || locked
+          done || locked || isFull
             ? "bg-muted text-muted-foreground"
             : `${sponsor.colorClass} ${sponsor.fgClass}`,
           done && "opacity-75",
@@ -68,6 +74,14 @@ export function MissionPin({
           "18+"
         ) : (
           sponsor.short
+        )}
+        {isBonus && !done && !locked && (
+          <span
+            aria-hidden
+            className="absolute -top-1.5 -right-2 rounded-full bg-brand-gold px-1 text-[9px] font-bold leading-tight text-black ring-1 ring-background"
+          >
+            ×2
+          </span>
         )}
       </span>
     </button>
