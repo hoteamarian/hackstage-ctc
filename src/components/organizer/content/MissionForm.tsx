@@ -160,7 +160,7 @@ function MissionFormFields({
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Ex. Gustă noua Bulbuc Zero"
+            placeholder="Ex. Încarcă cel puțin 50 lei pe brățară"
           />
         </Field>
 
@@ -218,7 +218,7 @@ function MissionFormFields({
           />
         </Field>
 
-        <Field label="Descriere" htmlFor="mission-description">
+        <Field label="Descriere" htmlFor="mission-description" hint="Opțional. Lasă gol dacă nu are.">
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}

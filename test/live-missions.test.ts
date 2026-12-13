@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   clock,
   fansLabel,
+  liveFacts,
   liveMissionOf,
   nextLoadState,
   toCoins,
@@ -130,14 +131,23 @@ describe("liveMissionOf", () => {
 });
 
 describe("fansLabel", () => {
-  it("formats Romanian singular, plural, and 'de fani' forms", () => {
-    expect(fansLabel(0)).toBe("Fii primul care pornește");
-    expect(fansLabel(1)).toBe("Un fan a pornit deja");
-    expect(fansLabel(7)).toBe("7 fani au pornit deja");
-    expect(fansLabel(19)).toBe("19 fani au pornit deja");
-    expect(fansLabel(20)).toBe("20 de fani au pornit deja");
-    expect(fansLabel(34)).toBe("34 de fani au pornit deja");
-    expect(fansLabel(101)).toBe("101 fani au pornit deja");
-    expect(fansLabel(120)).toBe("120 de fani au pornit deja");
+  it("says nothing at 0 and uses the Romanian singular, plural and 'de fani' forms", () => {
+    expect(fansLabel(0)).toBeNull();
+    expect(fansLabel(1)).toBe("Un fan a pornit");
+    expect(fansLabel(7)).toBe("7 fani au pornit");
+    expect(fansLabel(19)).toBe("19 fani au pornit");
+    expect(fansLabel(20)).toBe("20 de fani au pornit");
+    expect(fansLabel(34)).toBe("34 de fani au pornit");
+    expect(fansLabel(101)).toBe("101 fani au pornit");
+    expect(fansLabel(120)).toBe("120 de fani au pornit");
+  });
+});
+
+describe("liveFacts", () => {
+  it("puts the occupancy and the fans on one line, leaving out what is missing", () => {
+    expect(liveFacts({ loadPct: 15, accepted: 12 })).toBe("Ocupare: 15%. 12 fani au pornit");
+    expect(liveFacts({ loadPct: 15, accepted: 0 })).toBe("Ocupare: 15%");
+    expect(liveFacts({ loadPct: null, accepted: 1 })).toBe("Un fan a pornit");
+    expect(liveFacts({ loadPct: null, accepted: 0 })).toBeNull();
   });
 });

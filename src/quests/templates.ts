@@ -57,7 +57,7 @@ export function templateFor(v: Variant): Choice {
   const mission = MISSIONS.find((m) => m.id === v.catalogId);
   return {
     variantId: v.id,
-    title: mission?.title ?? `Quest la ${to}`,
+    title: mission?.title ?? `Misiune la ${to}`,
     text: mission?.description ?? `Primești ${puncte(v.points)} când ajungi la ${to}.`,
     reason: `${to}: ocupare ${pct(v.toLoad ?? 0)}, sub pragul de ${pct(QUEST_TARGET_MAX_LOAD)}. Destinatari: cei din zonele aglomerate (peste ${pct(QUEST_FROM_LOAD)}): ${v.sources.map((s) => ZONE_BY_ID[s].name).join(", ")}. Se oprește la ${pct(QUEST_STOP_LOAD)}.`,
   };

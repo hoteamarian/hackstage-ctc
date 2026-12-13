@@ -11,12 +11,6 @@ import { count } from "@/lib/format";
 import { useFestival, type FestivalState } from "@/store/festival";
 import { alertsFor, emptyMemory, type FanAlert, type Point } from "./fan-alerts";
 
-/** A place by its name and its pin's label on the map: "Bar Arena 2 (B5)". */
-function placeName(id: ZoneId): string {
-  const label = getLocation(id)?.label;
-  return label ? `${ZONE_BY_ID[id].name} (${label})` : ZONE_BY_ID[id].name;
-}
-
 /** Minutes on foot from "Tu" to a place, along the map's paths. */
 function walkFrom(you: Point, id: ZoneId): number | null {
   const loc = getLocation(id);
@@ -81,7 +75,7 @@ export function FestivalAlerts({ you, onShowPlace }: { you: Point; onShowPlace: 
         >
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold tracking-wide text-primary uppercase">{current.intervention.kind === "pont" ? "Pont" : "Quest"}</p>
+              <p className="text-xs font-semibold tracking-wide text-primary uppercase">{current.intervention.kind === "pont" ? "Pont" : "Misiune"}</p>
               <p className="mt-0.5 font-semibold">{toCoins(current.intervention.title)}</p>
             </div>
             <button
@@ -121,7 +115,7 @@ function PontBody({ alert, you, onShow }: { alert: FanAlert; you: Point; onShow:
     <>
       {wait !== null && (
         <p className="text-sm text-background/70">
-          Ești la {placeName(alert.at)}: <span className="font-semibold text-background tabular-nums">{Math.round(wait)} min</span> de coadă.
+          Coadă aici: <span className="font-semibold text-background tabular-nums">{Math.round(wait)} min</span>
         </p>
       )}
       <ul className="divide-y divide-background/10 overflow-hidden rounded-xl bg-background/10">
@@ -139,7 +133,7 @@ function PontBody({ alert, you, onShow }: { alert: FanAlert; you: Point; onShow:
               <span className="shrink-0 text-right text-xs text-background/70 tabular-nums">
                 <span className="block text-sm font-semibold text-background">{total} min</span>
                 <span className="block">
-                  {walk} de mers · {queue < 1 ? "fără coadă" : `${queue} coadă`}
+                  {walk} min de mers{queue < 1 ? ", fără coadă" : ` și ${queue} min la coadă`}
                 </span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-background/50" aria-hidden />
@@ -161,9 +155,9 @@ function QuestBody({ alert, you, onShow }: { alert: FanAlert; you: Point; onShow
   return (
     <>
       <p className="text-sm text-background/70">
-        Ești la {placeName(alert.at)}: <span className="font-semibold text-background tabular-nums">{Math.round(load * 100)}%</span> ocupat.
+        Ocupare aici: <span className="font-semibold text-background tabular-nums">{Math.round(load * 100)}%</span>
       </p>
-      <p className="text-sm text-background/80">{toCoins(i.text)}</p>
+      {i.text && <p className="text-sm text-background/80">{toCoins(i.text)}</p>}
       {stand && (
         <button
           type="button"
@@ -175,7 +169,7 @@ function QuestBody({ alert, you, onShow }: { alert: FanAlert; you: Point; onShow
             {i.perk && <span className="block truncate text-xs text-background/60">{i.perk}</span>}
           </span>
           <span className="shrink-0 text-right text-xs text-background/70 tabular-nums">
-            <span className="block font-semibold text-background">liber</span>
+            <span className="block font-semibold text-background">Liber</span>
             {walk !== null && <span className="block">{walk} min de mers</span>}
           </span>
           <ChevronRight className="size-4 shrink-0 text-background/50" aria-hidden />

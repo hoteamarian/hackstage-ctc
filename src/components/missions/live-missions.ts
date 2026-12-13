@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useRef } from "react";
 import type { Mission, Sponsor } from "@/data/missions";
 import { getCatalog, useCatalog } from "@/components/catalog/catalog-store";
+import { count } from "@/lib/format";
 import { useFestival, type FestivalState, type Intervention, type ZoneState } from "@/store/festival";
 
 export type LoadState = "bonus" | "normal" | "full";
@@ -63,16 +64,18 @@ export function liveMissionOf(
   };
 }
 
-export function fansLabel(n: number): string {
-  const count = Math.max(0, Math.round(n));
-  if (count === 0) return "Fii primul care pornește";
-  if (count === 1) return "Un fan a pornit deja";
-  const mod100 = count % 100;
-  const formatted = count.toLocaleString("ro-RO");
-  if (count >= 20 && (mod100 === 0 || mod100 >= 20)) {
-    return `${formatted} de fani au pornit deja`;
-  }
-  return `${formatted} fani au pornit deja`;
+/** How many fans took the live mission; nothing while none has (docs/COPY-MISIUNI.md, rândul 25). */
+export function fansLabel(n: number): string | null {
+  const fans = Math.max(0, Math.round(n));
+  if (fans === 0) return null;
+  if (fans === 1) return "Un fan a pornit";
+  return `${count(fans, "fan", "fani")} au pornit`;
+}
+
+/** The live mission's facts on one line: "Ocupare: 15%. 12 fani au pornit"; null when there is none. */
+export function liveFacts(info: Pick<LiveInfo, "loadPct" | "accepted">): string | null {
+  const facts = [info.loadPct === null ? null : `Ocupare: ${info.loadPct}%`, fansLabel(info.accepted)].filter(Boolean);
+  return facts.length > 0 ? facts.join(". ") : null;
 }
 
 export interface LiveInfo {

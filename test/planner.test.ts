@@ -157,9 +157,9 @@ describe("planner: quests to the partners' stands", () => {
   it("writes the quest as its mission in Misiuni și hunt, its reason with the real thresholds", () => {
     const quest = sponsorQuests(input(view({ "food-corner": { load: 0.45 } }))).find((q) => q.to === "sponsor-1")!;
     const t = templateFor(quest);
-    expect(t.title).toBe("Gustă noua Kosmo Cola Zero");
-    expect(t.text).toBe("Iei o doză de Kosmo Cola Zero de la standul Kosmo Cola. După ce plătești, scanezi QR-ul de pe tejghea.");
-    expect(quest.perk).toBe("A doua doză Kosmo Cola gratuită");
+    expect(t.title).toBe("Cumpără o Kosmo Cola Zero");
+    expect(t.text).toBe("");
+    expect(quest.perk).toBe("A doua Kosmo Cola gratuită");
     expect(t.reason).toContain("ocupare 20%, sub pragul de 30%");
     expect(t.reason).toContain("Destinatari: cei din zonele aglomerate (peste 30%): Food Corner.");
     expect(t.reason).toContain("Se oprește la 70%");

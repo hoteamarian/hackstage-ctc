@@ -106,12 +106,14 @@ export const SPONSORS: Sponsor[] = [
 export interface Mission {
   id: string;
   sponsorId: string;
+  /** The task, in the imperative, standing on its own in the history and the reward dialog (docs/COPY-MISIUNI.md). */
   title: string;
   placeId: string;
   validation: Validation;
   coins: number;
   window: string;
   voucher: string | null;
+  /** Only a condition the title, the place and the labels do not say ("Ai nevoie de buletin."); empty when there is none. */
   description: string;
   adultOnly: boolean;
 }
@@ -120,157 +122,145 @@ export const MISSIONS: Mission[] = [
   {
     id: "orbit-refill",
     sponsorId: "orbit",
-    title: "Gustă noua Kosmo Cola Zero",
+    title: "Cumpără o Kosmo Cola Zero",
     placeId: "sponsor-1",
     validation: "qr",
     coins: 40,
     window: "toată ziua",
-    voucher: "A doua doză Kosmo Cola gratuită",
-    description:
-      "Iei o doză de Kosmo Cola Zero de la standul Kosmo Cola. După ce plătești, scanezi QR-ul de pe tejghea.",
+    voucher: "A doua Kosmo Cola gratuită",
+    description: "",
     adultOnly: false,
   },
   {
     id: "orbit-dance",
     sponsorId: "orbit",
-    title: "Dance-off Kosmo Cola",
+    title: "Intră în dance-off",
     placeId: "central-stage",
     validation: "staff",
     coins: 80,
     window: "22:00–23:00",
     voucher: null,
-    description:
-      "Intri în dance-off-ul din fața scenei, între seturi. Prezentatorul dă codul fiecărui participant.",
+    description: "Are loc între seturi.",
     adultOnly: false,
   },
   {
     id: "nova-roata",
     sponsorId: "nova",
-    title: "Roata norocului RevoPay",
+    title: "Învârte roata norocului",
     placeId: "sponsor-2",
     validation: "staff",
     coins: 50,
     window: "toată ziua",
     voucher: null,
-    description:
-      "Învârți roata la standul RevoPay. Orice ai câștiga, staff-ul îți dă codul.",
+    description: "",
     adultOnly: false,
   },
   {
     id: "nova-cont",
     sponsorId: "nova",
-    title: "Cont RevoPay deschis la stand",
+    title: "Deschide un cont RevoPay",
     placeId: "sponsor-2",
     validation: "staff",
     coins: 100,
     window: "toată ziua",
     voucher: "20 lei pe brățară",
-    description:
-      "Doar 18+, cu buletinul. Contul se deschide la stand, în aplicația RevoPay, în 5 minute.",
+    description: "Ai nevoie de buletin.",
     adultOnly: true,
   },
   {
     id: "nova-topup",
     sponsorId: "nova",
-    title: "Top-up fără comision",
+    title: "Încarcă cel puțin 50 lei pe brățară",
     placeId: "top-up",
     validation: "staff",
     coins: 30,
     window: "toată ziua",
     voucher: null,
-    description:
-      "Încarci brățara cu cel puțin 50 lei la Top-up. Casierul îți dă codul.",
+    description: "Fără comision.",
     adultOnly: false,
   },
   {
     id: "lunar-incarcare",
     sponsorId: "lunar",
-    title: "Telefonul la încărcat",
+    title: "Încarcă-ți telefonul",
     placeId: "sponsor-3",
     validation: "gps",
     coins: 30,
     window: "toată ziua",
-    voucher: "Powerbank împrumutat o oră",
-    description:
-      "Lași telefonul la încărcat sau iei un powerbank. Check-in când ajungi la stand.",
+    voucher: "Powerbank pentru o oră",
+    description: "",
     adultOnly: false,
   },
   {
     id: "lunar-roata",
     sponsorId: "lunar",
-    title: "Poză din roata panoramică",
+    title: "Fă o poză din roată",
     placeId: "roata",
     validation: "gps",
     coins: 50,
     window: "toată ziua",
     voucher: null,
-    description:
-      "Urci în roată și faci o poză de sus. Check-in când ajungi la roată.",
+    description: "",
     adultOnly: false,
   },
   {
     id: "comet-mostra",
     sponsorId: "comet",
-    title: "Mostră de chipsuri Chipo",
+    title: "Ia o mostră de chipsuri Chipo",
     placeId: "food-corner",
     validation: "qr",
     coins: 30,
     window: "12:00–02:00",
     voucher: "O pungă de chipsuri Chipo",
-    description:
-      "Iei o mostră de la standul Chipo din Food Corner și scanezi QR-ul de pe tavă.",
+    description: "",
     adultOnly: false,
   },
   {
     id: "forno-felie",
     sponsorId: "forno",
-    title: "Felie de pizza după concert",
+    title: "Cumpără o felie de pizza",
     placeId: "food-corner",
     validation: "staff",
     coins: 50,
     window: "23:00–02:00",
     voucher: null,
-    description:
-      "Cumperi o felie de la Pizza Shack, în Food Corner. Arăți bonul și primești codul.",
+    description: "Păstrează bonul.",
     adultOnly: false,
   },
   {
     id: "lemon-limonada",
     sponsorId: "lemon",
-    title: "Limonadă de la Lemonella",
+    title: "Comandă o limonadă Lemonella",
     placeId: "bar-3",
     validation: "qr",
     coins: 40,
     window: "toată ziua",
     voucher: "−50% la a doua limonadă",
-    description:
-      "Comanzi o limonadă la Bar Promenadă și scanezi QR-ul de pe pahar.",
+    description: "",
     adultOnly: false,
   },
   {
     id: "kafe-cafea",
     sponsorId: "kafe",
-    title: "Cafea după miezul nopții",
+    title: "Comandă o cafea Moonbucks",
     placeId: "bar-2",
     validation: "staff",
     coins: 40,
     window: "00:00–05:00",
     voucher: null,
-    description:
-      "După 00:00, cafeaua de la Bar Central e de la Moonbucks. Barmanul îți dă codul.",
+    description: "",
     adultOnly: false,
   },
   {
     id: "polar-inghetata",
     sponsorId: "polar",
-    title: "Înghețată în parc",
+    title: "Ia o înghețată Frozzy",
     placeId: "parc-distractii",
     validation: "qr",
     coins: 40,
     window: "12:00–00:00",
     voucher: null,
-    description:
-      "Iei o cupă de la căsuța Frozzy din parc și scanezi QR-ul de pe tejghea.",
+    description: "",
     adultOnly: false,
   },
   {
@@ -282,63 +272,61 @@ export const MISSIONS: Mission[] = [
     coins: 50,
     window: "14:00–23:00",
     voucher: "−15% la merch Push&Bear",
-    description:
-      "Probezi orice piesă din colecția de vară. Staff-ul de la cabină îți dă codul.",
+    description: "",
     adultOnly: false,
   },
   {
     id: "nibiru-muzeu",
     sponsorId: "nibiru",
-    title: "Tur ghidat la Muzeul Planetelor",
+    title: "Fă turul ghidat al muzeului",
     placeId: "muzeul-planetelor",
     validation: "gps",
     coins: 40,
     window: "21:00–01:00",
     voucher: null,
-    description:
-      "Turul pornește la fiecare oră fixă. Check-in la intrarea în muzeu.",
+    description: "Pornește la fiecare oră fixă.",
     adultOnly: false,
   },
   {
     id: "nibiru-hype",
     sponsorId: "nibiru",
-    title: "Tobogane la Hype Play",
+    title: "Coboară pe un tobogan",
     placeId: "hype-play",
     validation: "gps",
     coins: 30,
     window: "10:00–20:00",
     voucher: null,
-    description:
-      "Cobori pe un tobogan la Hype Play. Check-in când ajungi.",
+    description: "",
     adultOnly: false,
   },
   {
     id: "nibiru-reciclare",
     sponsorId: "nibiru",
-    title: "5 pahare la reciclare",
+    title: "Adu 5 pahare goale la reciclare",
     placeId: "bar-4",
     validation: "staff",
     coins: 60,
     window: "toată ziua",
     voucher: null,
-    description:
-      "Aduci 5 pahare goale la punctul de colectare de lângă Bar Intrare. Voluntarii îți dau codul.",
+    description: "Punctul de colectare e lângă bar.",
     adultOnly: false,
   },
   {
     id: "nibiru-checkin",
     sponsorId: "nibiru",
-    title: "Prima intrare în festival",
+    title: "Intră în festival",
     placeId: "intrare-nord",
     validation: "gps",
     coins: 30,
     window: "toată ziua",
     voucher: null,
-    description:
-      "Check-in la intrarea nord, prima dată când ajungi în seara asta.",
+    description: "",
     adultOnly: false,
   },
 ];
+
+/** The window of a mission open all evening: no label on its card, since only a limited window is news. */
+export const ALWAYS_WINDOW = "toată ziua";
 
 export const STAFF_CODE = "4821";
 export const GPS_RADIUS_M = 25;

@@ -38,7 +38,7 @@ const CONFETTI_PIECES = Array.from({ length: 24 }, (_, idx) => ({
 }));
 
 interface RewardDialogProps {
-  reward: { title: string; coins: number } | null;
+  reward: { kind: "mission" | "hunt"; title: string; coins: number } | null;
   sponsor: Sponsor | null;
   voucher: string | null;
   onClose: () => void;
@@ -47,7 +47,7 @@ interface RewardDialogProps {
 export function RewardDialog({ reward, sponsor, voucher, onClose }: RewardDialogProps) {
   const reduceMotion = useReducedMotion();
   const [shown, setShown] = useState<{
-    reward: { title: string; coins: number } | null;
+    reward: RewardDialogProps["reward"];
     coins: number;
   }>({
     reward: null,
@@ -62,6 +62,7 @@ export function RewardDialog({ reward, sponsor, voucher, onClose }: RewardDialog
     return () => window.clearTimeout(id);
   }, [reduceMotion, reward]);
 
+  const isMission = reward?.kind === "mission";
   const shownCoins =
     !reward ? 0 : reduceMotion ? reward.coins : shown.reward === reward ? shown.coins : 0;
 
@@ -103,15 +104,22 @@ export function RewardDialog({ reward, sponsor, voucher, onClose }: RewardDialog
 
         <DialogHeader className="relative items-center text-center">
           <IconCircle icon={Coins} tone="dark" size="lg" />
-          <DialogTitle className="text-h3">{reward?.title ?? ""}</DialogTitle>
-          {sponsor ? (
-            <DialogDescription className="flex items-center justify-center gap-1.5">
-              <SponsorBadge sponsor={sponsor} size="sm" />
-              <span>Oferit de {sponsor.name}</span>
-            </DialogDescription>
-          ) : (
-            <DialogDescription>Misiune validată.</DialogDescription>
+          <DialogTitle className="text-h3">{isMission ? "Misiune făcută" : (reward?.title ?? "")}</DialogTitle>
+          {isMission && (
+            <DialogDescription className="font-semibold text-foreground">{reward?.title}</DialogDescription>
           )}
+          {sponsor &&
+            (isMission ? (
+              <p className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
+                <SponsorBadge sponsor={sponsor} size="sm" />
+                <span>Oferită de {sponsor.name}</span>
+              </p>
+            ) : (
+              <DialogDescription className="flex items-center justify-center gap-1.5">
+                <SponsorBadge sponsor={sponsor} size="sm" />
+                <span>Oferit de {sponsor.name}</span>
+              </DialogDescription>
+            ))}
         </DialogHeader>
 
         {reward && (

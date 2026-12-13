@@ -89,7 +89,7 @@ function InterventionRow({ intervention: i }: { intervention: Intervention }) {
 
       <blockquote className="mt-3 rounded-lg bg-surface px-4 py-3">
         <p className="font-semibold">{i.title}</p>
-        <p className="mt-0.5">{i.text}</p>
+        {i.text && <p className="mt-0.5">{i.text}</p>}
       </blockquote>
 
       <p className="mt-2 text-sm text-muted-foreground">

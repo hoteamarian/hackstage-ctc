@@ -101,7 +101,7 @@ describe("the answer", () => {
   });
 
   it("gives a quest its mission's title and text from Misiuni și hunt, never Claude's", () => {
-    expect(templateFor(quest)).toMatchObject({ title: "Roata norocului RevoPay", text: "Învârți roata la standul RevoPay. Orice ai câștiga, staff-ul îți dă codul." });
+    expect(templateFor(quest)).toMatchObject({ title: "Învârte roata norocului", text: "" });
   });
 
   it.each([

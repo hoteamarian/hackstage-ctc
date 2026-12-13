@@ -32,6 +32,8 @@ interface Walk {
 }
 
 interface Reward {
+  /** A mission's dialog says "Misiune făcută" over its title (an imperative); the hunt's keeps its own name. */
+  kind: "mission" | "hunt";
   title: string;
   coins: number;
   sponsor: Sponsor | null;
@@ -275,6 +277,7 @@ export function useMissionsLayer({
         walk={walk}
         onFinished={(earned, voucher) =>
           setReward({
+            kind: "hunt",
             title: catalogHunt.title,
             coins: earned,
             sponsor: sponsorOf(catalogHunt.sponsorId),
@@ -292,7 +295,7 @@ export function useMissionsLayer({
         distanceM={missionDistM}
         status={detailStatus}
         onBack={handleBack}
-        onReward={setReward}
+        onReward={(r) => setReward({ kind: "mission", ...r })}
       />
     ) : (
       <MissionList
@@ -335,10 +338,16 @@ export function useMissionsLayer({
     mode,
   ]);
 
+  // The same object while the reward stays: the dialog counts the coins up only for the reward it was given.
+  const dialogReward = useMemo(
+    () => (reward ? { kind: reward.kind, title: reward.title, coins: reward.coins } : null),
+    [reward],
+  );
+
   // Outside the layer: a reward won just before the fan closed it still shows.
   const overlay = (
     <RewardDialog
-      reward={reward ? { title: reward.title, coins: reward.coins } : null}
+      reward={dialogReward}
       sponsor={reward?.sponsor ?? null}
       voucher={reward?.voucher ?? null}
       onClose={() => setReward(null)}

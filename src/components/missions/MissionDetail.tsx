@@ -11,12 +11,12 @@ import {
 } from "@/components/pass/pass-store";
 import { Button } from "@/components/ui/button";
 import { sponsorOf } from "@/components/catalog/catalog-store";
-import { VALIDATION_LABEL, type Mission, type Sponsor } from "@/data/missions";
+import { ALWAYS_WINDOW, VALIDATION_LABEL, type Mission, type Sponsor } from "@/data/missions";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MissionValidation } from "./MissionValidation";
 import { SponsorBadge } from "./SponsorBadge";
-import { clock, fansLabel, type LiveInfo, type LoadState } from "./live-missions";
+import { clock, FULL_EXIT, liveFacts, type LiveInfo, type LoadState } from "./live-missions";
 
 interface MissionDetailProps {
   mission: Mission;
@@ -62,7 +62,8 @@ export function MissionDetail({
   const isBonus = !isLive && loadState === "bonus" && status !== "done" && status !== "locked";
   const isFull = !isLive && loadState === "full" && status !== "done" && status !== "locked";
   const displayCoins = isBonus ? mission.coins * 2 : mission.coins;
-  const windowLabel = liveInfo ? `Până la ${clock(liveInfo.endsAt)}` : mission.window;
+  const windowLabel = liveInfo ? `Până la ${clock(liveInfo.endsAt)}` : mission.window === ALWAYS_WINDOW ? null : mission.window;
+  const facts = liveInfo ? liveFacts(liveInfo) : null;
 
   return (
     <div className="flex max-h-[38dvh] flex-col gap-3 overflow-y-auto overscroll-contain pr-0.5 md:max-h-none md:overflow-visible">
@@ -101,9 +102,11 @@ export function MissionDetail({
         <span className="rounded-full bg-surface px-2.5 py-0.5 text-foreground">
           {VALIDATION_LABEL[mission.validation]}
         </span>
-        <span className="rounded-full bg-surface px-2.5 py-0.5 text-foreground">
-          {windowLabel}
-        </span>
+        {windowLabel && (
+          <span className="rounded-full bg-surface px-2.5 py-0.5 text-foreground">
+            {windowLabel}
+          </span>
+        )}
       </div>
 
       <div>
@@ -111,33 +114,19 @@ export function MissionDetail({
         <p className="mt-0.5 text-small text-muted-foreground tabular-nums">
           {loc?.name ?? mission.placeId} la {num(distM)} m de tine ({minutes} min pe jos)
         </p>
-        <p className="mt-1.5 text-small text-muted-foreground">{mission.description}</p>
-        {liveInfo && (
-          <div className="mt-2 flex flex-col gap-0.5 rounded-lg bg-surface px-3 py-2 text-xs text-muted-foreground tabular-nums">
-            <p className="font-semibold text-foreground">De ce acum</p>
-            <p>Lansat de echipa festivalului la {clock(liveInfo.startedAt)}</p>
-            {liveInfo.loadPct !== null && (
-              <p>
-                Ocupare acum la {loc?.name ?? mission.placeId}: {liveInfo.loadPct}%
-              </p>
-            )}
-            <p>{fansLabel(liveInfo.accepted)}</p>
-          </div>
+        {mission.description && (
+          <p className="mt-1.5 text-small text-muted-foreground">{mission.description}</p>
         )}
+        {facts && <p className="mt-1.5 text-small text-muted-foreground tabular-nums">{facts}</p>}
         {liveInfo?.perk && (
           <p className="mt-1.5 text-xs font-semibold text-foreground">{liveInfo.perk}</p>
         )}
         <p className="mt-1.5 text-sm font-semibold tabular-nums">
-          +{num(displayCoins)} Beach, Coins!
+          +{num(displayCoins)} Beach, Coins!{isBonus && " (×2 acum)"}
         </p>
-        {isBonus && (
-          <p className="mt-1.5 rounded-lg bg-sand px-3 py-2 text-xs font-semibold text-foreground">
-            Standul e liniștit acum: primești dublu.
-          </p>
-        )}
         {isFull && (
           <p className="mt-1.5 rounded-lg bg-muted px-3 py-2 text-xs font-semibold text-muted-foreground">
-            E plin acum. Revino când scade aglomerația.
+            Plin acum. Misiunea se redeschide sub {Math.round(FULL_EXIT * 100)}% ocupare.
           </p>
         )}
         {mission.voucher && (
@@ -152,7 +141,7 @@ export function MissionDetail({
 
       {status === "locked" ? (
         <Button type="button" variant="secondary" disabled className="w-full">
-          Disponibilă doar pentru 18+
+          Doar pentru 18+
         </Button>
       ) : status === "done" ? (
         <Button type="button" variant="secondary" disabled className="w-full">
