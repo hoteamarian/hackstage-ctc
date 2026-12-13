@@ -2,9 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 import { HUNT, type Hunt, type HuntStep } from "@/data/hunt";
-import { MISSIONS, SPONSORS, type Mission, type Sponsor } from "@/data/missions";
+import { MISSIONS, SPONSORS, type Mission, type MissionSchedule, type Sponsor } from "@/data/missions";
 import { getLocations } from "@/components/map/locations";
 import { resetHuntProgress } from "@/components/pass/pass-store";
+import { parseWindow } from "./mission-schedule";
 
 export interface Catalog {
   sponsors: Sponsor[];
@@ -86,6 +87,31 @@ function isValidSponsor(value: unknown): value is Sponsor {
   );
 }
 
+function isValidSchedule(value: unknown): value is MissionSchedule | null {
+  if (value === null) return true;
+  if (!value || typeof value !== "object") return false;
+  const s = value as Partial<MissionSchedule>;
+  return typeof s.from === "number" && typeof s.to === "number";
+}
+
+function migrateMission(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const item = raw as Record<string, unknown>;
+  const hasSchedule =
+    "schedule" in item && (item.schedule === null || typeof item.schedule === "object");
+  const hasPaused = typeof item.paused === "boolean";
+  if (hasSchedule && hasPaused && !("window" in item)) return item;
+  const next: Record<string, unknown> = { ...item };
+  if (!hasSchedule) {
+    next.schedule = parseWindow(typeof item.window === "string" ? item.window : "");
+  }
+  if (!hasPaused) {
+    next.paused = false;
+  }
+  delete next.window;
+  return next;
+}
+
 function isValidMission(value: unknown): value is Mission {
   if (!value || typeof value !== "object") return false;
   const m = value as Partial<Mission>;
@@ -96,7 +122,8 @@ function isValidMission(value: unknown): value is Mission {
     typeof m.placeId === "string" &&
     typeof m.validation === "string" &&
     typeof m.coins === "number" &&
-    typeof m.window === "string" &&
+    isValidSchedule(m.schedule) &&
+    typeof m.paused === "boolean" &&
     (m.voucher === null || typeof m.voucher === "string") &&
     typeof m.description === "string" &&
     typeof m.adultOnly === "boolean"
@@ -111,19 +138,20 @@ function readFromStorage(): Catalog {
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return DEMO_CATALOG;
     const candidate = parsed as Partial<Catalog>;
+    if (!Array.isArray(candidate.missions)) return DEMO_CATALOG;
+    const migratedMissions = candidate.missions.map(migrateMission);
     if (
       !Array.isArray(candidate.sponsors) ||
       candidate.sponsors.length === 0 ||
       !candidate.sponsors.every(isValidSponsor) ||
-      !Array.isArray(candidate.missions) ||
-      !candidate.missions.every(isValidMission) ||
+      !migratedMissions.every(isValidMission) ||
       !isValidHunt(candidate.hunt)
     ) {
       return DEMO_CATALOG;
     }
     return {
       sponsors: candidate.sponsors,
-      missions: candidate.missions,
+      missions: migratedMissions,
       hunt: candidate.hunt,
     };
   } catch {
@@ -245,6 +273,19 @@ export function deleteMission(id: string): void {
   });
 }
 
+/** Toggles a mission's paused state in the editable catalog. */
+export function setMissionPaused(id: string, paused: boolean): void {
+  const base = getCatalog();
+  let changed = false;
+  const missions = base.missions.map((mission) => {
+    if (mission.id !== id || mission.paused === paused) return mission;
+    changed = true;
+    return { ...mission, paused };
+  });
+  if (!changed) return;
+  writeCatalog({ ...base, missions });
+}
+
 /** Updates the active treasure hunt and resets fan hunt progress. */
 export function setHunt(h: Hunt): void {
   const base = getCatalog();
@@ -328,8 +369,18 @@ export function validateMission(m: Mission, sponsors: Sponsor[]): string[] {
   if (!checkLength(m.description, 10, 200)) {
     errors.push("Descrierea are între 10 și 200 de caractere");
   }
-  if (!checkLength(m.window, 1, 30)) {
-    errors.push("Intervalul are cel mult 30 de caractere");
+  if (m.schedule !== null) {
+    const { from, to } = m.schedule;
+    if (
+      !Number.isInteger(from) ||
+      !Number.isInteger(to) ||
+      from < 0 ||
+      to > 2880 ||
+      from >= to ||
+      to - from < 15
+    ) {
+      errors.push("Intervalul are cel puțin 15 minute, iar sfârșitul e după început");
+    }
   }
   if (m.voucher !== null && !checkLength(m.voucher, 3, 60)) {
     errors.push("Voucher-ul are între 3 și 60 de caractere");

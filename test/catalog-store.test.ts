@@ -65,9 +65,9 @@ describe("catalog-store validation", () => {
     expect(validateMission({ ...base, description: "scurt" }, DEMO_CATALOG.sponsors)).toContain(
       "Descrierea are între 10 și 200 de caractere",
     );
-    expect(validateMission({ ...base, window: "" }, DEMO_CATALOG.sponsors)).toContain(
-      "Intervalul are cel mult 30 de caractere",
-    );
+    expect(
+      validateMission({ ...base, schedule: { from: 1400, to: 1380 } }, DEMO_CATALOG.sponsors),
+    ).toContain("Intervalul are cel puțin 15 minute, iar sfârșitul e după început");
     expect(validateMission({ ...base, voucher: "ab" }, DEMO_CATALOG.sponsors)).toContain(
       "Voucher-ul are între 3 și 60 de caractere",
     );

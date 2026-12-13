@@ -6,9 +6,16 @@ import { toast } from "sonner";
 import { VALIDATION_LABEL, type Mission } from "@/data/missions";
 import {
   deleteMission,
+  setMissionPaused,
   sponsorOf,
   useCatalog,
 } from "@/components/catalog/catalog-store";
+import {
+  PHASE_LABEL,
+  phaseOf,
+  scheduleLabel,
+  type MissionPhase,
+} from "@/components/catalog/mission-schedule";
 import { getLocation } from "@/components/map/locations";
 import { SponsorBadge } from "@/components/missions/SponsorBadge";
 import { Button } from "@/components/ui/button";
@@ -21,10 +28,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { count, num } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { useFestival } from "@/store/festival";
 import { MissionForm } from "./MissionForm";
+
+const PHASE_BADGE_CLASS: Record<MissionPhase, string> = {
+  active: "rounded-full bg-success/15 px-2 py-0.5 text-success-text",
+  upcoming: "rounded-full bg-muted px-2 py-0.5 text-muted-foreground",
+  ended: "text-muted-foreground",
+  paused: "rounded-full bg-brand-gold/20 px-2 py-0.5 text-foreground",
+};
 
 export function MissionsTable() {
   const { missions, sponsors } = useCatalog();
+  const minute = useFestival((s) => s.minute);
   const [sponsorFilter, setSponsorFilter] = useState("all");
   const [editing, setEditing] = useState<Mission | "new" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Mission | null>(null);
@@ -38,6 +55,7 @@ export function MissionsTable() {
   const rows = filtered.map((mission) => {
     const sponsor = sponsorOf(mission.sponsorId);
     const placeName = getLocation(mission.placeId)?.name ?? mission.placeId;
+    const phase = phaseOf(mission, minute);
     return [
       <div key="title" className="min-w-44">
         <p className="font-medium">{mission.title}</p>
@@ -50,11 +68,28 @@ export function MissionsTable() {
       <span key="validation" className="text-sm whitespace-nowrap">
         {VALIDATION_LABEL[mission.validation]}
       </span>,
+      <div key="schedule" className="flex flex-col items-start gap-1 whitespace-nowrap">
+        <span className="text-sm">{scheduleLabel(mission)}</span>
+        <span className={cn("inline-flex text-[11px] font-semibold", PHASE_BADGE_CLASS[phase])}>
+          {PHASE_LABEL[phase]}
+        </span>
+      </div>,
       num(mission.coins),
       <span key="adult" className="text-sm text-muted-foreground">
         {mission.adultOnly ? "Da" : ""}
       </span>,
       <div key="actions" className="flex justify-end gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setMissionPaused(mission.id, !mission.paused);
+            toast(mission.paused ? "Misiunea a pornit" : "Misiunea e pe pauză");
+          }}
+        >
+          {mission.paused ? "Pornește" : "Pauză"}
+        </Button>
         <Button
           type="button"
           variant="outline"
@@ -125,8 +160,8 @@ export function MissionsTable() {
         </p>
       ) : (
         <DataTable
-          head={["Misiune", "Sponsor", "Validare", "Beach, Coins!", "18+", "Acțiuni"]}
-          align={["left", "left", "left", "right", "left", "right"]}
+          head={["Misiune", "Sponsor", "Validare", "Program", "Beach, Coins!", "18+", "Acțiuni"]}
+          align={["left", "left", "left", "left", "right", "left", "right"]}
           rows={rows}
         />
       )}

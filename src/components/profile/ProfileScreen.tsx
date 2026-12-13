@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { num } from "@/lib/format";
 import { AchievementGrid } from "./AchievementGrid";
 import { FriendsList } from "./FriendsList";
+import { MissionHistory } from "./MissionHistory";
 
 export function ProfileScreen() {
   const { coins, level } = usePass();
@@ -45,6 +46,7 @@ export function ProfileScreen() {
           </Card>
 
           <EventsSection layout="list" onLevelUp={setLevelUp} />
+          <MissionHistory />
           <FriendsList />
         </div>
 

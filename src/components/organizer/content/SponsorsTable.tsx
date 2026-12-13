@@ -10,13 +10,20 @@ import {
 } from "@/components/catalog/catalog-store";
 import { getLocation } from "@/components/map/locations";
 import { SponsorBadge } from "@/components/missions/SponsorBadge";
+import { usePass } from "@/components/pass/pass-store";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { count, num } from "@/lib/format";
+import { useFestival, type ZoneState } from "@/store/festival";
 import { SponsorForm } from "./SponsorForm";
+import { sponsorStats } from "./sponsor-stats";
 
 export function SponsorsTable() {
-  const { sponsors, missions } = useCatalog();
+  const catalog = useCatalog();
+  const { sponsors } = catalog;
+  const minute = useFestival((s) => s.minute);
+  const zones = useFestival((s) => s.zones) as Record<string, ZoneState | undefined>;
+  const { missions: statuses, hunt } = usePass();
   const [editing, setEditing] = useState<Sponsor | "new" | null>(null);
 
   const handleDelete = (sponsor: Sponsor) => {
@@ -29,7 +36,14 @@ export function SponsorsTable() {
   };
 
   const rows = sponsors.map((sponsor) => {
-    const missionCount = missions.filter((m) => m.sponsorId === sponsor.id).length;
+    const stats = sponsorStats({
+      sponsor,
+      catalog,
+      minute,
+      zones,
+      statuses,
+      huntFinished: hunt.finished,
+    });
     const standName = sponsor.standPlaceId
       ? (getLocation(sponsor.standPlaceId)?.name ?? sponsor.standPlaceId)
       : "Fără stand";
@@ -45,7 +59,12 @@ export function SponsorsTable() {
       <span key="stand" className="text-sm whitespace-nowrap">
         {standName}
       </span>,
-      num(missionCount),
+      <span key="missions" className="whitespace-nowrap tabular-nums">
+        {stats.activeNow} active din {stats.missions}
+      </span>,
+      stats.atStand !== null ? num(stats.atStand) : "—",
+      num(stats.done),
+      num(stats.coinsGiven),
       <div key="actions" className="flex justify-end gap-2">
         <Button
           type="button"
@@ -85,9 +104,33 @@ export function SponsorsTable() {
         </Button>
       </div>
 
+      <p className="text-xs text-muted-foreground">
+        Oamenii de la stand vin din simulator. Misiunile terminate și Beach, Coins! vin din aplicația de fan deschisă în același browser.
+      </p>
+
       <DataTable
-        head={["Insignă", "Nume", "Descriere scurtă", "Stand", "Misiuni", "Acțiuni"]}
-        align={["left", "left", "left", "left", "right", "right"]}
+        head={[
+          "Insignă",
+          "Nume",
+          "Descriere scurtă",
+          "Stand",
+          "Misiuni",
+          "La stand acum",
+          "Terminate",
+          "Beach, Coins! date",
+          "Acțiuni",
+        ]}
+        align={[
+          "left",
+          "left",
+          "left",
+          "left",
+          "right",
+          "right",
+          "right",
+          "right",
+          "right",
+        ]}
         rows={rows}
       />
 

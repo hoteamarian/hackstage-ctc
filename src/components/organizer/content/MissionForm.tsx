@@ -8,7 +8,9 @@ import {
   upsertMission,
   validateMission,
 } from "@/components/catalog/catalog-store";
+import { minuteToTime, scheduleLabel, timeToMinute } from "@/components/catalog/mission-schedule";
 import { getLocations } from "@/components/map/locations";
+import { MissionCard } from "@/components/missions/MissionCard";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -56,7 +58,7 @@ export function MissionForm({
         if (!open) onClose();
       }}
     >
-      <SheetContent>
+      <SheetContent className="lg:w-[min(60rem,calc(100%-2rem))]">
         <SheetHeader
           title={isNew ? "Adaugă misiune" : "Editează misiunea"}
           description="Modificarea apare imediat în aplicația de fan."
@@ -105,28 +107,56 @@ function MissionFormFields({
   const [coinsText, setCoinsText] = useState(
     seed ? String(seed.coins) : "50",
   );
-  const [windowText, setWindowText] = useState(seed?.window ?? "toată ziua");
+  const [allEvening, setAllEvening] = useState(seed ? seed.schedule === null : true);
+  const [fromTime, setFromTime] = useState(
+    seed?.schedule ? minuteToTime(seed.schedule.from) : "22:00",
+  );
+  const [toTime, setToTime] = useState(
+    seed?.schedule ? minuteToTime(seed.schedule.to) : "02:00",
+  );
   const [voucherText, setVoucherText] = useState(seed?.voucher ?? "");
   const [description, setDescription] = useState(seed?.description ?? "");
   const [adultOnly, setAdultOnly] = useState(seed?.adultOnly ?? false);
   const [errors, setErrors] = useState<string[]>([]);
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const buildCandidate = (id: string): Mission => {
     const parsedCoins = coinsText.trim() === "" ? NaN : Number(coinsText);
     const trimmedVoucher = voucherText.trim();
-    const candidate: Mission = {
-      id: initial?.id ?? newId("m"),
+    const fromMin = timeToMinute(fromTime);
+    const toMin = timeToMinute(toTime);
+    const schedule = allEvening
+      ? null
+      : fromMin !== null && toMin !== null
+        ? { from: fromMin, to: toMin }
+        : { from: 0, to: 0 };
+
+    return {
+      id,
       sponsorId,
       title: title.trim(),
       placeId,
       validation,
       coins: parsedCoins,
-      window: windowText.trim(),
+      schedule,
+      paused: seed?.paused ?? false,
       voucher: trimmedVoucher === "" ? null : trimmedVoucher,
       description: description.trim(),
       adultOnly,
     };
+  };
+
+  const previewCandidate = buildCandidate(initial?.id ?? "preview");
+  const previewCoins = Number.isFinite(previewCandidate.coins)
+    ? Math.max(0, Math.round(previewCandidate.coins))
+    : 0;
+  const selectedSponsor =
+    sponsors.find((s) => s.id === sponsorId) ?? sponsors[0]!;
+  const selectedPlaceName =
+    sortedLocations.find((loc) => loc.id === placeId)?.name ?? placeId;
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const candidate = buildCandidate(initial?.id ?? newId("m"));
 
     const nextErrors = validateMission(candidate, sponsors);
     if (nextErrors.length > 0) {
@@ -141,7 +171,27 @@ function MissionFormFields({
 
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-      <SheetBody className="flex flex-col gap-4">
+      <SheetBody className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+        <div className="flex flex-col items-center gap-2 lg:col-start-2 lg:row-start-1 lg:sticky lg:top-0 lg:self-start">
+          <p className="w-full max-w-[340px] text-xs font-semibold text-muted-foreground">
+            Așa o vede fanul
+          </p>
+          <div className="w-full max-w-[340px] rounded-[1.75rem] border-4 border-foreground/80 bg-card p-3">
+            <MissionCard
+              mission={previewCandidate}
+              sponsor={selectedSponsor}
+              windowLabel={scheduleLabel(previewCandidate)}
+              distanceLabel={null}
+              coins={previewCoins}
+              showAdultBadge={adultOnly}
+            />
+          </div>
+          <p className="w-full max-w-[340px] text-xs text-muted-foreground">
+            Pe hartă: pin la {selectedPlaceName}.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-4 lg:col-start-1 lg:row-start-1">
         <Field label="Sponsor" htmlFor="mission-sponsor">
           <select
             value={sponsorId}
@@ -203,13 +253,45 @@ function MissionFormFields({
           />
         </Field>
 
-        <Field label="Interval" htmlFor="mission-window">
-          <Input
-            value={windowText}
-            onChange={(e) => setWindowText(e.target.value)}
-            placeholder="toată ziua"
-          />
-        </Field>
+        <div className="flex flex-col gap-3">
+          <label
+            htmlFor="mission-all-evening"
+            className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm font-semibold"
+          >
+            <input
+              id="mission-all-evening"
+              type="checkbox"
+              checked={allEvening}
+              onChange={(e) => setAllEvening(e.target.checked)}
+              className="size-4 accent-primary"
+            />
+            Toată seara
+          </label>
+
+          {!allEvening && (
+            <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="De la" htmlFor="mission-from">
+                  <Input
+                    type="time"
+                    value={fromTime}
+                    onChange={(e) => setFromTime(e.target.value)}
+                  />
+                </Field>
+                <Field label="Până la" htmlFor="mission-to">
+                  <Input
+                    type="time"
+                    value={toTime}
+                    onChange={(e) => setToTime(e.target.value)}
+                  />
+                </Field>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Orele de după miezul nopții (00:00–07:59) sunt din aceeași noapte.
+              </p>
+            </div>
+          )}
+        </div>
 
         <Field label="Voucher" htmlFor="mission-voucher" hint="Opțional. Lasă gol dacă nu are.">
           <Input
@@ -246,6 +328,7 @@ function MissionFormFields({
             ))}
           </div>
         )}
+        </div>
       </SheetBody>
 
       <SheetFooter className="flex items-center justify-end gap-2">

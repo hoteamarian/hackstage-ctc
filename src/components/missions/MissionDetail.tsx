@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Gift } from "lucide-react";
+import { Check } from "lucide-react";
 import { getLocation } from "@/components/map/locations";
 import { findPath, pathWalkMinutes } from "@/components/map/pathfinding";
 import type { MapPoint } from "@/components/map/use-simulated-walk";
@@ -11,15 +11,20 @@ import {
 } from "@/components/pass/pass-store";
 import { Button } from "@/components/ui/button";
 import { sponsorOf } from "@/components/catalog/catalog-store";
-import { VALIDATION_LABEL, type Mission, type Sponsor } from "@/data/missions";
+import {
+  minuteToTime,
+  scheduleLabel,
+  type MissionPhase,
+} from "@/components/catalog/mission-schedule";
+import type { Mission, Sponsor } from "@/data/missions";
 import { num } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { MissionCard } from "./MissionCard";
 import { MissionValidation } from "./MissionValidation";
-import { SponsorBadge } from "./SponsorBadge";
 import { clock, fansLabel, type LiveInfo, type LoadState } from "./live-missions";
 
 interface MissionDetailProps {
   mission: Mission;
+  phase: MissionPhase;
   loadState?: LoadState;
   liveInfo?: LiveInfo;
   from: MapPoint;
@@ -41,6 +46,7 @@ interface MissionDetailProps {
 
 export function MissionDetail({
   mission,
+  phase,
   loadState = "normal",
   liveInfo,
   from,
@@ -52,8 +58,6 @@ export function MissionDetail({
 }: MissionDetailProps) {
   const sponsor = sponsorOf(mission.sponsorId);
   const loc = getLocation(mission.placeId);
-  const standLoc = sponsor.standPlaceId ? getLocation(sponsor.standPlaceId) : null;
-  const standName = standLoc?.name ?? loc?.name ?? sponsor.name;
   const path = loc ? findPath(from, loc) : null;
   const distM = path ? Math.round(path.lengthM) : Math.round(distanceM);
   const minutes = path ? pathWalkMinutes(path.lengthM) : 1;
@@ -62,7 +66,7 @@ export function MissionDetail({
   const isBonus = !isLive && loadState === "bonus" && status !== "done" && status !== "locked";
   const isFull = !isLive && loadState === "full" && status !== "done" && status !== "locked";
   const displayCoins = isBonus ? mission.coins * 2 : mission.coins;
-  const windowLabel = liveInfo ? `Până la ${clock(liveInfo.endsAt)}` : mission.window;
+  const windowLabel = liveInfo ? `Până la ${clock(liveInfo.endsAt)}` : scheduleLabel(mission);
 
   return (
     <div className="flex max-h-[38dvh] flex-col gap-3 overflow-y-auto overscroll-contain pr-0.5">
@@ -74,44 +78,14 @@ export function MissionDetail({
         ← Toate misiunile
       </button>
 
-      <div
-        className={cn(
-          "flex items-center gap-3 rounded-lg p-3",
-          sponsor.colorClass,
-          sponsor.fgClass,
-        )}
+      <MissionCard
+        mission={mission}
+        sponsor={sponsor}
+        windowLabel={windowLabel}
+        distanceLabel={`la ${num(distM)} m de tine (${minutes} min pe jos)`}
+        coins={displayCoins}
+        isLive={isLive}
       >
-        <SponsorBadge sponsor={sponsor} size="lg" className="ring-2 ring-white/60" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">Misiune oferită de {sponsor.name}</p>
-          <p className="truncate text-xs opacity-85">{sponsor.tagline}</p>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-        {isLive && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-0.5 text-foreground">
-            <span
-              aria-hidden
-              className="size-1.5 animate-pulse rounded-full bg-primary motion-reduce:animate-none"
-            />
-            Live
-          </span>
-        )}
-        <span className="rounded-full bg-surface px-2.5 py-0.5 text-foreground">
-          {VALIDATION_LABEL[mission.validation]}
-        </span>
-        <span className="rounded-full bg-surface px-2.5 py-0.5 text-foreground">
-          {windowLabel}
-        </span>
-      </div>
-
-      <div>
-        <h2 className="text-h3">{mission.title}</h2>
-        <p className="mt-0.5 text-small text-muted-foreground tabular-nums">
-          {loc?.name ?? mission.placeId} la {num(distM)} m de tine ({minutes} min pe jos)
-        </p>
-        <p className="mt-1.5 text-small text-muted-foreground">{mission.description}</p>
         {liveInfo && (
           <div className="mt-2 flex flex-col gap-0.5 rounded-lg bg-surface px-3 py-2 text-xs text-muted-foreground tabular-nums">
             <p className="font-semibold text-foreground">De ce acum</p>
@@ -127,9 +101,6 @@ export function MissionDetail({
         {liveInfo?.perk && (
           <p className="mt-1.5 text-xs font-semibold text-foreground">{liveInfo.perk}</p>
         )}
-        <p className="mt-1.5 text-sm font-semibold tabular-nums">
-          +{num(displayCoins)} Beach, Coins!
-        </p>
         {isBonus && (
           <p className="mt-1.5 rounded-lg bg-sand px-3 py-2 text-xs font-semibold text-foreground">
             Standul e liniștit acum: primești dublu.
@@ -140,15 +111,7 @@ export function MissionDetail({
             E plin acum. Revino când scade aglomerația.
           </p>
         )}
-        {mission.voucher && (
-          <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold">
-            <Gift className="size-4 shrink-0" aria-hidden />
-            <span>
-              Voucher: {mission.voucher} (ridici de la {standName})
-            </span>
-          </p>
-        )}
-      </div>
+      </MissionCard>
 
       {status === "locked" ? (
         <Button type="button" variant="secondary" disabled className="w-full">
@@ -160,15 +123,21 @@ export function MissionDetail({
           Făcută
         </Button>
       ) : status === "available" ? (
-        <Button
-          type="button"
-          variant="default"
-          className="w-full"
-          disabled={isFull}
-          onClick={() => startMission(mission.id, isLive ? mission : undefined)}
-        >
-          Pornește misiunea
-        </Button>
+        phase === "upcoming" && mission.schedule !== null ? (
+          <Button type="button" variant="secondary" disabled className="w-full">
+            Începe la {minuteToTime(mission.schedule.from)}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="default"
+            className="w-full"
+            disabled={isFull}
+            onClick={() => startMission(mission.id, isLive ? mission : undefined)}
+          >
+            Pornește misiunea
+          </Button>
+        )
       ) : (
         <div className="flex flex-col gap-3">
           {walk.walking ? (

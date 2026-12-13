@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import type { Hunt, HuntStep } from "@/data/hunt";
+import { clampOffset, type Hunt, type HuntStep } from "@/data/hunt";
 import { VALIDATION_LABEL, type Validation } from "@/data/missions";
 import {
   setHunt,
@@ -16,6 +16,7 @@ import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { HuntStepMap } from "./HuntStepMap";
 
 const SELECT_CLASS =
   "h-12 w-full rounded-md border border-input bg-background px-3 text-base text-foreground outline-none transition-colors duration-150 ui-focus:border-ring ui-focus:ring-2 ui-focus:ring-ring";
@@ -89,6 +90,7 @@ export function HuntEditor() {
 
   const [prevCatalogHunt, setPrevCatalogHunt] = useState(catalogHunt);
   const [draft, setDraft] = useState<HuntDraft>(() => toDraft(catalogHunt));
+  const [openMapKey, setOpenMapKey] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
 
   if (catalogHunt !== prevCatalogHunt) {
@@ -314,10 +316,48 @@ export function HuntEditor() {
                     max={200}
                     step={1}
                     value={step.radiusText}
-                    onChange={(e) => updateStep(index, { radiusText: e.target.value })}
+                    onChange={(e) => {
+                      const nextRadiusText = e.target.value;
+                      const parsed = Number(nextRadiusText);
+                      updateStep(index, {
+                        radiusText: nextRadiusText,
+                        ...(Number.isFinite(parsed) && parsed >= 40
+                          ? { offsetM: clampOffset(step.offsetM, parsed) }
+                          : {}),
+                      });
+                    }}
                   />
                 </Field>
               </div>
+
+              <div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setOpenMapKey((prev) => (prev === step.key ? null : step.key))
+                  }
+                >
+                  {openMapKey === step.key ? "Ascunde harta" : "Alege pe hartă"}
+                </Button>
+              </div>
+
+              {openMapKey === step.key && (
+                <HuntStepMap
+                  step={{
+                    placeId: step.placeId,
+                    radiusM:
+                      Number.isFinite(Number(step.radiusText)) &&
+                      Number(step.radiusText) > 0
+                        ? Number(step.radiusText)
+                        : 100,
+                    offsetM: step.offsetM,
+                  }}
+                  stepIndex={index}
+                  onChange={(patch) => updateStep(index, patch)}
+                />
+              )}
             </Card>
           ))}
         </div>

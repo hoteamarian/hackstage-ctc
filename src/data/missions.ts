@@ -103,6 +103,12 @@ export const SPONSORS: Sponsor[] = [
   },
 ];
 
+/** Minute de festival (minutul 0 = miezul nopții de la începutul zilei; 00:30 din noaptea următoare = 1470). */
+export interface MissionSchedule {
+  from: number;
+  to: number;
+}
+
 export interface Mission {
   id: string;
   sponsorId: string;
@@ -110,7 +116,10 @@ export interface Mission {
   placeId: string;
   validation: Validation;
   coins: number;
-  window: string;
+  /** null = toată seara. */
+  schedule: MissionSchedule | null;
+  /** Pusă pe pauză de organizator: nu apare la fani. */
+  paused: boolean;
   voucher: string | null;
   description: string;
   adultOnly: boolean;
@@ -124,7 +133,8 @@ export const MISSIONS: Mission[] = [
     placeId: "sponsor-1",
     validation: "qr",
     coins: 40,
-    window: "toată ziua",
+    schedule: null,
+    paused: false,
     voucher: "A doua doză Kosmo Cola gratuită",
     description:
       "Iei o doză de Kosmo Cola Zero de la standul Kosmo Cola. După ce plătești, scanezi QR-ul de pe tejghea.",
@@ -137,7 +147,8 @@ export const MISSIONS: Mission[] = [
     placeId: "central-stage",
     validation: "staff",
     coins: 80,
-    window: "22:00–23:00",
+    schedule: { from: 1320, to: 1380 },
+    paused: false,
     voucher: null,
     description:
       "Intri în dance-off-ul din fața scenei, între seturi. Prezentatorul dă codul fiecărui participant.",
@@ -150,7 +161,8 @@ export const MISSIONS: Mission[] = [
     placeId: "sponsor-2",
     validation: "staff",
     coins: 50,
-    window: "toată ziua",
+    schedule: null,
+    paused: false,
     voucher: null,
     description:
       "Învârți roata la standul RevoPay. Orice ai câștiga, staff-ul îți dă codul.",
@@ -163,7 +175,8 @@ export const MISSIONS: Mission[] = [
     placeId: "sponsor-2",
     validation: "staff",
     coins: 100,
-    window: "toată ziua",
+    schedule: null,
+    paused: false,
     voucher: "20 lei pe brățară",
     description:
       "Doar 18+, cu buletinul. Contul se deschide la stand, în aplicația RevoPay, în 5 minute.",
@@ -176,7 +189,8 @@ export const MISSIONS: Mission[] = [
     placeId: "top-up",
     validation: "staff",
     coins: 30,
-    window: "toată ziua",
+    schedule: null,
+    paused: false,
     voucher: null,
     description:
       "Încarci brățara cu cel puțin 50 lei la Top-up. Casierul îți dă codul.",
@@ -189,7 +203,8 @@ export const MISSIONS: Mission[] = [
     placeId: "sponsor-3",
     validation: "gps",
     coins: 30,
-    window: "toată ziua",
+    schedule: null,
+    paused: false,
     voucher: "Powerbank împrumutat o oră",
     description:
       "Lași telefonul la încărcat sau iei un powerbank. Check-in când ajungi la stand.",
@@ -202,7 +217,8 @@ export const MISSIONS: Mission[] = [
     placeId: "roata",
     validation: "gps",
     coins: 50,
-    window: "toată ziua",
+    schedule: null,
+    paused: false,
     voucher: null,
     description:
       "Urci în roată și faci o poză de sus. Check-in când ajungi la roată.",
@@ -215,7 +231,8 @@ export const MISSIONS: Mission[] = [
     placeId: "food-corner",
     validation: "qr",
     coins: 30,
-    window: "12:00–02:00",
+    schedule: { from: 720, to: 1560 },
+    paused: false,
     voucher: "O pungă de chipsuri Chipo",
     description:
       "Iei o mostră de la standul Chipo din Food Corner și scanezi QR-ul de pe tavă.",
@@ -228,7 +245,8 @@ export const MISSIONS: Mission[] = [
     placeId: "food-corner",
     validation: "staff",
     coins: 50,
-    window: "23:00–02:00",
+    schedule: { from: 1380, to: 1560 },
+    paused: false,
     voucher: null,
     description:
       "Cumperi o felie de la Pizza Shack, în Food Corner. Arăți bonul și primești codul.",
@@ -241,7 +259,8 @@ export const MISSIONS: Mission[] = [
     placeId: "bar-3",
     validation: "qr",
     coins: 40,
-    window: "toată ziua",
+    schedule: null,
+    paused: false,
     voucher: "−50% la a doua limonadă",
     description:
       "Comanzi o limonadă la Bar Promenadă și scanezi QR-ul de pe pahar.",
@@ -254,7 +273,8 @@ export const MISSIONS: Mission[] = [
     placeId: "bar-2",
     validation: "staff",
     coins: 40,
-    window: "00:00–05:00",
+    schedule: { from: 1440, to: 1740 },
+    paused: false,
     voucher: null,
     description:
       "După 00:00, cafeaua de la Bar Central e de la Moonbucks. Barmanul îți dă codul.",
@@ -267,7 +287,8 @@ export const MISSIONS: Mission[] = [
     placeId: "parc-distractii",
     validation: "qr",
     coins: 40,
-    window: "12:00–00:00",
+    schedule: { from: 720, to: 1440 },
+    paused: false,
     voucher: null,
     description:
       "Iei o cupă de la căsuța Frozzy din parc și scanezi QR-ul de pe tejghea.",
@@ -280,7 +301,8 @@ export const MISSIONS: Mission[] = [
     placeId: "promenada",
     validation: "staff",
     coins: 50,
-    window: "14:00–23:00",
+    schedule: { from: 840, to: 1380 },
+    paused: false,
     voucher: "−15% la merch Push&Bear",
     description:
       "Probezi orice piesă din colecția de vară. Staff-ul de la cabină îți dă codul.",
@@ -293,7 +315,8 @@ export const MISSIONS: Mission[] = [
     placeId: "muzeul-planetelor",
     validation: "gps",
     coins: 40,
-    window: "21:00–01:00",
+    schedule: { from: 1260, to: 1500 },
+    paused: false,
     voucher: null,
     description:
       "Turul pornește la fiecare oră fixă. Check-in la intrarea în muzeu.",
@@ -306,7 +329,8 @@ export const MISSIONS: Mission[] = [
     placeId: "hype-play",
     validation: "gps",
     coins: 30,
-    window: "10:00–20:00",
+    schedule: { from: 1080, to: 1560 },
+    paused: false,
     voucher: null,
     description:
       "Cobori pe un tobogan la Hype Play. Check-in când ajungi.",
@@ -319,7 +343,8 @@ export const MISSIONS: Mission[] = [
     placeId: "bar-4",
     validation: "staff",
     coins: 60,
-    window: "toată ziua",
+    schedule: null,
+    paused: false,
     voucher: null,
     description:
       "Aduci 5 pahare goale la punctul de colectare de lângă Bar Intrare. Voluntarii îți dau codul.",
@@ -332,7 +357,8 @@ export const MISSIONS: Mission[] = [
     placeId: "intrare-nord",
     validation: "gps",
     coins: 30,
-    window: "toată ziua",
+    schedule: null,
+    paused: false,
     voucher: null,
     description:
       "Check-in la intrarea nord, prima dată când ajungi în seara asta.",

@@ -77,7 +77,8 @@ describe("liveMissionOf", () => {
       placeId: "central-stage",
       validation: "gps",
       coins: 185,
-      window: "până la 23:30",
+      schedule: { from: 1395, to: 1410 },
+      paused: false,
       voucher: null,
       adultOnly: false,
     });

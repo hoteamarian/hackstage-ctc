@@ -9,6 +9,7 @@ import { PASS_LEVELS } from "@/data/pass";
 import { FAN_ROUTES, friendOnMap } from "@/components/nav";
 import { PageShell } from "@/components/page-shell";
 import { PageTitle } from "@/components/page-title";
+import { usePass } from "@/components/pass/pass-store";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { num } from "@/lib/format";
@@ -24,6 +25,16 @@ interface FriendProfileScreenProps {
 
 export function FriendProfileScreen({ id }: FriendProfileScreenProps) {
   const router = useRouter();
+  const { tickets } = usePass();
+  const mine = useMemo(
+    () =>
+      new Set(
+        tickets
+          .filter((ticket) => ticket.scannedAt !== null)
+          .map((ticket) => ticket.festivalId),
+      ),
+    [tickets],
+  );
   const friends = useAllFriends();
   const friend = friends.find((item) => item.id === id) ?? null;
   const profile = useMemo(
@@ -124,7 +135,7 @@ export function FriendProfileScreen({ id }: FriendProfileScreenProps) {
             </Card>
           </div>
 
-          <FestivalList title="Festivaluri" festivals={profile.events} />
+          <FestivalList title="Festivaluri" festivals={profile.events} mine={mine} />
         </div>
 
         <div className="min-w-0">

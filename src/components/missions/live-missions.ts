@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useRef } from "react";
 import type { Mission, Sponsor } from "@/data/missions";
 import { getCatalog, useCatalog } from "@/components/catalog/catalog-store";
+import { minuteToTime } from "@/components/catalog/mission-schedule";
 import { useFestival, type FestivalState, type Intervention, type ZoneState } from "@/store/festival";
 
 export type LoadState = "bonus" | "normal" | "full";
@@ -26,10 +27,7 @@ export function nextLoadState(prev: LoadState, load: number | undefined): LoadSt
 
 /** "23:30" din minutul festivalului (1410). */
 export function clock(minute: number): string {
-  const m = ((Math.round(minute) % 1440) + 1440) % 1440;
-  const hh = Math.floor(m / 60);
-  const mm = m % 60;
-  return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  return minuteToTime(minute);
 }
 
 /** Textele motorului spun încă „puncte”: „185 de puncte” / „48 puncte” → „185 Beach, Coins!”. Temporar, până se schimbă la sursă (faza 4). */
@@ -56,7 +54,8 @@ export function liveMissionOf(
     placeId: dest,
     validation: "gps",
     coins: i.points,
-    window: `până la ${clock(i.endsAt)}`,
+    schedule: { from: i.startedAt, to: i.endsAt },
+    paused: false,
     voucher: null,
     description: toCoins(i.text),
     adultOnly: false,

@@ -23,6 +23,7 @@ export interface PassEntry {
   label: string;
   detail?: string;
   at: number;
+  mission?: { id: string; sponsorId: string };
 }
 
 export interface Order {
@@ -288,7 +289,12 @@ export function addXp(amount: number, label: string): { levelUp: PassLevel | nul
   };
 }
 
-export function addPoints(source: PointsSource, amount: number, label: string): void {
+export function addPoints(
+  source: PointsSource,
+  amount: number,
+  label: string,
+  mission?: { id: string; sponsorId: string },
+): void {
   void source;
   ensureInitialized();
   const base = readFromStorage();
@@ -300,6 +306,7 @@ export function addPoints(source: PointsSource, amount: number, label: string): 
     amount,
     label,
     at: now,
+    ...(mission ? { mission } : {}),
   };
   writeState({
     ...base,
@@ -565,7 +572,7 @@ export function completeMission(
       ? `Misiune: ${mission.title} (×2)`
       : `Misiune: ${mission.title}`;
 
-  addPoints("mission", coins, label);
+  addPoints("mission", coins, label, { id: mission.id, sponsorId: mission.sponsorId });
   return { coins, voucher: mission.voucher };
 }
 

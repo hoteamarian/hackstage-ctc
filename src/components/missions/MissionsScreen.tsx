@@ -5,6 +5,7 @@ import { huntZone } from "@/data/hunt";
 import { distanceM } from "@/data/map";
 import type { Sponsor } from "@/data/missions";
 import { sponsorOf, useCatalog } from "@/components/catalog/catalog-store";
+import { phaseOf } from "@/components/catalog/mission-schedule";
 import { getLocation } from "@/components/map/locations";
 import { RouteMap, type RouteTarget } from "@/components/map/RouteMap";
 import { useChaseWalk } from "@/components/map/use-chase-walk";
@@ -13,6 +14,7 @@ import { saveYou, useStoredYou } from "@/components/map/you-position";
 import { setAdult, usePass } from "@/components/pass/pass-store";
 import { Segmented } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
+import { useFestival } from "@/store/festival";
 import { HuntPanel } from "./HuntPanel";
 import { HuntZone } from "./HuntZone";
 import { MissionDetail } from "./MissionDetail";
@@ -37,10 +39,23 @@ export function MissionsScreen({
 } = {}) {
   const { missions, adult, hunt, coins } = usePass();
   const { missions: catalogMissions, hunt: catalogHunt } = useCatalog();
+  const minute = useFestival((s) => s.minute);
   const { liveMissions, liveInfo, loadStates } = useLiveMissions();
+  const visibleCatalogMissions = useMemo(
+    () =>
+      catalogMissions.filter((m) => {
+        const phase = phaseOf(m, minute);
+        return (
+          phase === "active" ||
+          phase === "upcoming" ||
+          (phase === "ended" && missions[m.id] === "started")
+        );
+      }),
+    [catalogMissions, minute, missions],
+  );
   const allMissions = useMemo(
-    () => [...liveMissions, ...catalogMissions],
-    [catalogMissions, liveMissions],
+    () => [...liveMissions, ...visibleCatalogMissions],
+    [liveMissions, visibleCatalogMissions],
   );
 
   const initialStart = useMemo<MapPoint>(() => {
@@ -229,7 +244,11 @@ export function MissionsScreen({
     }
 
     return allMissions
-      .filter((m) => m.id !== selectedId)
+      .filter(
+        (m) =>
+          m.id !== selectedId &&
+          (m.id.startsWith("live-") || phaseOf(m, minute) === "active"),
+      )
       .map((m) => {
         const loc = getLocation(m.placeId);
         if (!loc) return null;
@@ -255,6 +274,7 @@ export function MissionsScreen({
     hunt.step,
     liveInfo,
     loadStates,
+    minute,
     missions,
     mode,
     selectMission,
@@ -305,6 +325,11 @@ export function MissionsScreen({
     ) : selectedMission && detailStatus ? (
       <MissionDetail
         mission={selectedMission}
+        phase={
+          selectedMission.id.startsWith("live-")
+            ? "active"
+            : phaseOf(selectedMission, minute)
+        }
         loadState={loadStates[selectedMission.id]}
         liveInfo={liveInfo[selectedMission.id]}
         from={walk.pos}
@@ -316,11 +341,12 @@ export function MissionsScreen({
       />
     ) : (
       <MissionList
-        missions={catalogMissions}
+        missions={visibleCatalogMissions}
         liveMissions={liveMissions}
         liveInfo={liveInfo}
         loadStates={loadStates}
         statuses={missions}
+        minute={minute}
         adult={adult}
         from={walk.pos}
         onSelect={selectMission}

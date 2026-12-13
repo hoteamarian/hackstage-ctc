@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import NumberFlow from "@number-flow/react";
 import { Coins, Gift } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { IconCircle } from "@/components/icon-circle";
@@ -16,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { Sponsor } from "@/data/missions";
+import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SponsorBadge } from "./SponsorBadge";
 import { FAN_ROUTES } from "@/components/nav";
@@ -37,6 +37,9 @@ const CONFETTI_PIECES = Array.from({ length: 24 }, (_, idx) => ({
   colorClass: CONFETTI_COLORS[idx % CONFETTI_COLORS.length],
 }));
 
+/** How long after the dialog opens the sum appears. */
+const REVEAL_DELAY_MS = 600;
+
 interface RewardDialogProps {
   reward: { title: string; coins: number } | null;
   sponsor: Sponsor | null;
@@ -46,24 +49,19 @@ interface RewardDialogProps {
 
 export function RewardDialog({ reward, sponsor, voucher, onClose }: RewardDialogProps) {
   const reduceMotion = useReducedMotion();
-  const [shown, setShown] = useState<{
-    reward: { title: string; coins: number } | null;
-    coins: number;
-  }>({
-    reward: null,
-    coins: 0,
-  });
+  // The sum pops in once the dialog has opened (no count from 0: rolling 0 → 50 slid a "5" in front of the "0").
+  // The reward is compared by what it says, not by identity: the parent re-renders with the festival's clock and
+  // passes a new object each time.
+  const rewardKey = reward ? `${reward.title}|${reward.coins}` : null;
+  const [shownKey, setShownKey] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!reward || reduceMotion) return;
-    const id = window.setTimeout(() => {
-      setShown({ reward, coins: reward.coins });
-    }, 250);
+    if (rewardKey === null || reduceMotion) return;
+    const id = window.setTimeout(() => setShownKey(rewardKey), REVEAL_DELAY_MS);
     return () => window.clearTimeout(id);
-  }, [reduceMotion, reward]);
+  }, [reduceMotion, rewardKey]);
 
-  const shownCoins =
-    !reward ? 0 : reduceMotion ? reward.coins : shown.reward === reward ? shown.coins : 0;
+  const revealed = reward !== null && (reduceMotion || shownKey === rewardKey);
 
   return (
     <Dialog
@@ -116,9 +114,14 @@ export function RewardDialog({ reward, sponsor, voucher, onClose }: RewardDialog
 
         {reward && (
           <div className="relative flex flex-col items-center gap-2 text-center">
-            <p className="text-3xl font-bold leading-tight tabular-nums sm:text-4xl">
-              +<NumberFlow value={shownCoins} locales="ro-RO" /> Beach, Coins!
-            </p>
+            <motion.p
+              initial={false}
+              animate={revealed ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.6 }}
+              transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 18 }}
+              className="text-3xl font-bold leading-tight tabular-nums sm:text-4xl"
+            >
+              +{num(reward.coins)} Beach, Coins!
+            </motion.p>
             {voucher && (
               <p className="inline-flex items-center gap-1.5 rounded-lg bg-surface px-3 py-2 text-sm font-semibold">
                 <Gift className="size-4 shrink-0" aria-hidden />

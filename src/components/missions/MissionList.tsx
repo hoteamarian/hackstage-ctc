@@ -7,7 +7,8 @@ import { findPath } from "@/components/map/pathfinding";
 import type { MapPoint } from "@/components/map/use-simulated-walk";
 import type { MissionStatus } from "@/components/pass/pass-store";
 import { Segmented } from "@/components/ui/segmented";
-import { useCatalog } from "@/components/catalog/catalog-store";
+import { sponsorOf, useCatalog } from "@/components/catalog/catalog-store";
+import { minuteToTime, phaseOf } from "@/components/catalog/mission-schedule";
 import type { Mission } from "@/data/missions";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -20,6 +21,7 @@ interface MissionListProps {
   liveInfo: Record<string, LiveInfo>;
   loadStates: Record<string, LoadState>;
   statuses: Record<string, MissionStatus>;
+  minute: number;
   adult: boolean;
   from: MapPoint;
   onSelect: (id: string) => void;
@@ -51,6 +53,7 @@ export function MissionList({
   liveInfo,
   loadStates,
   statuses,
+  minute,
   adult,
   from,
   onSelect,
@@ -59,7 +62,7 @@ export function MissionList({
 }: MissionListProps) {
   const { sponsors } = useCatalog();
 
-  const { liveItems, groups, availableCount, doneCount } = useMemo(() => {
+  const { liveItems, groups, upcomingItems, availableCount, doneCount } = useMemo(() => {
     const mappedLive = liveMissions.map((mission) => {
       const loc = getLocation(mission.placeId);
       const distM = loc ? Math.round(findPath(from, loc).lengthM) : 0;
@@ -72,22 +75,46 @@ export function MissionList({
       const distM = loc ? Math.round(findPath(from, loc).lengthM) : 0;
       const done = statuses[mission.id] === "done";
       const locked = mission.adultOnly && !adult;
+      const phase = phaseOf(mission, minute);
+      const isUpcoming = phase === "upcoming";
       const loadState: LoadState = loadStates[mission.id] ?? "normal";
       const isFull = !done && !locked && loadState === "full";
       const isBonus = !done && !locked && loadState === "bonus";
       const displayCoins = isBonus ? mission.coins * 2 : mission.coins;
       const rank = done ? 3 : locked ? 2 : isFull ? 1 : 0;
-      return { mission, loc, distM, done, locked, loadState, isFull, isBonus, displayCoins, rank };
+      return {
+        mission,
+        loc,
+        distM,
+        done,
+        locked,
+        isUpcoming,
+        loadState,
+        isFull,
+        isBonus,
+        displayCoins,
+        rank,
+      };
     });
 
+    const activeMapped = mapped.filter((r) => !r.isUpcoming);
+    const upcomingItems = mapped
+      .filter((r) => r.isUpcoming)
+      .sort(
+        (a, b) =>
+          (a.mission.schedule?.from ?? 0) - (b.mission.schedule?.from ?? 0) ||
+          a.distM - b.distM,
+      );
+
     const nextDone =
-      mapped.filter((r) => r.done).length + mappedLive.filter((r) => r.done).length;
+      activeMapped.filter((r) => r.done).length +
+      mappedLive.filter((r) => r.done).length;
     const nextAvailable =
-      mapped.filter((r) => !r.done && !r.locked).length +
+      activeMapped.filter((r) => !r.done && !r.locked).length +
       mappedLive.filter((r) => !r.done).length;
 
     const grouped = sponsors.map((sponsor) => {
-      const items = mapped
+      const items = activeMapped
         .filter((r) => r.mission.sponsorId === sponsor.id)
         .sort((a, b) => a.rank - b.rank || a.distM - b.distM);
       const maxCoins = items.reduce((acc, r) => acc + r.displayCoins, 0);
@@ -97,10 +124,11 @@ export function MissionList({
     return {
       liveItems: mappedLive.filter((r) => !r.done),
       groups: grouped,
+      upcomingItems,
       availableCount: nextAvailable,
       doneCount: nextDone,
     };
-  }, [adult, from, liveInfo, liveMissions, loadStates, missions, sponsors, statuses]);
+  }, [adult, from, liveInfo, liveMissions, loadStates, minute, missions, sponsors, statuses]);
 
   return (
     <div className="flex min-h-0 flex-col gap-3">
@@ -142,7 +170,8 @@ export function MissionList({
                           />
                         )}
                         <p className="truncate text-xs text-muted-foreground tabular-nums">
-                          {loc?.name ?? mission.placeId} la {num(distM)} m de tine, {mission.window}
+                          {loc?.name ?? mission.placeId} la {num(distM)} m de tine
+                          {mission.schedule ? `, până la ${minuteToTime(mission.schedule.to)}` : ""}
                         </p>
                       </div>
                       {info && (
@@ -226,6 +255,7 @@ export function MissionList({
                       />
                       <p className="truncate text-xs text-muted-foreground tabular-nums">
                         {loc?.name ?? mission.placeId} la {num(distM)} m de tine
+                        {mission.schedule ? `, până la ${minuteToTime(mission.schedule.to)}` : ""}
                       </p>
                     </div>
                   </div>
@@ -270,6 +300,50 @@ export function MissionList({
             </div>
           </section>
         ))}
+
+        {upcomingItems.length > 0 && (
+          <section className="flex flex-col gap-1 pt-1">
+            <h3 className="pb-1 text-xs font-semibold text-muted-foreground">
+              Mai târziu
+            </h3>
+            <div className="divide-y divide-separator border-t border-separator">
+              {upcomingItems.map(({ mission, locked }) => (
+                <button
+                  key={mission.id}
+                  type="button"
+                  onClick={() => onSelect(mission.id)}
+                  className="flex min-h-12 w-full items-center gap-3 py-3 text-left opacity-60 transition-colors outline-none ui-hover:bg-muted/60 ui-focus:ring-2 ui-focus:ring-ring"
+                >
+                  <SponsorBadge sponsor={sponsorOf(mission.sponsorId)} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-sm font-semibold">{mission.title}</p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">
+                      Începe la {minuteToTime(mission.schedule?.from ?? 0)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5 text-right text-xs font-semibold tabular-nums">
+                    {mission.voucher && (
+                      <Gift className="size-3.5 shrink-0 text-foreground" aria-label="Include voucher" />
+                    )}
+                    {locked ? (
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
+                        18+
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold tabular-nums text-black">
+                        <span
+                          aria-hidden
+                          className="size-2.5 rounded-full bg-brand-gold ring-1 ring-black/20"
+                        />
+                        +{num(mission.coins)}<span className="sr-only"> Beach, Coins!</span>
+                      </span>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         <div className="flex items-center gap-4 pt-1 text-[11px] text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">

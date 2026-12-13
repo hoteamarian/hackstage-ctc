@@ -59,6 +59,23 @@ export const HUNT: Hunt = {
   ],
 };
 
+/** Ține locul ascuns în zona de căutare: lungimea deplasării e cel mult 0,8 × raza; rotunjit la metru. */
+export function clampOffset(
+  offset: { dx: number; dy: number },
+  radiusM: number,
+): { dx: number; dy: number } {
+  const max = Math.max(0, 0.8 * radiusM);
+  const len = Math.hypot(offset.dx, offset.dy);
+  if (len <= max || len === 0) {
+    return { dx: Math.round(offset.dx) || 0, dy: Math.round(offset.dy) || 0 };
+  }
+  const scale = max / len;
+  return {
+    dx: Math.round(offset.dx * scale) || 0,
+    dy: Math.round(offset.dy * scale) || 0,
+  };
+}
+
 export function huntZone(
   step: HuntStep,
   hint: boolean,
