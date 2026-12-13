@@ -8,7 +8,7 @@ import type { Intervention } from "@/store/festival";
 const side = (): NightSide => {
   const zones = {} as NightSide["zones"];
   for (const z of ZONES) zones[z.id] = { load: 0.5, waitMin: null, queued: 0 };
-  return { zones, gaveUp: 0 };
+  return { zones, gaveUp: 0, lostLei: 0, revenueLei: 0, served: 0, waitedMin: 0 };
 };
 
 /** A row where every zone is at 50% with no queue, except those given. */
@@ -26,6 +26,7 @@ const pont = (from: ZoneId, to: ZoneId): Intervention => ({
   kind: "pont",
   from,
   to,
+  destinations: [{ to, waitMin: 0, walkMin: 2, products: ["drink"] }],
   title: "",
   text: "",
   reason: "",
@@ -42,6 +43,8 @@ const pont = (from: ZoneId, to: ZoneId): Intervention => ({
   accepted: 0,
   arrived: 0,
   pointsGiven: 0,
+  promisedMin: 0,
+  waitedMin: 0,
 });
 
 describe("alerts", () => {

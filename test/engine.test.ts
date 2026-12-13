@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { hm, ZONES } from "@/data/zones";
-import { createSim, OUT, QUEUE, SERVED, STAY, WALK } from "@/sim/engine";
-import { PAYMENTS_PER_TILL_MIN, WEIGHT } from "@/sim/params";
+import { hm, POINTS, ratePerTill, ZONES } from "@/data/zones";
+import { createSim, LEFT, OUT, QUEUE, SERVED, STAY, WALK } from "@/sim/engine";
+import { ENTRY_END, WEIGHT } from "@/sim/params";
 
-const tillsOf = (z: (typeof ZONES)[number]) => ("pos" in z ? z.pos.reduce((n, p) => n + p.tills, 0) : 0);
+/** Payments a zone's tills can take in a minute, at each point's pace. */
+const paceOf = (z: (typeof ZONES)[number]) => POINTS.filter((p) => p.zoneId === z.id).reduce((n, p) => n + p.tills * ratePerTill(p.sells), 0);
+const tillsOf = (z: (typeof ZONES)[number]) => POINTS.filter((p) => p.zoneId === z.id).reduce((n, p) => n + p.tills, 0);
 
 describe("simulator engine", () => {
   it("gives exactly the same night for the same seed", () => {
@@ -24,18 +26,22 @@ describe("simulator engine", () => {
     expect(Array.from(a.positions().x)).not.toEqual(Array.from(b.positions().x));
   });
 
-  it("lets everyone in by 21:45 and keeps them on the map", () => {
+  it("lets everyone in by the end of the arrivals and keeps them on the map", () => {
     const sim = createSim();
-    sim.runUntil(hm(21, 50));
+    sim.runUntil(ENTRY_END + 1);
     const { x, y, state, count } = sim.positions();
+    let left = 0;
     for (let i = 0; i < count; i++) {
-      expect([STAY, WALK, QUEUE, SERVED]).toContain(state[i]);
+      expect([STAY, WALK, QUEUE, SERVED, LEFT]).toContain(state[i]);
+      if (state[i] === LEFT) left++;
       expect(x[i]).toBeGreaterThanOrEqual(0);
       expect(x[i]).toBeLessThanOrEqual(100);
       expect(y[i]).toBeGreaterThanOrEqual(0);
       expect(y[i]).toBeLessThanOrEqual(100);
     }
-    expect(sim.truth().people).toBe(count * WEIGHT);
+    expect(sim.truth().people).toBe((count - left) * WEIGHT);
+    expect(sim.signals().entered).toBe(count * WEIGHT);
+    expect(sim.signals().exited).toBe(left * WEIGHT);
   });
 
   it("counts every person in exactly one zone, or none while walking or strolling in the open space", () => {
@@ -70,12 +76,13 @@ describe("simulator engine", () => {
   it("never takes payments faster than the tills can", () => {
     const sim = createSim();
     const sellers = ZONES.filter((z) => tillsOf(z) > 0);
+    sim.runUntil(hm(20));
     let previous = sim.stats();
     for (let m = hm(20, 10); m <= hm(24); m += 10) {
       sim.runUntil(m);
       const now = sim.stats();
-      // A till takes one payment every 40 seconds: at most 1,5 a minute, plus one at the window's edge.
-      for (const z of sellers) expect(now[z.id].paid - previous[z.id].paid, z.id).toBeLessThanOrEqual(tillsOf(z) * (PAYMENTS_PER_TILL_MIN * 10 + 1));
+      // A till keeps its pace on average; a quick service may run ahead of it, never more than twice over 10 minutes.
+      for (const z of sellers) expect(now[z.id].paid - previous[z.id].paid, z.id).toBeLessThanOrEqual(paceOf(z) * 10 * 2 + tillsOf(z));
       previous = now;
     }
   });
@@ -92,16 +99,15 @@ describe("simulator engine", () => {
     });
   });
 
-  it("keeps the headliner's crowd until the set ends, then lets it go", () => {
+  it("keeps the headliner's crowd during the set, then empties the Arena over a quarter of an hour", () => {
     const sim = createSim();
-    let previous = 0;
-    for (let m = hm(22); m <= hm(23); m++) {
+    for (let m = hm(22, 15); m <= hm(23); m += 5) {
       sim.runUntil(m);
-      const arena = sim.truth().zones.arena.people;
-      expect(arena, `Arena at ${m}`).toBeGreaterThanOrEqual(previous);
-      previous = arena;
+      expect(sim.truth().zones.arena.load, `Arena at ${m}`).toBeGreaterThan(0.85);
     }
-    sim.runUntil(hm(23, 10));
+    sim.runUntil(hm(23, 8));
+    expect(sim.truth().zones.arena.load).toBeGreaterThan(0.5);
+    sim.runUntil(hm(23, 25));
     expect(sim.truth().zones.arena.load).toBeLessThan(0.15);
   });
 
@@ -112,7 +118,7 @@ describe("simulator engine", () => {
     let withApp = 0;
     let inside = 0;
     for (let i = 0; i < count; i++) {
-      if (state[i] === OUT) continue;
+      if (state[i] === OUT || state[i] === LEFT) continue;
       withApp += app[i];
       inside += WEIGHT;
       expect(app[i]).toBeLessThanOrEqual(WEIGHT);

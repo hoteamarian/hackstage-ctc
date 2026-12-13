@@ -8,7 +8,7 @@ import { change, compare, minutesOver, minutesOverNow, peak, risingFor } from "@
 function side(load: number, over: Partial<Record<ZoneId, { load?: number; queued?: number }>> = {}, gaveUp = 0): NightSide {
   const zones = {} as NightSide["zones"];
   for (const z of ZONES) zones[z.id] = { load: over[z.id]?.load ?? load, waitMin: null, queued: over[z.id]?.queued ?? 0 };
-  return { zones, gaveUp };
+  return { zones, gaveUp, lostLei: 0, revenueLei: 0, served: 0, waitedMin: 0 };
 }
 
 function row(minute: number, food: number | null, wait: number | null, w: NightSide = side(0.5), wo: NightSide = w): MinuteRow {

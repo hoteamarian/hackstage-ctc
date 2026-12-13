@@ -9,7 +9,7 @@ import { appShare, estimate } from "@/sim/estimate";
 import { DEMO_START } from "@/sim/params";
 import type { FestivalSnapshot, Intervention } from "@/store/festival";
 import type { QuestRequest } from "./claude";
-import { plan, promisedWait, stopReason, type Variant } from "./planner";
+import { destinationOpen, plan, promisedWait, stopReason, type Variant } from "./planner";
 import { LATER_DURATION_MIN, PLAN_EVERY_MIN, PONT_DURATION_MIN, QUEST_DURATION_MIN, RELAUNCH_AFTER_MIN } from "./rules";
 import { templateFor, type Choice } from "./templates";
 
@@ -25,7 +25,7 @@ export class Director {
   /** What the organizer sees now, with the ponts and quests and how they are going. */
   view(): FestivalSnapshot {
     this.sync();
-    return { ...estimate(this.sim.signals()), interventions: this.interventions.map((i) => ({ ...i })) };
+    return { ...estimate(this.sim.signals()), interventions: this.interventions.map((i) => ({ ...i, destinations: i.destinations.map((d) => ({ ...d })) })) };
   }
 
   /** Stops what has done its job, then returns what is worth sending now (empty when nothing is). */
@@ -38,10 +38,15 @@ export class Director {
     this.sync();
     for (const i of this.interventions) {
       if (i.status !== "active") continue;
-      const reason = stopReason(i, view, minute, queues);
+      const reason = stopReason(i, view, minute);
       if (reason) this.end(i, reason === "a expirat" ? "expired" : "done", reason, minute);
-      // A running pont states the queues as they are now, as the app would.
-      else if (i.from) this.sim.updateWaits(i.id, view.zones[i.from].waitMin ?? 0, i.to ? (promisedWait(i.to, view) ?? 0) : 0);
+      else if (i.from) {
+        // A running pont states the queues as they are now, as the app would, and drops a destination no longer worth it.
+        const from = i.from;
+        const waits = i.destinations.map((d) => (destinationOpen(from, d, view) ? (promisedWait(d.to, view, d.products) ?? 0) : null));
+        for (let k = 0; k < i.destinations.length; k++) if (waits[k] !== null) i.destinations[k].waitMin = waits[k]!;
+        this.sim.updateWaits(i.id, view.zones[i.from].waitMin ?? 0, waits);
+      }
     }
     return plan({
       minute,
@@ -69,11 +74,14 @@ export class Director {
   launch(variant: Variant, choice: Choice, author: Intervention["author"]): Intervention {
     const minute = Math.floor(this.sim.minute());
     const endsAt = minute + DURATION[variant.kind];
+    // NIBIRU is on from its first message: the fan's map shows the queues from then on.
+    this.sim.useAppInfo(true);
     this.sim.launch({
       id: variant.id,
       kind: variant.kind,
       from: variant.from,
       to: variant.to,
+      destinations: variant.destinations.map((d) => ({ to: d.to, toWaitMin: d.waitMin, maxAccepted: d.maxAccepted })),
       points: variant.points,
       fromWaitMin: variant.fromWaitMin,
       toWaitMin: variant.toWaitMin,
@@ -86,6 +94,7 @@ export class Director {
       kind: variant.kind,
       from: variant.from,
       to: variant.to,
+      destinations: variant.destinations.map((d) => ({ to: d.to, waitMin: d.waitMin, walkMin: d.walkMin, products: [...d.products] })),
       title: choice.title,
       text: choice.text,
       reason: choice.reason,
@@ -102,6 +111,8 @@ export class Director {
       accepted: 0,
       arrived: 0,
       pointsGiven: 0,
+      promisedMin: 0,
+      waitedMin: 0,
     };
     this.interventions.push(intervention);
     return intervention;
@@ -137,6 +148,8 @@ export class Director {
       i.accepted = s.accepted;
       i.arrived = s.arrived;
       i.pointsGiven = s.points;
+      i.promisedMin = s.promisedMin;
+      i.waitedMin = s.waitedMin;
       if (i.status === "active" && !s.active) {
         i.status = "expired";
         i.endReason = "a expirat";

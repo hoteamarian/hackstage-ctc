@@ -117,13 +117,15 @@ function InterventionRow({ intervention: i }: { intervention: Intervention }) {
 function Title({ intervention: i }: { intervention: Intervention }) {
   const from = i.from ? ZONE_BY_ID[i.from].name : null;
   const to = i.to ? ZONE_BY_ID[i.to].name : null;
+  // A pont may send people to several places at once: all of them, best first.
+  const places = i.destinations.length > 0 ? i.destinations.map((d) => ZONE_BY_ID[d.to].name).join(", ") : to;
   if (i.kind === "quest") return <p className="font-semibold">Quest la {to}</p>;
   if (i.kind === "pont-timp") return <p className="font-semibold">Pont de revenire la {from}</p>;
   return (
     <p className="flex flex-wrap items-center gap-x-2 font-semibold">
       <span>Pont {from}</span>
       <ArrowRight aria-label="spre" className="size-4 shrink-0" />
-      <span>{to}</span>
+      <span>{places}</span>
     </p>
   );
 }

@@ -12,7 +12,8 @@ import { setPlaying, type Variant } from "./planner";
 import { MAX_VARIANTS, PONT_POINTS, QUEST_POINTS } from "./rules";
 import { templateDecision, type Decision } from "./templates";
 
-export const MODEL = "claude-opus-5-5";
+/** Haiku: the cheapest and fastest model, enough to choose among a few variants and word a short message. */
+export const MODEL = "claude-haiku-5-5";
 /** Everything within 8 seconds, with no retries: the SDK's default 2 retries would go past it. */
 export const TIME_LIMIT_MS = 8_000;
 
@@ -29,6 +30,18 @@ const variantSchema = z
     kind: z.enum(["pont", "pont-timp", "quest"]),
     from: zoneId.nullable(),
     to: zoneId.nullable(),
+    destinations: z
+      .array(
+        z.object({
+          to: zoneId,
+          waitMin: z.number().min(0).max(240),
+          walkMin: z.number().min(0).max(120),
+          gainMin: z.number().max(240),
+          products: z.array(z.enum(["food", "drink"])).min(1).max(2),
+          maxAccepted: z.number().min(0),
+        }),
+      )
+      .max(3),
     points: z.number().int(),
     perk: z.string().max(120).nullable(),
     catalogId: z.string().max(80).nullable(),
@@ -45,7 +58,7 @@ const variantSchema = z
     facts: z.array(fact).min(1).max(8),
   })
   .refine((v) => {
-    if (v.kind === "pont") return v.from !== null && v.to !== null && v.points >= PONT_POINTS[0] && v.points <= PONT_POINTS[1];
+    if (v.kind === "pont") return v.from !== null && v.to !== null && v.destinations.length >= 1 && v.points >= PONT_POINTS[0] && v.points <= PONT_POINTS[1];
     if (v.kind === "quest") return v.to !== null && v.points >= QUEST_POINTS[0] && v.points <= QUEST_POINTS[1];
     return v.from !== null && v.points === 0;
   }, "punctele sau zonele nu se potrivesc cu felul intervenției");
@@ -73,7 +86,7 @@ export type QuestRequest = z.infer<typeof questRequestSchema>;
 // The prompt.
 
 const SYSTEM = `Ești NIBIRU AI, asistentul echipei care organizează festivalul NIBIRU. Primești situația festivalului la un minut dat și câteva variante de mesaj, calculate de planificator din cozi, ocupare și program:
-- „pont”: celor care stau la o coadă lungă le spui unde găsesc același lucru cu o coadă mai scurtă;
+- „pont”: celor care stau la o coadă lungă sau se îndreaptă spre ea le spui unde găsesc același lucru cu o coadă mai scurtă; un pont poate avea 1–3 destinații, fiecare cu ce vinde și cât se așteaptă acolo;
 - „pont-timp”: când nu e loc mai liber în altă parte, le spui când scade coada;
 - „quest”: celor care se plimbă în apropiere le propui o scenă sau un stand aproape gol.
 
@@ -84,7 +97,7 @@ Alege o singură variantă: pe cea care ajută cel mai mult oamenii și festival
 
 Fanul ajunge la fața locului și vede singur cum stau lucrurile, deci folosește doar faptele variantei alese: nu inventa cozi, distanțe, artiști sau oferte. Punctele le stabilește festivalul; dacă le pomenești, scrie exact numărul din fapte.
 
-Mesajul ajunge la toți cei din zonă, iar fiecare decide singur dacă i se potrivește. Când un pont duce spre un loc care vinde doar o parte din ce se vinde la coada de unde pleacă (de pildă doar băuturi, de la o coadă de mâncare), spune în titlu sau în text ce găsește omul acolo, ca să nu pornească degeaba cine caută altceva.
+Mesajul ajunge la toți cei din coadă și la cei care vin spre ea, iar fiecare decide singur dacă i se potrivește. Când pontul are mai multe destinații, numește-le pe toate, fiecare cu ce vinde (mâncare, băuturi), ca fiecare om să aleagă locul potrivit pentru el. Când un pont duce spre un loc care vinde doar o parte din ce se vinde la coada de unde pleacă (de pildă doar băuturi, de la o coadă de mâncare), spune în titlu sau în text ce găsește omul acolo, ca să nu pornească degeaba cine caută altceva.
 
 Tonul e calm și prietenos, fără presiune: fără „grăbește-te” sau „ultima șansă”, fără majuscule de accent și fără emoji. Omul alege singur dacă vine. Scrie în română corectă, cu ș și ț cu virgulă; după numere: 1 punct, 2–19 puncte, 20 de puncte și peste.`;
 
@@ -105,7 +118,7 @@ export function promptFor(req: QuestRequest): string {
     id: v.id,
     fel: kindName[v.kind],
     ...(v.from ? { de_la: ZONE_BY_ID[v.from].name } : {}),
-    ...(v.to ? { spre: ZONE_BY_ID[v.to].name } : {}),
+    ...(v.destinations.length > 1 ? { spre: v.destinations.map((d) => ZONE_BY_ID[d.to].name) } : v.to ? { spre: ZONE_BY_ID[v.to].name } : {}),
     puncte: v.points,
     fapte: v.facts,
   }));
@@ -151,9 +164,7 @@ export async function decide(req: QuestRequest, ask: Ask | null, timeLimitMs: nu
       {
         model: MODEL,
         max_tokens: 2048,
-        // On a policy decline the API answers with the model it chooses for that case, in the same call.
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
+        // Haiku has no server-side fallback: a refusal comes back as stop_reason "refusal" and the template answers.
         output_config: { effort: "low", format: betaZodOutputFormat(schema) },
         system: SYSTEM,
         messages: [{ role: "user", content: promptFor(req) }],

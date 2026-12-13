@@ -3,6 +3,7 @@
  * Only arithmetic and square roots, so every engine computes the same numbers.
  */
 import { MAP_HEIGHT_M, MAP_WIDTH_M } from "@/data/map";
+import { WALK_M_PER_MIN } from "./params";
 import type { Rng } from "./random";
 
 export const M_PER_PCT_X = MAP_WIDTH_M / 100;
@@ -14,14 +15,18 @@ export function distM(ax: number, ay: number, bx: number, by: number): number {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
-/** Minutes on foot at 1,2 m/s, for meters actually walked (along the walkways: src/sim/walkways.ts, routeMeters). */
+/** Minutes on foot at the planner's pace (WALK_M_PER_MIN), for meters actually walked (along the walkways: src/sim/walkways.ts, routeMeters). */
 export function walkMin(meters: number): number {
-  return meters / 72;
+  return meters / WALK_M_PER_MIN;
 }
 
-/** How far people spread around a zone's center, from its capacity: 8 m at a bar, up to 60 m at the Arena. */
+/**
+ * How far people spread around a zone's center, from its capacity: the circle that holds it at 2 people/m², the
+ * planning density of standing crowds (UK guidance, G. K. Still). NIBIRU Arena's 30.000 need ~69 m; at least 8 m.
+ * 2π as a literal: only arithmetic and square roots in the simulator.
+ */
 export function zoneRadiusM(capacity: number): number {
-  return Math.min(60, Math.max(8, Math.sqrt(capacity) * 0.5));
+  return Math.max(8, Math.sqrt(capacity / (2 * 6.283185307179586)));
 }
 
 /** A random point within radiusM of (cx, cy), by rejection sampling (no trigonometry), kept on the map. */

@@ -13,11 +13,17 @@ export interface SeenZone {
   waitMin: number | null;
 }
 
-/** What happened in one of the two nights: each zone, and those who gave up a queue so far tonight. */
+/** What happened in one of the two nights: each zone, those who gave up a queue so far tonight, and how long buyers waited. */
 export interface NightSide {
   zones: Record<ZoneId, { load: number; waitMin: number | null; queued: number }>;
-  /** Visitors who saw a queue and left without buying, since the night began. */
+  /** Visitors who left a queue without buying, once each time they were hungry or thirsty, since the night began. */
   gaveUp: number;
+  /** Lei those visitors would have spent then (many buy later: not revenue lost), and the lei actually taken. */
+  lostLei: number;
+  revenueLei: number;
+  /** Visitors served at food and drink since the night began, and their minutes of queue, summed. */
+  served: number;
+  waitedMin: number;
 }
 
 export interface MinuteRow {
@@ -36,8 +42,16 @@ export function sideOf(sim: Sim): NightSide {
     const t = truth.zones[z.id];
     zones[z.id] = { load: t.load, waitMin: t.waitMin, queued: t.queued };
   }
-  const gaveUp = Object.values(sim.stats()).reduce((n, s) => n + s.lost, 0);
-  return { zones, gaveUp };
+  const stats = Object.values(sim.stats());
+  const waits = sim.waits();
+  return {
+    zones,
+    gaveUp: stats.reduce((n, s) => n + s.lost, 0),
+    lostLei: stats.reduce((n, s) => n + s.lostRevenue, 0) / 100,
+    revenueLei: stats.reduce((n, s) => n + s.revenue, 0) / 100,
+    served: waits.served,
+    waitedMin: waits.minutes,
+  };
 }
 
 /**

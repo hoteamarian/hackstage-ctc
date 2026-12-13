@@ -130,12 +130,13 @@ interface CatalogEntry {
 - tonul NIBIRU, fără presiune („ultima șansă!”).
 
 **Apelul,** verificat în SDK-ul instalat (`@anthropic-ai/sdk` 1.14.0):
-- `client.beta.messages.parse({ model: "claude-opus-5-5", max_tokens: 2048, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", output_config: { effort: "low", format: betaZodOutputFormat(schema) }, system, messages })`, din `@anthropic-ai/sdk/helpers/beta/zod`;
+- `client.beta.messages.parse({ model: "claude-haiku-5-5", max_tokens: 2048, output_config: { effort: "low", format: betaZodOutputFormat(schema) }, system, messages })`, din `@anthropic-ai/sdk/helpers/beta/zod`;
 - schema răspunsului se face pentru fiecare cerere: `variantId` e un `enum` cu id-urile trimise, deci Claude nu poate alege altceva;
 - SDK-ul aruncă o eroare dacă răspunsul nu respectă schema; o prindem și pornim șablonul;
 - se verifică `stop_reason`: `refusal` și `max_tokens` duc la șablon;
-- pe Opus 5.5 gândirea e mereu pornită, iar `effort: "low"` e cel mai rapid. `max_tokens` e 2048, nu 1024, pentru că gândirea intră în el;
-- la refuz, API-ul încearcă singur, în același apel, modelul ales pentru acel caz (`fallbacks: "default"`).
+- modelul e Haiku 5.5 (13 decembrie, în locul lui Opus 5.5), cel mai ieftin și cel mai rapid, destul pentru a alege dintre câteva variante și a scrie un mesaj scurt;
+- pe Haiku 5.5 gândirea e pornită implicit, iar `effort: "low"` e cel mai rapid. `max_tokens` e 2048, nu 1024, pentru că gândirea intră în el;
+- Haiku 5.5 nu are `fallbacks` pe server: la refuz răspunsul vine cu `stop_reason: "refusal"` și pornește șablonul.
 
 **Codul:** `src/quests/claude.ts` (cererea, promptul, verificările, `decide`), `src/app/api/quest/route.ts` (ruta) și `src/quests/ask.ts` (pagina: trimite cererea și pornește șablonul dacă nu e rețea).
 
@@ -276,7 +277,7 @@ Pragurile testelor sunt puse sub cifrele măsurate pe toate cele 6 seed-uri, nu 
 - **Sponsorii nu au mai multe plăți,** pentru că în catalog nu e încă nicio ofertă de sponsor. Vine cu lista lui Sebi.
 
 **Ruta Claude** (`test/quest-route.test.ts`), cu clientul simulat, fără nicio cerere reală:
-- cererea: Opus 5.5, `effort: "low"`, `fallbacks: "default"` cu beta-ul lui, fără reîncercări, cu limită de timp;
+- cererea: Haiku 5.5, `effort: "low"`, fără `fallbacks` (Haiku nu le are), fără reîncercări, cu limită de timp;
 - Claude primește doar variantele, cu id-urile și faptele lor, iar schema răspunsului permite doar id-urile trimise;
 - răspunsul bun e păstrat, inclusiv când alege altă variantă decât prima;
 - un id necunoscut, un text prea lung, eroarea de validare a SDK-ului, alte puncte, un refuz, un răspuns tăiat, o eroare, lipsa cheii și depășirea timpului duc toate la șablon;

@@ -23,6 +23,7 @@ const pont: Variant = {
   kind: "pont",
   from: "food-corner",
   to: "beraria",
+  destinations: [{ to: "beraria", waitMin: 4, walkMin: 5, gainMin: 12, products: ["food", "drink"], maxAccepted: 300 }],
   points: 42,
   perk: null,
   catalogId: null,
@@ -66,11 +67,13 @@ const answering = (parsed_output: unknown, stop_reason: string = "end_turn"): As
 const good = { variantId: pont.id, title: "Coadă scurtă la Berăria", text: "La Berăria se așteaptă 4 min. Primești 42 de puncte când plătești acolo.", reason: "Câștigă 12 min." };
 
 describe("the call", () => {
-  it("asks Opus 5.5 at low effort, with the default fallback on a refusal, no retries and a time limit", async () => {
+  it("asks Haiku 5.5 at low effort, without a server-side fallback (Haiku has none), no retries and a time limit", async () => {
     const ask = vi.fn(answering(good));
     await decide(request, ask);
     const [params, options] = ask.mock.calls[0];
-    expect(params).toMatchObject({ model: "claude-opus-5-5", fallbacks: "default", betas: ["server-side-fallback-2026-07-01"] });
+    expect(params).toMatchObject({ model: "claude-haiku-5-5" });
+    expect(params).not.toHaveProperty("fallbacks");
+    expect(params).not.toHaveProperty("betas");
     expect(params.output_config?.effort).toBe("low");
     expect(params.output_config?.format?.type).toBe("json_schema");
     expect(options.maxRetries).toBe(0);

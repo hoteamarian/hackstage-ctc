@@ -1,7 +1,7 @@
 import type { PinCategory } from "./map";
 
 /**
- * Locațiile demo de pe hartă (25): 17 zone simulate (zone: true, cu aceleași id-uri în zones.ts) + 8 puncte doar pe hartă.
+ * Locațiile demo de pe hartă (26): 18 zone simulate (zone: true, cu aceleași id-uri în zones.ts) + 8 puncte doar pe hartă.
  * `code` = litera din legenda hărții oficiale. Sponsorii și barurile au nume inventate.
  */
 export interface CatalogItem {
@@ -25,6 +25,8 @@ export const MAP_CATALOG: CatalogItem[] = [
   { id: "muzeul-planetelor", name: "Muzeul Planetelor", category: "experience", label: "G", code: "G", zone: true },
   { id: "roata", name: "Roata panoramică", category: "experience", label: "H", code: "H", zone: false },
   { id: "food-corner", name: "Food Corner", category: "food", label: "FC", zone: true },
+  // Zona de mâncare și băuturi lângă Arena (simularea realistă, docs/SIMULARE-REALISTA.md): poziție aleasă de noi, de confirmat cu Sebi.
+  { id: "terasa-arena", name: "Terasa Arena", category: "food", label: "TA", zone: true },
   { id: "promenada", name: "Promenada și Fashion Street", category: "experience", label: "PR", zone: true },
   { id: "sponsor-1", name: "Stand Orbit Cola", category: "sponsor", label: "S1", zone: true },
   { id: "sponsor-2", name: "Stand Nova Bank", category: "sponsor", label: "S2", zone: true },
