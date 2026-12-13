@@ -1,8 +1,8 @@
-/** The alerts on Live (src/night/alerts.ts): each rule appears at its threshold and after its duration, and goes. */
+/** The alerts on Live (src/night/alerts.ts): long queues only, after QUEUE_FOR_MIN minutes, each with what NIBIRU does. */
 import { describe, expect, it } from "vitest";
 import { hm, ZONES, type ZoneId } from "@/data/zones";
 import type { MinuteRow, NightSide } from "@/night/history";
-import { alerts, FULL_FOR_MIN, MAX_ALERTS, RISING_FOR } from "@/night/alerts";
+import { alerts, MAX_ALERTS, QUEUE_FOR_MIN } from "@/night/alerts";
 import type { Intervention } from "@/store/festival";
 
 const side = (): NightSide => {
@@ -15,18 +15,20 @@ const side = (): NightSide => {
 function row(minute: number, over: Partial<Record<ZoneId, { load?: number; waitMin?: number | null }>> = {}): MinuteRow {
   const seen = {} as MinuteRow["seen"];
   for (const z of ZONES) seen[z.id] = { load: over[z.id]?.load ?? 0.5, waitMin: over[z.id]?.waitMin ?? null };
-  return { minute, people: 20_000, seen, with: side(), without: side() };
+  return { minute, people: 40_000, seen, with: side(), without: side() };
 }
 
 const night = (minutes: number, at: (k: number) => Partial<Record<ZoneId, { load?: number; waitMin?: number | null }>>) =>
-  Array.from({ length: minutes }, (_, k) => row(hm(22, 40) + k, at(k)));
+  Array.from({ length: minutes }, (_, k) => row(hm(22, 10) + k, at(k)));
 
-const pont = (from: ZoneId, to: ZoneId): Intervention => ({
-  id: `pont:${from}>${to}@1`,
+const pont = (sources: ZoneId[], to: ZoneId[]): Intervention => ({
+  id: `pont:${sources[0]}>${to.join("+")}@1`,
   kind: "pont",
-  from,
-  to,
-  destinations: [{ to, waitMin: 0, walkMin: 2, products: ["drink"] }],
+  from: sources[0],
+  sources,
+  to: to[0],
+  destinations: to.map((id) => ({ to: id, waitMin: 0, walkMin: 4 })),
+  fromWaitMin: 30,
   title: "",
   text: "",
   reason: "",
@@ -48,37 +50,31 @@ const pont = (from: ZoneId, to: ZoneId): Intervention => ({
 });
 
 describe("alerts", () => {
-  it("tells a zone full only after it stayed over 85% for 5 minutes, and stops when it falls under", () => {
-    const four = night(10, (k) => (k >= 6 ? { "food-corner": { load: 0.9 } } : {}));
-    expect(alerts(four, []).some((a) => a.kind === "full")).toBe(false);
-    const five = night(10, (k) => (k >= 5 ? { "food-corner": { load: 0.9 } } : {}));
-    expect(alerts(five, [])).toContainEqual(expect.objectContaining({ kind: "full", zone: "food-corner", title: `Food Corner peste 85% în ultimele ${FULL_FOR_MIN} min` }));
-    const fell = [...five, row(hm(22, 50), { "food-corner": { load: 0.8 } })];
-    expect(alerts(fell, []).some((a) => a.kind === "full")).toBe(false);
+  it("tells a queue of 15 minutes or more once it lasted QUEUE_FOR_MIN minutes, and stops when it drops", () => {
+    const short = night(6, (k) => (k >= 6 - QUEUE_FOR_MIN + 1 ? { "bar-7": { waitMin: 20 } } : {}));
+    expect(alerts(short, [])).toEqual([]);
+    const long = night(6, (k) => (k >= 6 - QUEUE_FOR_MIN ? { "bar-7": { waitMin: 15 + k } } : {}));
+    expect(alerts(long, [])).toEqual([expect.objectContaining({ zone: "bar-7", title: "Coadă de 20 min la Bar Arena 4" })]);
+    expect(alerts([...long, row(hm(22, 16), { "bar-7": { waitMin: 14 } })], [])).toEqual([]);
   });
 
-  it("tells a long queue that keeps rising, with where it came from", () => {
-    const rising = night(6, (k) => ({ beraria: { waitMin: [5, 8, 12, 16, 20, 25][k] } }));
-    expect(alerts(rising, [])).toContainEqual(expect.objectContaining({ kind: "rising", zone: "beraria", title: `Coada la Berăria NIBIRU: 12 → 25 min în ultimele ${RISING_FOR} min` }));
-    const flat = night(6, (k) => ({ beraria: { waitMin: [5, 8, 20, 25, 25, 25][k] } }));
-    expect(alerts(flat, []).some((a) => a.kind === "rising")).toBe(false);
+  it("tells nothing about full zones or empty stages: only queues", () => {
+    const rows = night(10, () => ({ "the-fool": { load: 1 }, arena: { load: 1 }, "central-stage": { load: 0.02 } }));
+    expect(alerts(rows, [])).toEqual([]);
   });
 
-  it("tells an almost empty stage while a set plays there", () => {
-    const rows = night(25, (k) => (k >= 21 ? { "central-stage": { load: 0.09 } } : {}));
-    expect(rows.at(-1)!.minute).toBe(hm(23, 4));
-    expect(alerts(rows, [])).toContainEqual(expect.objectContaining({ kind: "empty-set", zone: "central-stage", title: "NIBIRU Central Stage goală (9%) cât cântă Trupa Apogeu" }));
-  });
-
-  it("says what NIBIRU does at the zone, or that nothing runs there", () => {
-    const rows = night(10, (k) => (k >= 5 ? { "food-corner": { load: 0.9 }, beraria: { load: 0.95 } } : {}));
-    const found = alerts(rows, [pont("food-corner", "bar-2")]);
-    expect(found.find((a) => a.zone === "food-corner")?.action).toBe("Pont activ spre Bar Central");
+  it("says where the pont sends the people of the queue, or that nothing runs there", () => {
+    const rows = night(5, () => ({ "bar-7": { waitMin: 30 }, beraria: { waitMin: 18 } }));
+    const found = alerts(rows, [pont(["terasa-arena", "bar-7"], ["bar-2", "food-corner"])]);
+    expect(found.find((a) => a.zone === "bar-7")?.action).toBe("Pont activ: Bar Central, Food Corner");
     expect(found.find((a) => a.zone === "beraria")?.action).toBe("Nicio intervenție");
   });
 
-  it("shows at most four", () => {
-    const rows = night(10, (k) => (k >= 5 ? Object.fromEntries(ZONES.map((z) => [z.id, { load: 0.95 }])) : {}));
-    expect(alerts(rows, [])).toHaveLength(MAX_ALERTS);
+  it("shows at most four, the longest first", () => {
+    const ids: ZoneId[] = ["bar-5", "bar-6", "bar-7", "bar-8", "bar-9", "bar-10"];
+    const rows = night(5, () => Object.fromEntries(ids.map((id, k) => [id, { waitMin: 20 + k }])));
+    const found = alerts(rows, []);
+    expect(found).toHaveLength(MAX_ALERTS);
+    expect(found.map((a) => a.zone)).toEqual(["bar-10", "bar-9", "bar-8", "bar-7"]);
   });
 });

@@ -3,8 +3,22 @@
  * "Minutes over" counts rows, so a zone over the threshold for 6 rows was over it for 6 minutes.
  */
 import { FULL_ABOVE } from "@/lib/heat";
-import { ZONES, type ZoneId } from "@/data/zones";
+import { POINTS, ZONES, type ZoneId } from "@/data/zones";
+import { ARENA_BARS } from "@/quests/rules";
 import type { MinuteRow, NightSide } from "./history";
+
+/** Tills of each place by the Arena: its queues are averaged by them, as a newcomer meets them. */
+const ARENA_TILLS = ARENA_BARS.map((z) => POINTS.filter((p) => p.zoneId === z).reduce((n, p) => n + p.tills, 0));
+
+/** The queue by the Arena in one night, in minutes: its places' waits averaged by their tills. */
+export function arenaQueue(side: NightSide): number {
+  return ARENA_BARS.reduce((n, z, k) => n + (side.zones[z].waitMin ?? 0) * ARENA_TILLS[k], 0) / ARENA_TILLS.reduce((a, b) => a + b, 0);
+}
+
+/** The longest queue at the places by the Arena, in one night, in minutes. */
+export function arenaLongest(side: NightSide): number {
+  return Math.max(...ARENA_BARS.map((z) => side.zones[z].waitMin ?? 0));
+}
 
 /** The zones counted for "in the red": not the entrances, crowded by design when the gates open. */
 export const COUNTED: ZoneId[] = ZONES.filter((z) => z.kind !== "entrance").map((z) => z.id);
@@ -66,34 +80,26 @@ export interface Pair {
   without: number;
 }
 
-/** "With and without NIBIRU", from the first intervention to the last row (docs/DASHBOARD.md, section 6). */
+/**
+ * "With and without NIBIRU" (docs/SCENARIU-CONCERT.md): the same simulated night run twice with the same people, from
+ * the first pont or quest to the last row. What it shows: the queue by the Arena, the hours not spent in queues, the
+ * give-ups and the takings.
+ */
 export interface Comparison {
   since: number;
-  /** Zone-minutes over the threshold, all counted zones. */
-  redMinutes: Pair;
+  /** The queue by the Arena: now, its average over the window, and its longest. In minutes. */
+  arenaQueueNow: Pair;
+  arenaQueueAvg: Pair;
+  arenaQueuePeak: Pair;
   /** Hours spent in queues, all fans together. */
   queueHours: Pair;
-  /** The average wait of those who bought food or a drink, in minutes (docs/SIMULARE-REALISTA.md, faza A). */
-  waitAvg: Pair;
-  /** Visitors who left a queue without buying (once each time they were hungry or thirsty), and the lei lost. */
+  /** Visitors who left a queue without buying (once each time they were hungry or thirsty). */
   gaveUp: Pair;
-  lostLei: Pair;
-  /** Lei taken at every till: the revenue a pont really recovers (those who gave up often buy later anyway). */
+  /** Lei taken at every till. */
   revenueLei: Pair;
-  /** Central Stage's highest crowd, as a share of capacity. */
-  centralPeak: Pair;
-  /** Per zone, the minutes over the threshold, for the zones that went over in either night. */
-  redByZone: { zone: ZoneId; with: number; without: number }[];
 }
 
-const red = (side: NightSide) => COUNTED.reduce((n, z) => n + (side.zones[z].load > FULL_ABOVE ? 1 : 0), 0);
 const queued = (side: NightSide) => COUNTED.reduce((n, z) => n + side.zones[z].queued, 0);
-
-/** The average wait of those served between two rows of one night, in minutes; 0 when nobody was served. */
-export function averageWait(start: NightSide, end: NightSide): number {
-  const served = end.served - start.served;
-  return served > 0 ? (end.waitedMin - start.waitedMin) / served : 0;
-}
 
 /** The comparison from the minute of the first intervention; null before there is one. */
 export function compare(rows: readonly MinuteRow[], since: number | null): Comparison | null {
@@ -102,27 +108,27 @@ export function compare(rows: readonly MinuteRow[], since: number | null): Compa
   if (after.length === 0) return null;
   const start = after[0];
   const end = after[after.length - 1];
-  const sum = (f: (row: MinuteRow) => number) => after.reduce((n, r) => n + f(r), 0);
-  const top = (f: (row: MinuteRow) => number) => after.reduce((m, r) => Math.max(m, f(r)), 0);
-  const redByZone = COUNTED.map((zone) => ({
-    zone,
-    with: after.filter((r) => r.with.zones[zone].load > FULL_ABOVE).length,
-    without: after.filter((r) => r.without.zones[zone].load > FULL_ABOVE).length,
-  })).filter((z) => z.with > 0 || z.without > 0);
+  const pair = (f: (side: NightSide) => number): Pair => ({ with: f(end.with), without: f(end.without) });
+  const sum = (f: (side: NightSide) => number): Pair => ({ with: after.reduce((n, r) => n + f(r.with), 0), without: after.reduce((n, r) => n + f(r.without), 0) });
+  const top = (f: (side: NightSide) => number): Pair => ({ with: Math.max(...after.map((r) => f(r.with))), without: Math.max(...after.map((r) => f(r.without))) });
+  const avg = sum(arenaQueue);
+  const hours = sum(queued);
   return {
     since,
-    redMinutes: { with: sum((r) => red(r.with)), without: sum((r) => red(r.without)) },
-    queueHours: { with: sum((r) => queued(r.with)) / 60, without: sum((r) => queued(r.without)) / 60 },
-    waitAvg: { with: averageWait(start.with, end.with), without: averageWait(start.without, end.without) },
+    arenaQueueNow: pair(arenaQueue),
+    arenaQueueAvg: { with: avg.with / after.length, without: avg.without / after.length },
+    arenaQueuePeak: top(arenaLongest),
+    queueHours: { with: hours.with / 60, without: hours.without / 60 },
     gaveUp: { with: end.with.gaveUp - start.with.gaveUp, without: end.without.gaveUp - start.without.gaveUp },
-    lostLei: { with: end.with.lostLei - start.with.lostLei, without: end.without.lostLei - start.without.lostLei },
     revenueLei: { with: end.with.revenueLei - start.with.revenueLei, without: end.without.revenueLei - start.without.revenueLei },
-    centralPeak: { with: top((r) => r.with.zones["central-stage"].load), without: top((r) => r.without.zones["central-stage"].load) },
-    redByZone,
   };
 }
 
-/** All fans in queues at that minute, in one night: the second chart of the comparison. */
-export function peopleQueued(side: NightSide): number {
-  return queued(side);
+/** What the ponts and quests did: visitors moved to a place with room, their average wait there, visits to the sponsors. */
+export function moved(interventions: readonly { kind: string; arrived: number; waitedMin: number }[]) {
+  const ponts = interventions.filter((i) => i.kind === "pont");
+  const people = ponts.reduce((n, i) => n + i.arrived, 0);
+  const waited = ponts.reduce((n, i) => n + i.waitedMin, 0);
+  const sponsors = interventions.filter((i) => i.kind === "quest").reduce((n, i) => n + i.arrived, 0);
+  return { people, waitMin: people > 0 ? waited / people : 0, sponsors };
 }

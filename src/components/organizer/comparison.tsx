@@ -1,18 +1,15 @@
 "use client";
 
 import { useMemo } from "react";
-import { Dumbbell } from "@/components/charts/dumbbell";
 import { LineChart } from "@/components/charts/line-chart";
-import { ZONE_BY_ID } from "@/data/zones";
 import { count, festivalClock, num } from "@/lib/format";
-import { FULL_ABOVE } from "@/lib/heat";
-import { compare, peopleQueued, type Pair } from "@/night/metrics";
+import { arenaQueue, compare, moved, type Pair } from "@/night/metrics";
+import { QUEST_FROM_LOAD, QUEST_TARGET_MAX_LOAD } from "@/quests/rules";
 import * as P from "@/sim/params";
 import { useFestival } from "@/store/festival";
 import { useNight } from "@/store/night";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
-const minutes = (v: number) => `${num(Math.round(v))} min`;
 
 /**
  * How a figure is shown: the whole number printed and its unit. Differences are taken between the numbers as printed,
@@ -27,121 +24,84 @@ interface Measure {
 const MINUTES: Measure = { shown: Math.round, format: (n) => `${num(n)} min` };
 const HOURS: Measure = { shown: Math.round, format: (n) => count(n, "oră", "ore") };
 const COUNT: Measure = { shown: Math.round, format: num };
-const SHARE: Measure = { shown: (v) => Math.round(v * 100), format: (n) => `${n}%`, points: true };
+const LEI: Measure = { shown: Math.round, format: (n) => `${num(n)} lei` };
 
 /** The two nights' names, the same on every figure, line and legend (docs/EDITORIAL-DASHBOARD.md, glossary). */
-const WITH = "Cu intervenții";
-const WITHOUT = "Fără intervenții";
+const WITH = "Cu optimizare";
+const WITHOUT = "Fără optimizare";
 
 /** Below these a difference is shown in gray, too small to call (docs/EDITORIAL-DASHBOARD.md, rule 12). */
 const RELEVANT_SHARE = 0.03;
 const RELEVANT_POINTS = 0.02;
 
 /** The estimate's accuracy, as measured on six nights (test/accuracy.test.ts). */
-const ACCURACY = { loadPoints: 15, waitMin: 5, share: 0.9 };
+const ACCURACY = { loadPoints: 15, waitMin: 5, share: 0.9, smallBarWaitMin: 8, smallBarShare: 0.85 };
+
+/** The median of the patience table, scaled (src/sim/params.ts): what "răbdarea" means in the assumptions. */
+const PATIENCE_MEDIAN_MIN = Math.round(((P.PATIENCE_QUANTILES_MIN[9] + P.PATIENCE_QUANTILES_MIN[10]) / 2) * P.PATIENCE_SCALE);
 
 /**
- * "Cu și fără intervenții" (docs/DASHBOARD.md, section 6): the same simulated night run twice with the same people,
- * once with ponts and quests and once without. Four figures with their difference, two charts over the night with
- * titles computed from the same figures, the time over 85% by zone, and the assumptions as parameters.
+ * "Cu și fără optimizare" (docs/SCENARIU-CONCERT.md): the same simulated night run twice with the same people, once with
+ * ponts and quests and once without. The result as a title, four figures with their difference, the queue by the Arena
+ * over the night, what the ponts and quests did, and the assumptions.
  */
 export function Comparison() {
   const rows = useNight((s) => s.rows);
   const since = useNight((s) => s.firstIntervention);
   const interventions = useFestival((s) => s.interventions);
   const result = useMemo(() => compare(rows, since), [rows, since]);
-  const points = interventions.reduce((n, i) => n + i.pointsGiven, 0);
+  const done = moved(interventions);
 
   if (!result || since === null) return <p className="mt-3 text-muted-foreground">Nicio intervenție încă.</p>;
 
   const xs = rows.map((r) => r.minute);
   const last = xs[xs.length - 1];
-  const marker = { x: since, label: `Prima intervenție (${festivalClock(since)})` };
-  // The zones whose time over 85% changed, the biggest change first; the others are named in one line.
-  const red = result.redByZone.filter((r) => r.with !== r.without).sort((a, b) => Math.abs(b.without - b.with) - Math.abs(a.without - a.with));
-  const unchanged = result.redByZone.filter((r) => r.with === r.without).map((r) => ZONE_BY_ID[r.zone].name);
-  const shortened = result.redByZone.filter((r) => r.with < r.without).length;
-  const redMax = Math.max(1, ...red.flatMap((r) => [r.with, r.without]));
-  const queuedWith = rows.map((r) => peopleQueued(r.with));
-  const queuedWithout = rows.map((r) => peopleQueued(r.without));
+  const marker = { x: since, label: `Primul pont (${festivalClock(since)})` };
 
   return (
     <div className="mt-3">
-      <p className="max-w-3xl text-muted-foreground">Fără intervenții înseamnă aceeași seară simulată cu aceleași persoane, dar fără ponturi și quest-uri.</p>
+      <p className="text-h3 max-w-3xl">{headline(result.arenaQueueAvg)}</p>
+      <p className="mt-2 max-w-3xl text-muted-foreground">Fără optimizare înseamnă aceeași seară simulată cu aceleași persoane, dar fără ponturi și quest-uri.</p>
       <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-        Valori simulate de la prima intervenție ({festivalClock(since)}) până la {festivalClock(last)}.
+        Valori simulate de la primul pont ({festivalClock(since)}) până la {festivalClock(last)}.
       </p>
 
       <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-separator py-6 lg:grid-cols-4">
-        <Figure label="Așteptare medie la mâncare și băuturi" pair={result.waitAvg} measure={MINUTES} better="lower" />
-        <Figure label="Timp total la coadă" pair={result.queueHours} measure={HOURS} better="lower" />
+        <Figure label="Coada medie lângă Arena" pair={result.arenaQueueAvg} measure={MINUTES} better="lower" />
+        <Figure label="Timp total la cozi" pair={result.queueHours} measure={HOURS} better="lower" />
         <Figure label="Renunțări la coadă" pair={result.gaveUp} measure={COUNT} better="lower" />
-        <Figure label="Vârf la Central Stage" pair={result.centralPeak} measure={SHARE} better="higher" />
+        <Figure label="Încasări" pair={result.revenueLei} measure={LEI} better="higher" />
       </dl>
       <p className="mt-3 text-sm text-muted-foreground tabular-nums">
-        Încasări: {num(Math.round(result.revenueLei.without))} lei fără intervenții, {num(Math.round(result.revenueLei.with))} lei cu ele. Puncte acordate:{" "}
-        {num(points)}
+        {count(done.people, "persoană mutată", "persoane mutate")} la baruri libere, cu o așteptare medie de {Math.round(done.waitMin)} min acolo.{" "}
+        {count(done.sponsors, "vizită", "vizite")} la standurile sponsorilor prin quest-uri.
       </p>
 
-      <div className="mt-10 grid gap-10 xl:grid-cols-2">
+      <div className="mt-10 max-w-3xl">
         <LineChart
-          title={centralTitle(result.centralPeak)}
-          subtitle="Ocupare (% din capacitate)"
+          title={chartTitle(result.arenaQueueNow)}
+          subtitle="Coada medie la barurile de lângă Arena (min)"
           xs={xs}
           series={[
-            { name: WITHOUT, values: rows.map((r) => r.without.zones["central-stage"].load), tone: "context" },
-            { name: WITH, values: rows.map((r) => r.with.zones["central-stage"].load), tone: "story" },
+            { name: WITHOUT, values: rows.map((r) => arenaQueue(r.without)), tone: "context" },
+            { name: WITH, values: rows.map((r) => arenaQueue(r.with)), tone: "story" },
           ]}
-          yMax={Math.max(0.5, ...rows.map((r) => Math.max(r.with.zones["central-stage"].load, r.without.zones["central-stage"].load)))}
-          format={pct}
-          marker={marker}
-        />
-        <LineChart
-          title={queueTitle(result.queueHours)}
-          subtitle="Persoane la coadă în tot festivalul"
-          xs={xs}
-          series={[
-            { name: WITHOUT, values: queuedWithout, tone: "context" },
-            { name: WITH, values: queuedWith, tone: "story" },
-          ]}
-          yMax={Math.max(100, ...queuedWith, ...queuedWithout)}
-          format={num}
+          yMax={Math.max(20, ...rows.map((r) => Math.max(arenaQueue(r.with), arenaQueue(r.without))))}
+          format={(n) => `${Math.round(n)} min`}
           marker={marker}
         />
       </div>
-
-      {red.length > 0 && (
-        <div className="mt-10 max-w-3xl">
-          <Dumbbell
-            title={zonesTitle(shortened, result.redByZone.length)}
-            subtitle={`Minute peste ${pct(FULL_ABOVE)} pe zonă`}
-            rows={red.map((r) => ({ label: ZONE_BY_ID[r.zone].name, context: r.without, story: r.with }))}
-            max={redMax}
-            format={minutes}
-            contextName={WITHOUT}
-            storyName={WITH}
-          />
-          {unchanged.length > 0 && <p className="mt-3 text-sm text-muted-foreground">Zone neschimbate: {unchanged.join(", ")}.</p>}
-        </div>
-      )}
 
       <aside aria-label="Ipoteze și precizie" className="mt-10 grid max-w-4xl gap-8 rounded-lg bg-surface p-5 text-sm md:grid-cols-2">
         <Parameters
           title="Ipoteze"
           rows={[
+            ["Publicul", `${num(P.AGENTS * P.WEIGHT)}, dintre care ${pct(P.CONCERT_SHARE)} la concertul din Arena`],
             ["Fani cu aplicația și locația pornită", pct(P.APP_SHARE)],
-            [
-              "Acceptarea unui pont",
-              `${pct(P.PONT_ACCEPT)} de la ${P.PONT_GAIN_FULL_MIN} min câștigate, mai puțin sub, nimeni sub ${P.PONT_GAIN_MIN} min`,
-            ],
-            ["Acceptarea unui pont de revenire", `${pct(P.PONT_LATER_ACCEPT)} (fanii care pot aștepta)`],
-            [
-              `Acceptarea unui quest de ${count(P.QUEST_POINTS_REF, "punct", "puncte")} lângă destinație`,
-              `${pct(P.QUEST_ACCEPT)} (${pct(P.QUEST_ACCEPT_HUNGRY)} la fanii care caută mâncare sau băutură)`,
-            ],
-            ["Cine primește un pont", `cei din coadă și cei care se apropie, de la cel mult ${P.APPROACH_RADIUS_M} m`],
-            ["Raza unui quest", `${P.QUEST_RADIUS_M} m în jurul destinației`],
-            ["Mărimea unui grup", count(P.GROUP_SIZE, "persoană", "persoane")],
+            ["Acceptarea unui pont", `${pct(P.PONT_ACCEPT)} de la ${P.PONT_GAIN_FULL_MIN} min câștigate, mai puțin sub, nimeni sub ${P.PONT_GAIN_MIN} min`],
+            ["Răbdarea la coadă", `${PATIENCE_MEDIAN_MIN} min pentru jumătate din fani`],
+            ["Cine primește un pont", `cei din cozile de lângă Arena și cei care se apropie de ele, de la cel mult ${P.APPROACH_RADIUS_M} m`],
+            ["Cine primește un quest", `cei din zonele aglomerate (peste ${pct(QUEST_FROM_LOAD)}), spre standurile sub ${pct(QUEST_TARGET_MAX_LOAD)}`],
           ]}
         />
         <Parameters
@@ -149,6 +109,7 @@ export function Comparison() {
           rows={[
             ["Eroarea la ocupare", `sub ${ACCURACY.loadPoints} pp în ${pct(ACCURACY.share)} din minute`],
             ["Eroarea la coadă", `sub ${ACCURACY.waitMin} min în ${pct(ACCURACY.share)} din minute`],
+            ["La barurile mici de lângă Arena", `sub ${ACCURACY.smallBarWaitMin} min în ${pct(ACCURACY.smallBarShare)} din minute`],
           ]}
         />
       </aside>
@@ -156,25 +117,20 @@ export function Comparison() {
   );
 }
 
-/** Central Stage's chart, titled by its result: the peak with the interventions against the peak without. */
-function centralTitle(p: Pair): string {
-  const [a, b] = [SHARE.shown(p.with), SHARE.shown(p.without)];
-  if (Math.abs(a - b) < Math.round(RELEVANT_POINTS * 100)) return "Vârful la Central Stage rămâne aproape același";
-  return `Intervențiile ${a > b ? "ridică" : "coboară"} vârful Central Stage de la ${b}% la ${a}%`;
+/** The result in one line: the average queue by the Arena with the ponts against without them. */
+function headline(p: Pair): string {
+  const [a, b] = [MINUTES.shown(p.with), MINUTES.shown(p.without)];
+  // Right after the first pont the two nights are still the same: nothing to tell yet.
+  if (a === b) return "Deocamdată, coada de lângă Arena e la fel în ambele seri";
+  if (a > b) return "Ponturile nu scurtează coada de lângă Arena";
+  return `Scurtează coada medie de lângă Arena de la ${b} la ${a} min`;
 }
 
-/** The queues' chart, titled by the change in the time spent in queues (the chart's area). */
-function queueTitle(p: Pair): string {
-  const [a, b] = [HOURS.shown(p.with), HOURS.shown(p.without)];
-  const share = b === 0 ? 0 : Math.round((Math.abs(a - b) / b) * 100);
-  if (share < Math.round(RELEVANT_SHARE * 100)) return "Intervențiile abia schimbă numărul de persoane la coadă";
-  return `Intervențiile ${a < b ? "reduc" : "cresc"} cu ${share}% numărul de persoane la coadă`;
-}
-
-/** The zones' chart, titled by how many of the zones that went over 85% spent less time there. */
-function zonesTitle(shortened: number, total: number): string {
-  if (shortened === 0) return `Intervențiile nu scurtează timpul peste ${pct(FULL_ABOVE)} în nicio zonă`;
-  return `Intervențiile scurtează timpul peste ${pct(FULL_ABOVE)} în ${shortened} din ${count(total, "zonă", "zone")}`;
+/** The chart, titled by where the queue stands now. */
+function chartTitle(p: Pair): string {
+  const [a, b] = [MINUTES.shown(p.with), MINUTES.shown(p.without)];
+  if (a >= b) return `Acum: ${a} min de coadă lângă Arena, cu și fără optimizare`;
+  return `Acum: ${a} min de coadă lângă Arena, față de ${b} min fără optimizare`;
 }
 
 /**
@@ -208,7 +164,7 @@ function Figure({ label, pair, measure: m, better }: { label: string; pair: Pair
           {delta}
           <span className="sr-only">
             {" "}
-            față de seara fără intervenții{relevant ? (good ? ", o îmbunătățire" : ", o înrăutățire") : ", o diferență mică"}
+            față de seara fără optimizare{relevant ? (good ? ", o îmbunătățire" : ", o înrăutățire") : ", o diferență mică"}
           </span>
         </dd>
       )}

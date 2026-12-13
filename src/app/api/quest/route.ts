@@ -1,6 +1,6 @@
 /**
- * POST /api/quest (docs/FAZA-3.md, "Claude"): the page sends the planner's variants for this minute; the answer is
- * the variant to launch and its texts, from Claude or, on any problem, from the template. Runs on Node (the default).
+ * POST /api/quest (docs/SCENARIU-CONCERT.md): the page sends the variant the planner chose; the answer is its texts,
+ * from NIBIRU AI (Claude) or, on any problem, from the template. Runs on Node (the default).
  * The key is ANTHROPIC_API_KEY, in .env.local and in the project's settings on Vercel, never in the browser.
  */
 import Anthropic from "@anthropic-ai/sdk";

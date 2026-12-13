@@ -48,7 +48,8 @@ describe("the walkway graph", () => {
 describe("the simulated people", () => {
   it("walk along the alleys: nearly all of those walking are within 15 m of one", () => {
     const sim = createSim();
-    sim.runUntil(hm(23, 5));
+    // Before the concert at the Arena, while its crowd walks there (4.200 simulated people).
+    sim.runUntil(hm(21, 55));
     const p = sim.positions();
     const nodes = new Map(pathsFile.nodes.map((n) => [n.id, n]));
     const segments = pathsFile.edges.map(([a, b]) => [nodes.get(a)!, nodes.get(b)!] as const);
@@ -65,7 +66,7 @@ describe("the simulated people", () => {
       walking++;
       if (toAlley(p.x[i], p.y[i]) <= 15) near++;
     }
-    expect(walking).toBeGreaterThan(500);
+    expect(walking).toBeGreaterThan(150);
     expect(near / walking).toBeGreaterThan(0.9);
   });
 });

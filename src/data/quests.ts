@@ -100,7 +100,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     text: "La stand nu e coadă. Primești {puncte} când ajungi.",
     perk: "Top-up fără comision",
     clueId: null,
-    when: { from: 1410, to: 1680 },
+    when: { from: 1320, to: 1680 },
   },
   {
     id: "lunar-incarcare",
@@ -110,7 +110,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     text: "Ai prize și baterii externe la stand. Primești {puncte} când ajungi.",
     perk: "30 de minute de încărcare gratuită",
     clueId: null,
-    when: { from: 1410, to: 1680 },
+    when: { from: 1320, to: 1680 },
   },
   {
     id: "beraria-oferta",
@@ -147,8 +147,8 @@ export const CATALOG: readonly CatalogEntry[] = [
     zoneId: "bar-2",
     kind: "offer",
     title: "Ofertă la Bar Central",
-    text: "Al doilea suc la jumătate de preț.",
-    perk: "Al doilea suc la jumătate de preț",
+    text: "−50% la al doilea suc.",
+    perk: "−50% la al doilea suc",
     clueId: null,
     when: "always",
   },

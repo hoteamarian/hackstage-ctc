@@ -7,9 +7,20 @@ import { hm, type ZoneId, type ZoneKind } from "@/data/zones";
 
 export const SEED = 2026;
 
-/** Simulated people; each one stands for WEIGHT visitors (10.000 × 10 = 100.000): the scale is 1:10, on people only. */
-export const AGENTS = 10_000;
+/**
+ * Simulated people; each one stands for WEIGHT visitors (4.000 × 10 = 40.000): the scale is 1:10, on people only
+ * (docs/SCENARIU-CONCERT.md).
+ */
+export const AGENTS = 4_000;
 export const WEIGHT = 10;
+
+/**
+ * The demo's concert: CONCERT_SHARE of the people came for it (30.000 of 40.000, NIBIRU Arena's places). While it draws
+ * its crowd (from SET_LEAD_MIN before it starts until it ends) they go only there, and the others never: they spend the
+ * evening around the festival. Exactly that share, spread evenly over the people, so the split is the same on every seed.
+ */
+export const CONCERT_ARTIST = "Kelvin Halo";
+export const CONCERT_SHARE = 0.75;
 
 /** A fixed step of 5 festival seconds: 12 steps per festival minute. */
 export const STEP_S = 5;
@@ -17,7 +28,8 @@ export const STEPS_PER_MIN = 60 / STEP_S;
 
 /**
  * The gates open at 19:00 and people come in three waves (docs/SIMULARE-REALISTA.md, D4): a third in the first hour,
- * fewer in the second, then a wave before the headliner; everyone is in by 21:50. The demo starts at 22:40.
+ * fewer in the second, then a wave before the concert at the Arena; everyone is in by 21:50. The demo starts at 22:10,
+ * during that concert.
  */
 export const START = hm(19);
 export const ARRIVALS: readonly (readonly [from: number, to: number, share: number])[] = [
@@ -26,16 +38,14 @@ export const ARRIVALS: readonly (readonly [from: number, to: number, share: numb
   [hm(21), hm(21, 50), 0.35],
 ];
 export const ENTRY_END = hm(21, 50);
-export const DEMO_START = hm(22, 40);
+export const DEMO_START = hm(22, 10);
 
 /**
- * Leaving the festival: a few go home during the evening, more during the last part of the headliner and right after
- * it; the rest stay for the late sets. No measured curve exists; the shares are assumptions to sweep.
+ * Leaving the festival: nobody before the end of the concert at the Arena (the demo shows the 40.000 all evening), a
+ * share toward its end and after it; the rest stay for the late sets. No measured curve exists: an assumption.
  */
-export const LEAVE_EARLY = 0.06;
-export const LEAVE_EARLY_WINDOW: readonly [number, number] = [hm(21, 30), hm(22, 45)];
-export const LEAVE_AFTER_HEADLINER = 0.18;
-export const LEAVE_AFTER_WINDOW: readonly [number, number] = [hm(22, 50), hm(23, 50)];
+export const LEAVE_LATE = 0.18;
+export const LEAVE_LATE_WINDOW: readonly [number, number] = [hm(23, 15), hm(24, 15)];
 
 /**
  * Walking: each person has their own free speed, from a normal distribution with mean 1,3 m/s and deviation 0,3
@@ -67,12 +77,13 @@ export const APP_SHARE = 0.4;
 
 /**
  * Moving toward a place, as the app sees it from two locations a minute apart. A pont reaches those at least APPROACH_M
- * closer within APPROACH_RADIUS_M. The organizer counts as "on the way" to a zone (the quota of a pont's destination)
- * only those already within ON_WAY_RADIUS_M and at least ON_WAY_M closer: farther out, a walker heading that way may be
- * going anywhere around it.
+ * closer within APPROACH_RADIUS_M. The organizer counts as "on the way" to a zone only those already within
+ * ON_WAY_RADIUS_M and at least ON_WAY_M closer: farther out, a walker heading that way may be going anywhere around it.
+ * A pont uses the same 100 m: with 300 m, around the Arena it reached the whole crowd walking to the concert, people who
+ * wanted no drink and then could get no pont for half an hour (docs/SCENARIU-CONCERT.md).
  */
 export const APPROACH_M = 40;
-export const APPROACH_RADIUS_M = 300;
+export const APPROACH_RADIUS_M = 100;
 export const ON_WAY_M = 50;
 export const ON_WAY_RADIUS_M = 100;
 
@@ -94,6 +105,11 @@ export const NEED_DIST_M = 150;
  * stage, Larsen et al.): the distance scale is much shorter, so the bars and stalls by the stage fill first.
  */
 export const AFTER_SET_DIST_M = 60;
+/**
+ * Out of a concert for a drink, people do not walk far: they miss the set meanwhile. They look only at the places within
+ * CONCERT_TRIP_M of where they stand (about 4 minutes on foot), unless the app's map of queues or a pont shows them more.
+ */
+export const CONCERT_TRIP_M = 300;
 
 /** Minutes a person stays before deciding again; minutes spent eating or drinking after paying. */
 export const DWELL_MIN: readonly [number, number] = [3, 8];
@@ -107,8 +123,8 @@ export const AFTER_ENTRY_MIN: readonly [number, number] = [0, 2];
 
 /**
  * Hunger or thirst grows to 1 (time to eat or drink) in 120–240 minutes; at the gates it is 0–0,5.
- * 100.000 visitors buying every 180 minutes on average make ~555 purchases a minute; the tills take ~710
- * (src/data/zones.ts), so they work at ~80% on average and only a crowd leaving a set at once overwhelms them.
+ * 40.000 visitors buying every 180 minutes on average make ~220 purchases a minute; the tills take more (src/data/zones.ts):
+ * on average there is room, and the queues come from where people are, not from how many they are.
  */
 export const NEED_FULL_MIN: readonly [number, number] = [120, 240];
 export const NEED_AT_ENTRY: readonly [number, number] = [0, 0.5];
@@ -121,6 +137,13 @@ export const NEED_AFTER_BALK = 0.85;
  * and wait 19 on average, Barclaycard 2017). Past their patience, people leave the queue without buying.
  */
 export const PATIENCE_QUANTILES_MIN = [0.7, 1, 3.5, 4.5, 5.4, 6.3, 7.1, 7.9, 8.8, 9.7, 10.7, 11.8, 13, 14.3, 15.9, 17.9, 20.3, 23.7, 29.2, 42.3] as const;
+/**
+ * The table above has the shape of patience in service data, at the size festival-goers declare (9 minutes); in the same
+ * survey they wait 19 on average. PATIENCE_SCALE stretches it toward what they do. At 2,5 (a median of ~24 minutes) the
+ * bars by the Arena reach the queues of a big concert, ~40 minutes at the longest (docs/SCENARIU-CONCERT.md): out of the
+ * concert for a drink, without the app's map, people know no other bar and wait. An assumption, shown under "Ipoteze".
+ */
+export const PATIENCE_SCALE = 2.5;
 /** How long people think a queue they see will take, against the real wait: most underestimate it. */
 export const PERCEIVED_WAIT: readonly [number, number] = [0.6, 1.1];
 /** Of those who find a queue too long for them, the share who try another place that sells it instead of giving up for now. */
@@ -151,6 +174,11 @@ export const AFTER_SET_SPREAD_MIN = 15;
 export const AFTER_SET_HUNGRY = 0.3;
 /** During a set, someone not at the front who gets hungry or thirsty goes within this many minutes, then comes back. */
 export const NEED_DURING_SET_MIN: readonly [number, number] = [0, 10];
+/**
+ * Of those not at the front, the share who go for food or a drink during a set when they get hungry; the others wait
+ * for its end (bar sales rise before main-stage sets and after them, NOQ; an assumption to sweep).
+ */
+export const NEED_DURING_SET_SHARE = 0.8;
 
 /** Of those who stop at a sponsor's stand, the share who buy something: most only look or try something free. */
 export const SPONSOR_BUY = 0.25;
@@ -175,8 +203,8 @@ export const ATTRACTION_BY_ZONE: Partial<Record<ZoneId, number>> = {
 
 /** How much a set draws people, by its name in SCHEDULE. A zone's capacity, not the pull, caps its crowd. */
 export const ATTRACTION_BY_SET: Record<string, number> = {
-  "Kelvin Halo": 10, // the headliner
-  "Duo Periheliu": 5, // the opening set
+  "Kelvin Halo": 10, // the concert at the Arena during the demo (CONCERT_ARTIST): it holds its crowd
+  "Duo Periheliu": 5, // the Arena's first set
   "Velar Moss": 4,
   "Clubul Satelit": 3, // stand-up
   "Lumen Aster": 6, // the closing set
@@ -227,16 +255,8 @@ export const SEND_PACE = 0.2;
 export const PONT_GAIN_MIN = 5;
 export const PONT_GAIN_FULL_MIN = 15;
 export const PONT_ACCEPT = 0.7;
-/** The gain the organizer's page states as the threshold of a pont (src/quests/rules.ts, PONT_MIN_GAIN_MIN). */
-export const PONT_MIN_GAIN_MIN = 10;
 /** To count as arrived, the visitor pays at the new tills within the walk, the promised queue and this slack. */
 export const PONT_ARRIVE_SLACK_MIN = 10;
-/** A pont "the queue drops later": taken by this share of those not very hungry, who come back later. */
-export const PONT_LATER_ACCEPT = 0.3;
-export const PONT_LATER_MAX_NEED = 1.3;
-export const PONT_LATER_NEED = 0.85;
-/** A quest reaches the open space and the leisure zones this far around its target. */
-export const QUEST_RADIUS_M = 350;
 /** A quest is taken by QUEST_ACCEPT × (points ÷ QUEST_POINTS_REF) ÷ (1 + distance ÷ QUEST_DIST_M), at most QUEST_ACCEPT_MAX; hungry people almost never. */
 export const QUEST_ACCEPT = 0.12;
 export const QUEST_POINTS_REF = 150;

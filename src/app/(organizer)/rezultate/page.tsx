@@ -16,7 +16,7 @@ export default function ResultsPage() {
       <h1 className="text-h1">Rezultate</h1>
 
       <section aria-labelledby="cu-fara" className="mt-8">
-        <SectionTitle id="cu-fara">Cu și fără intervenții</SectionTitle>
+        <SectionTitle id="cu-fara">Cu și fără optimizare</SectionTitle>
         <Comparison />
       </section>
 

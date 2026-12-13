@@ -1,19 +1,26 @@
 /**
- * Claude picks one of the planner's variants and writes its texts (docs/FAZA-3.md, "Claude"). The points, the
- * places and the facts stay the planner's: Claude chooses and words. On any problem (a refusal, the time limit, an
- * error, an answer that fails the checks) the template answers instead, with the planner's first variant.
+ * NIBIRU AI writes a pont's message (docs/SCENARIU-CONCERT.md): the planner chose its places and computed the figures;
+ * Claude writes the fan's title and text and the organizer's reason from them. On any problem (a refusal, the time limit,
+ * an error, an answer that fails the checks) the template writes them instead. Quests never come here: each partner's
+ * stand has its quest written in Misiuni și hunt.
  */
 import type Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { ZONE_BY_ID, ZONES, type ZoneId } from "@/data/zones";
 import { festivalClock } from "@/lib/format";
-import { setPlaying, type Variant } from "./planner";
-import { MAX_VARIANTS, PONT_POINTS, QUEST_POINTS } from "./rules";
+import type { Variant } from "./planner";
+import { MAX_DESTINATIONS, PONT_POINTS } from "./rules";
 import { templateDecision, type Decision } from "./templates";
 
-/** Haiku: the cheapest and fastest model, enough to choose among a few variants and word a short message. */
+/**
+ * Haiku: the cheapest and fastest model, enough to word a short message from a few figures. Without thinking: measured
+ * on the demo's night, a decision takes 2,3–2,9 s, against 5,7–7,5 s with thinking at low effort. The planner has done
+ * the arithmetic already.
+ */
 export const MODEL = "claude-haiku-5-5";
+/** The organizer's line: a few figures and the places. */
+export const REASON_MAX = 300;
 /** Everything within 8 seconds, with no retries: the SDK's default 2 retries would go past it. */
 export const TIME_LIMIT_MS = 8_000;
 
@@ -22,62 +29,40 @@ export const TIME_LIMIT_MS = 8_000;
 
 const zoneIds = ZONES.map((z) => z.id) as [ZoneId, ...ZoneId[]];
 const zoneId = z.enum(zoneIds);
-const fact = z.string().max(200);
+
+const destinationSchema = z.object({
+  to: zoneId,
+  waitMin: z.number().min(0).max(240),
+  walkMin: z.number().min(0).max(120),
+  gainMin: z.number().max(240),
+  maxAccepted: z.number().min(0),
+});
 
 const variantSchema = z
   .object({
-    id: z.string().min(1).max(80),
-    kind: z.enum(["pont", "pont-timp", "quest"]),
+    id: z.string().min(1).max(120),
+    kind: z.literal("pont"),
     from: zoneId.nullable(),
     to: zoneId.nullable(),
-    destinations: z
-      .array(
-        z.object({
-          to: zoneId,
-          waitMin: z.number().min(0).max(240),
-          walkMin: z.number().min(0).max(120),
-          gainMin: z.number().max(240),
-          products: z.array(z.enum(["food", "drink"])).min(1).max(2),
-          maxAccepted: z.number().min(0),
-        }),
-      )
-      .max(3),
+    sources: z.array(zoneId).max(ZONES.length),
+    destinations: z.array(destinationSchema).max(MAX_DESTINATIONS),
     points: z.number().int(),
     perk: z.string().max(120).nullable(),
     catalogId: z.string().max(80).nullable(),
-    products: z.array(z.enum(["food", "drink"])).max(2),
     fromWaitMin: z.number().min(0).max(240),
-    toWaitMin: z.number().min(0).max(240),
+    longestWaitMin: z.number().min(0).max(240),
     toLoad: z.number().min(0).max(5).nullable(),
-    gainMin: z.number().max(240).nullable(),
-    forecastAt: z.number().int().min(0).max(48 * 60).nullable(),
     maxAccepted: z.number().min(0),
-    expectedAccepted: z.number().min(0),
-    expectedPoints: z.number().min(0),
-    score: z.number(),
-    facts: z.array(fact).min(1).max(8),
+    facts: z.array(z.string().max(200)).min(1).max(8),
   })
-  .refine((v) => {
-    if (v.kind === "pont") return v.from !== null && v.to !== null && v.destinations.length >= 1 && v.points >= PONT_POINTS[0] && v.points <= PONT_POINTS[1];
-    if (v.kind === "quest") return v.to !== null && v.points >= QUEST_POINTS[0] && v.points <= QUEST_POINTS[1];
-    return v.from !== null && v.points === 0;
-  }, "punctele sau zonele nu se potrivesc cu felul intervenției");
+  .refine(
+    (v) => v.from !== null && v.destinations.length > 0 && v.to === v.destinations[0].to && v.points >= PONT_POINTS[0] && v.points <= PONT_POINTS[1],
+    "punctele, zonele sau destinațiile nu se potrivesc cu un pont",
+  );
 
 export const questRequestSchema = z.object({
   minute: z.number().int().min(0).max(48 * 60),
-  zones: z
-    .array(z.object({ id: zoneId, load: z.number().min(0).max(5), waitMin: z.number().min(0).max(240).nullable() }))
-    .max(ZONES.length),
-  variants: z.array(variantSchema).min(1).max(MAX_VARIANTS),
-  recent: z
-    .array(
-      z.object({
-        kind: z.enum(["pont", "pont-timp", "quest"]),
-        title: z.string().max(80),
-        status: z.enum(["active", "done", "stopped", "expired"]),
-      }),
-    )
-    .max(10),
+  variant: variantSchema,
 });
 
 export type QuestRequest = z.infer<typeof questRequestSchema>;
@@ -85,61 +70,74 @@ export type QuestRequest = z.infer<typeof questRequestSchema>;
 // ---------------------------------------------------------------------------------------------------------------
 // The prompt.
 
-const SYSTEM = `Ești NIBIRU AI, asistentul echipei care organizează festivalul NIBIRU. Primești situația festivalului la un minut dat și câteva variante de mesaj, calculate de planificator din cozi, ocupare și program:
-- „pont”: celor care stau la o coadă lungă sau se îndreaptă spre ea le spui unde găsesc același lucru cu o coadă mai scurtă; un pont poate avea 1–3 destinații, fiecare cu ce vinde și cât se așteaptă acolo;
-- „pont-timp”: când nu e loc mai liber în altă parte, le spui când scade coada;
-- „quest”: celor care se plimbă în apropiere le propui o scenă sau un stand aproape gol.
+const SYSTEM = `Ești asistentul echipei care organizează festivalul NIBIRU. În seara asta, 30.000 de oameni sunt la concertul din NIBIRU Arena și 10.000 prin festival. Primești un pont de trimis, ales deja de planificator, cu faptele lui: celor din cozile barurilor de lângă NIBIRU Arena (și celor care se îndreaptă spre ele) le spui unde găsesc băuturi cu o coadă mai scurtă. Fiecare loc are coada de acolo și minutele de mers; oamenii se întorc la concert după ce plătesc, iar câștigul ține cont de drumul înapoi.
 
-Alege o singură variantă: pe cea care ajută cel mai mult oamenii și festivalul acum. Variantele vin în ordinea efectului estimat, deci prima e de obicei alegerea bună; alege alta doar dacă ai un motiv, de pildă un mesaj aproape identic trimis de curând. Apoi scrie:
+Scrii trei texte:
 - title: titlul notificării din aplicația fanului, cel mult 60 de caractere;
 - text: mesajul pentru fan, cel mult 160 de caractere, la persoana a doua singular;
-- reason: motivul, pentru organizator, în formatul șablonului („Ocupare 13%, sub pragul de 30%. Destinatari: …”): măsura, valoarea și pragul care au declanșat varianta, apoi destinatarii; fără povestire și fără persoana întâi; cel mult 200 de caractere.
+- reason: motivul, pentru organizator, ca un rând de date („Cozi lângă NIBIRU Arena: până la 41 min, în medie 32. Bar Central: 5 min. Câștig: până la 28 min cu tot cu drumul înapoi. Destinatari: cei din cozile de lângă Arena.”): coada care a declanșat mesajul, locurile cu coada lor, câștigul, cine primește mesajul; fără povestire și fără persoana întâi; cel mult ${REASON_MAX} de caractere.
 
-Fanul ajunge la fața locului și vede singur cum stau lucrurile, deci folosește doar faptele variantei alese: nu inventa cozi, distanțe, artiști sau oferte. Punctele le stabilește festivalul; dacă le pomenești, scrie exact numărul din fapte.
+Titlul spune coada cea mai lungă de lângă Arena, iar textul ia fiecare loc din „spre”, exact cu numele lui, cu coada lui și minutele lui de mers, fiecare cu cifrele lui (de pildă „Food Corner: fără coadă, 3 min de mers. Bar Central: 2 min, 5 min de mers.”), ca fiecare om să aleagă locul potrivit pentru el; nu le comasa și nu pomeni alte baruri sau standuri.
 
-Mesajul ajunge la toți cei din coadă și la cei care vin spre ea, iar fiecare decide singur dacă i se potrivește. Când pontul are mai multe destinații, numește-le pe toate, fiecare cu ce vinde (mâncare, băuturi), ca fiecare om să aleagă locul potrivit pentru el. Când un pont duce spre un loc care vinde doar o parte din ce se vinde la coada de unde pleacă (de pildă doar băuturi, de la o coadă de mâncare), spune în titlu sau în text ce găsește omul acolo, ca să nu pornească degeaba cine caută altceva.
+Folosește doar faptele primite: nu inventa cozi, distanțe, artiști sau oferte. Punctele le stabilește festivalul; dacă le pomenești, scrie exact numărul din fapte.
 
 Tonul e calm și prietenos, fără presiune: fără „grăbește-te” sau „ultima șansă”, fără majuscule de accent și fără emoji. Omul alege singur dacă vine. Scrie în română corectă, cu ș și ț cu virgulă; după numere: 1 punct, 2–19 puncte, 20 de puncte și peste.`;
 
-const kindName = { pont: "pont", "pont-timp": "pont-timp", quest: "quest" } as const;
-
-/** A compact picture of the minute: the time, the sets playing, the zones, the variants with their facts, the recent ones. */
+/** A compact picture of the pont: the time, where from and where to with their figures, its facts. */
 export function promptFor(req: QuestRequest): string {
-  const sets = ZONES.flatMap((z) => {
-    const s = setPlaying(z.id, req.minute);
-    return s ? [{ scena: z.name, artist: s.artist, pana_la: festivalClock(s.end) }] : [];
-  });
-  const zones = req.zones.map((z) => ({
-    nume: ZONE_BY_ID[z.id].name,
-    ocupare: `${Math.round(z.load * 100)}%`,
-    ...(z.waitMin !== null ? { coada_min: Math.round(z.waitMin) } : {}),
-  }));
-  const variants = req.variants.map((v) => ({
-    id: v.id,
-    fel: kindName[v.kind],
-    ...(v.from ? { de_la: ZONE_BY_ID[v.from].name } : {}),
-    ...(v.destinations.length > 1 ? { spre: v.destinations.map((d) => ZONE_BY_ID[d.to].name) } : v.to ? { spre: ZONE_BY_ID[v.to].name } : {}),
+  const v = req.variant;
+  return JSON.stringify({
+    ora: festivalClock(req.minute),
+    de_la: `barurile de lângă ${ZONE_BY_ID.arena.name}`,
+    coada_cea_mai_lunga_min: Math.round(v.longestWaitMin),
+    coada_medie_min: Math.round(v.fromWaitMin),
+    spre: v.destinations.map((d) => ({ nume: ZONE_BY_ID[d.to].name, coada_min: Math.round(d.waitMin), mers_min: Math.round(d.walkMin), castig_min: Math.round(d.gainMin) })),
     puncte: v.points,
     fapte: v.facts,
-  }));
-  const recent = req.recent.map((r) => ({ fel: kindName[r.kind], titlu: r.title, stare: r.status }));
-  return JSON.stringify({ ora: festivalClock(req.minute), seturi: sets, zone: zones, variante: variants, recente: recent });
+  });
 }
 
-/** Claude's answer, for this request: an id among those sent, texts within their lengths. */
-export function answerSchema(req: QuestRequest) {
-  const ids = req.variants.map((v) => v.id) as [string, ...string[]];
-  return z.object({
-    variantId: z.enum(ids),
-    title: z.string().min(1).max(60),
-    text: z.string().min(1).max(160),
-    reason: z.string().min(1).max(200),
-  });
+/** Claude's answer: the three texts, within their lengths. */
+export const answerSchema = z.object({
+  title: z.string().min(1).max(60),
+  text: z.string().min(1).max(160),
+  reason: z.string().min(1).max(REASON_MAX),
+});
+
+/** Every number of minutes a text states ("41 min", "3 minute", "20 de minute"). */
+export function statedMinutes(text: string): number[] {
+  return [...text.matchAll(/(\d+)\s+(?:de\s+)?min(?:ute|ut)?\b/gi)].map((m) => Number(m[1]));
+}
+
+/** The minutes a pont's texts may state: its queues, and each place's queue, walk and gain, as the facts round them. */
+function pontMinutes(v: Variant): Set<number> {
+  return new Set([v.longestWaitMin, v.fromWaitMin, ...v.destinations.flatMap((d) => [d.waitMin, d.walkMin, d.gainMin])].map(Math.round));
 }
 
 /** Every number of points a text states ("40 de puncte", "1 punct", "1.000 de puncte"). */
 export function statedPoints(text: string): number[] {
   return [...text.matchAll(/(\d{1,3}(?:\.\d{3})+|\d+)\s+(?:de\s+)?puncte?\b/gi)].map((m) => Number(m[1].replace(/\./g, "")));
+}
+
+const escape = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/**
+ * Whether a text names a zone: its full name, without the brand at its end ("Berăria NIBIRU", "Berăria") or a partner's
+ * stand without "Stand" ("Stand Kosmo Cola", "Kosmo Cola"), as a whole name: "Bar Arena" is not in "Bar Arena 2".
+ */
+export function names(text: string, id: ZoneId): boolean {
+  const full = ZONE_BY_ID[id].name;
+  return [full, full.replace(/\s+NIBIRU$/, ""), full.replace(/^Stand\s+/, "")].some((n) => new RegExp(`(?<![\\p{L}\\p{N}])${escape(n)}(?![\\p{L}\\p{N}])(?!\\s+\\d)`, "iu").test(text));
+}
+
+/**
+ * Why a pont's texts do not fit, or null: each of its places named in the fan's texts, and no other place that sells
+ * food or drinks (only the Arena and its own bars may be named besides them).
+ */
+function placesProblem(v: Variant, fanText: string): string | null {
+  if (v.destinations.some((d) => !names(fanText, d.to))) return "destinații nenumite";
+  const allowed = new Set<ZoneId>(["arena", ...v.sources, ...v.destinations.map((d) => d.to)]);
+  if (ZONES.some((z) => !allowed.has(z.id) && "pos" in z && names(fanText, z.id))) return "destinații nepotrivite";
+  return null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -151,12 +149,11 @@ export type Ask = (
   options: { signal: AbortSignal; maxRetries: number },
 ) => PromiseLike<{ stop_reason: string | null; parsed_output: unknown; model: string }>;
 
-const template = (req: QuestRequest, fallback: string): Decision => templateDecision(req.variants as Variant[], fallback);
+const template = (req: QuestRequest, fallback: string): Decision => templateDecision(req.variant as Variant, fallback);
 
-/** Asks Claude to choose and write; the template answers on any problem. Never throws. */
+/** Asks Claude to write the pont's message; the template answers on any problem. Never throws. */
 export async function decide(req: QuestRequest, ask: Ask | null, timeLimitMs: number = TIME_LIMIT_MS): Promise<Decision> {
   if (!ask) return template(req, "fără Claude");
-  const schema = answerSchema(req);
   const signal = AbortSignal.timeout(timeLimitMs);
   let response: Awaited<ReturnType<Ask>>;
   try {
@@ -164,8 +161,10 @@ export async function decide(req: QuestRequest, ask: Ask | null, timeLimitMs: nu
       {
         model: MODEL,
         max_tokens: 2048,
-        // Haiku has no server-side fallback: a refusal comes back as stop_reason "refusal" and the template answers.
-        output_config: { effort: "low", format: betaZodOutputFormat(schema) },
+        // Thinking off (allowed on Haiku 5.5 at low effort): see MODEL. Haiku has no server-side fallback: a refusal
+        // comes back as stop_reason "refusal" and the template answers.
+        thinking: { type: "disabled" },
+        output_config: { effort: "low", format: betaZodOutputFormat(answerSchema) },
         system: SYSTEM,
         messages: [{ role: "user", content: promptFor(req) }],
       },
@@ -173,8 +172,8 @@ export async function decide(req: QuestRequest, ask: Ask | null, timeLimitMs: nu
     );
   } catch (error) {
     if (signal.aborted) return template(req, "timp depășit");
-    // The SDK throws when the answer does not match the schema (a text too long, an unknown id), and before any
-    // request when it finds no credentials (ANTHROPIC_API_KEY unset).
+    // The SDK throws when the answer does not match the schema (a text too long), and before any request when it
+    // finds no credentials (ANTHROPIC_API_KEY unset).
     const message = error instanceof Error ? error.message : String(error);
     if (message.startsWith("Failed to parse structured output")) return template(req, "răspuns invalid");
     if (message.startsWith("Could not resolve authentication method")) return template(req, "fără cheie");
@@ -182,10 +181,15 @@ export async function decide(req: QuestRequest, ask: Ask | null, timeLimitMs: nu
   }
   if (response.stop_reason === "refusal") return template(req, "refuz");
   if (response.stop_reason === "max_tokens") return template(req, "răspuns incomplet");
-  const answer = schema.safeParse(response.parsed_output);
+  const answer = answerSchema.safeParse(response.parsed_output);
   if (!answer.success) return template(req, "răspuns invalid");
-  const variant = req.variants.find((v) => v.id === answer.data.variantId)!;
+  const variant = req.variant as Variant;
   const stated = [...statedPoints(answer.data.title), ...statedPoints(answer.data.text)];
   if (stated.some((n) => n !== variant.points)) return template(req, "puncte schimbate");
-  return { choice: answer.data, author: "claude", fallback: null };
+  const fanText = `${answer.data.title} ${answer.data.text}`;
+  const problem = placesProblem(variant, fanText);
+  if (problem) return template(req, problem);
+  const allowed = pontMinutes(variant);
+  if (statedMinutes(fanText).some((m) => !allowed.has(m))) return template(req, "minute schimbate");
+  return { choice: { variantId: variant.id, ...answer.data }, author: "claude", fallback: null };
 }

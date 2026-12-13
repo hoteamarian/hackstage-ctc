@@ -130,10 +130,15 @@ export interface Destination {
 /** A pont or a quest as the simulator runs it (docs/FAZA-3.md): who it targets, what it promises, for how long. */
 export interface Launch {
   id: string;
-  kind: "pont" | "pont-timp" | "quest";
-  /** The crowded zone whose queues and newcomers receive a pont; null for a quest. */
+  kind: "pont" | "quest";
+  /** A pont's crowded place with the longest queue; null for a quest. */
   from: ZoneId | null;
-  /** The destination (a pont's first); null for "pont-timp". */
+  /**
+   * The crowded places it reaches: a pont's queues (and those walking toward them; default: `from` alone), a quest's
+   * crowded zones (those staying in them).
+   */
+  sources?: ZoneId[];
+  /** The destination: a pont's first place, a quest's zone. */
   to: ZoneId | null;
   /** A pont's destinations, 1–3; each person takes the one that sells what they want and saves them most. Empty otherwise. */
   destinations: Destination[];
@@ -164,6 +169,8 @@ export interface MessageTrace {
   gainMin: number | null;
   heldBySet: boolean;
   paying: boolean;
+  /** The zone the person stood in when the message came; null when walking or in the open space. */
+  zone: ZoneId | null;
 }
 
 export interface LaunchStats {
@@ -174,8 +181,9 @@ export interface LaunchStats {
   accepted: number;
   arrived: number;
   points: number;
-  /** Visitors who took it, per destination (a pont). */
+  /** Visitors who took it, per destination (a pont); of those, the ones still on their way (they have not paid there, and the pont still counts for them). */
   byDestination: number[];
+  onTheWay: number[];
   /** For those who arrived through a pont: the queue minutes it promised and those they waited, summed over visitors. */
   promisedMin: number;
   waitedMin: number;
@@ -186,6 +194,13 @@ export interface Waits {
   served: number;
   minutes: number;
   hist: number[];
+}
+
+/** What the director refreshes in a running pont (Sim.updatePont); what is left out stays. */
+export interface PontUpdate {
+  fromWaitMin: number;
+  toWaits: (number | null)[];
+  quotas?: number[];
 }
 
 export interface Sim {
@@ -200,8 +215,13 @@ export interface Sim {
   declare(zoneId: ZoneId, level: number): void;
   /** Starts a pont or a quest now: from the next minute, it reaches people in its area. */
   launch(spec: Launch): void;
-  /** The waits a running pont states, refreshed as the queues change (the app shows them live); null closes a destination. */
-  updateWaits(id: string, fromWaitMin: number, toWaits: (number | null)[]): void;
+  /**
+   * A running pont, refreshed every planning minute (the app shows it live): the wait it states where its people are, the
+   * waits at its destinations (null closes one), and each destination's quota so far (it grows as the place serves its queue).
+   */
+  updatePont(id: string, update: PontUpdate): void;
+  /** A running quest's crowded zones, refreshed every planning minute: it reaches those staying in them. */
+  updateSources(id: string, sources: ZoneId[]): void;
   stop(id: string): void;
   /** NIBIRU starts showing every queue's minutes on the fan's map (the director turns it on with the first message). */
   useAppInfo(on: boolean): void;
@@ -254,13 +274,25 @@ export function fromQuantiles(table: readonly number[], u: number): number {
 }
 
 /**
- * `trace`: record every message received (for the tests of the reaction rules). `questAccept`, `pontAccept` and
- * `appShare`: the base rates at which a quest and a pont are taken and the share of visitors with the app, QUEST_ACCEPT,
- * PONT_ACCEPT and APP_SHARE by default; only the sensitivity report changes them.
+ * `trace`: record every message received (for the tests of the reaction rules). The others replace a figure of
+ * src/sim/params.ts for one night; only the effect report's sweeps use them: the rates at which a quest and a pont are
+ * taken (QUEST_ACCEPT, PONT_ACCEPT), the share of visitors with the app (APP_SHARE), of a set's leavers who head for food
+ * (AFTER_SET_HUNGRY) and the scale of patience at a queue (PATIENCE_SCALE).
  */
-export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, options: { trace?: boolean; questAccept?: number; pontAccept?: number; appShare?: number } = {}): Sim {
+export interface SimOptions {
+  trace?: boolean;
+  questAccept?: number;
+  pontAccept?: number;
+  appShare?: number;
+  afterSetHungry?: number;
+  patienceScale?: number;
+}
+
+export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, options: SimOptions = {}): Sim {
   const n = agents;
+  const patienceScale = options.patienceScale ?? P.PATIENCE_SCALE;
   const appShareOf = options.appShare ?? P.APP_SHARE;
+  const afterSetHungry = options.afterSetHungry ?? P.AFTER_SET_HUNGRY;
   const questAccept = options.questAccept ?? P.QUEST_ACCEPT;
   const pontAccept = options.pontAccept ?? P.PONT_ACCEPT;
   const trace: MessageTrace[] = [];
@@ -306,6 +338,11 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
   const strollAround = ZONES.flatMap((z, i) => (z.kind === "entrance" ? [] : [i]));
   const sets = ZONES.map((z) => SCHEDULE.filter((s) => s.zoneId === z.id));
   const zoneIndex = new Map(zoneIds.map((id, i) => [id, i]));
+  /** The demo's concert: its stage, and the minutes it draws its crowd (from SET_LEAD_MIN before it until it ends). */
+  const concertSlot = SCHEDULE.find((s) => s.artist === P.CONCERT_ARTIST);
+  if (!concertSlot) throw new Error(`engine: no set of ${P.CONCERT_ARTIST} in SCHEDULE`);
+  const concertZone = zoneIndex.get(concertSlot.zoneId)!;
+  const concertOn = (minute: number) => minute >= concertSlot.start - P.SET_LEAD_MIN && minute < concertSlot.end;
   /** The zones with food or drink and a camera: where a quest does not pull people heading there. */
   const fnbZones = ZONES.flatMap((z, i) => (cameraZone[i] ? [i] : []));
 
@@ -361,6 +398,8 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
   const holdUntil = new Int32Array(n).fill(-1);
   /** At the front of a held crowd: they stay until the set ends, whatever their hunger. */
   const front = new Uint8Array(n);
+  /** Held by a set and not at the front: whether they go for food or a drink during it when hungry, or wait for its end. */
+  const tripDuringSet = new Uint8Array(n);
   const entryStep = new Int32Array(n);
   const leaveStep = new Int32Array(n);
   const entrance = new Int8Array(n);
@@ -383,6 +422,10 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
   const follows = new Int16Array(n).fill(-1);
   const followDest = new Int8Array(n).fill(-1);
   const followUntil = new Float64Array(n);
+  /** The stage someone left during a set for food or a drink (-1 = none): they go back to it once served, while the set plays. */
+  const tripFrom = new Int8Array(n).fill(-1);
+  /** Came for the concert at the Arena (P.CONCERT_ARTIST): 1 for exactly CONCERT_SHARE of the people. */
+  const goer = new Uint8Array(n);
   /** Simulated people present in each zone; kept by place(), the only function that changes zone or state. */
   const present = new Int32Array(Z);
 
@@ -404,14 +447,15 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
     entryStep[i] = minuteToStep(from + (to - from) * r(i));
     need[i] = between(i, P.NEED_AT_ENTRY);
     needRate[i] = 1 / (between(i, P.NEED_FULL_MIN) * P.STEPS_PER_MIN);
-    patience[i] = fromQuantiles(P.PATIENCE_QUANTILES_MIN, r(i));
+    patience[i] = fromQuantiles(P.PATIENCE_QUANTILES_MIN, r(i)) * patienceScale;
     perceive[i] = between(i, P.PERCEIVED_WAIT);
     speed[i] = fromQuantiles(P.SPEED_QUANTILES_MS, r(i)) * P.NIGHT_SPEED * P.STEP_S;
     const leave = r(i);
     const when = r(i);
-    if (leave < P.LEAVE_EARLY) leaveStep[i] = minuteToStep(P.LEAVE_EARLY_WINDOW[0] + (P.LEAVE_EARLY_WINDOW[1] - P.LEAVE_EARLY_WINDOW[0]) * when);
-    else if (leave < P.LEAVE_EARLY + P.LEAVE_AFTER_HEADLINER) leaveStep[i] = minuteToStep(P.LEAVE_AFTER_WINDOW[0] + (P.LEAVE_AFTER_WINDOW[1] - P.LEAVE_AFTER_WINDOW[0]) * when);
+    if (leave < P.LEAVE_LATE) leaveStep[i] = minuteToStep(P.LEAVE_LATE_WINDOW[0] + (P.LEAVE_LATE_WINDOW[1] - P.LEAVE_LATE_WINDOW[0]) * when);
     else leaveStep[i] = NEVER;
+    // Exactly CONCERT_SHARE of the people, spread evenly: the one who takes the count of goers up to the next whole.
+    goer[i] = Math.floor((i + 1) * P.CONCERT_SHARE) > Math.floor(i * P.CONCERT_SHARE) ? 1 : 0;
     // Of the WEIGHT visitors this person stands for, each has the app with probability APP_SHARE.
     for (let k = 0; k < P.WEIGHT; k++) if (side() < appShareOf) app[i]++;
   }
@@ -440,8 +484,9 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
   // ---- ponts and quests
   const launched: Launch[] = [];
   const launchStats: LaunchStats[] = [];
-  const launchFrom: number[] = [];
   const launchTo: number[] = [];
+  /** Per launch: the crowded places (zone indices). */
+  const launchSources: number[][] = [];
   /** Per launch, per destination: the zone, the stated wait (null: closed), the quota. */
   const destZone: number[][] = [];
   const destWait: (number | null)[][] = [];
@@ -473,6 +518,12 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
       if (minute >= s.start - P.SET_LEAD_MIN && minute < s.end && (P.ATTRACTION_BY_SET[s.artist] ?? 0) >= P.SET_HOLDS_FROM) return s;
     }
     return null;
+  }
+
+  /** The set that holds person i at zone z now: at the concert, only those who came for it. */
+  function holding(i: number, z: number, minute: number) {
+    if (z === concertZone && !goer[i] && concertOn(minute)) return null;
+    return setHolding(z, minute);
   }
 
   /** How much each zone draws people now: the set on stage (from SET_LEAD_MIN before it), otherwise the zone's own pull. */
@@ -509,23 +560,31 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
    * Where to spend time: a zone, by attraction ÷ (1 + distance ÷ scale), or a stroll in the open space (returns Z).
    * `avoid` is a zone just found full or too busy.
    */
+  /** Where to spend time: attraction ÷ (1 + distance ÷ scale). During the concert, those who came for it go only there, the others never. */
   function chooseLeisure(i: number, avoid: number): number {
-    return pick(i, Z + 1, (z) => (z === Z ? P.STROLL_ATTRACTION : z === avoid ? 0 : attraction[z] / (1 + distM(x[i], y[i], zx[z], zy[z]) / P.LEISURE_DIST_M)));
+    const concert = concertOn(minuteNow());
+    return pick(i, Z + 1, (z) => {
+      if (concert && (goer[i] ? z !== concertZone : z === concertZone)) return 0;
+      return z === Z ? P.STROLL_ATTRACTION : z === avoid ? 0 : attraction[z] / (1 + distM(x[i], y[i], zx[z], zy[z]) / P.LEISURE_DIST_M);
+    });
   }
 
   /** Where to eat or drink: among the points that sell what the person wants, the zone's preference ÷ (1 + distance ÷ scale). */
-  function chooseNeed(i: number, justLeftSet: boolean, avoidZone: number): number {
+  function chooseNeed(i: number, justLeftSet: boolean, avoidZone: number, fromStage = justLeftSet, duringSet = false): number {
     if (want[i] === NONE) want[i] = r(i) < (justLeftSet ? P.WANT_FOOD_AFTER_SET : P.WANT_FOOD) ? FOOD : DRINK;
     const w = want[i];
     const bit = WANT_BIT[w];
     // With NIBIRU, a group whose phone has the app may look at the queues on the map before choosing.
     const informed = appInfo && app[i] > 0 && rr(i) < P.MAP_INFORMED * groupsReached(i);
+    // Out of a concert, without the map: only the places around the stage (CONCERT_TRIP_M).
+    const near = duringSet && !informed;
     const k = pick(i, needPoints.length, (j) => {
       const p = needPoints[j];
       if (!(pSells[p] & bit) || pZone[p] === avoidZone) return 0;
+      if (near && distM(x[i], y[i], pX[p], pY[p]) > P.CONCERT_TRIP_M) return 0;
       const z = pZone[p];
-      // Leaving a stage in a crowd, people take what is closest: the distance weighs more.
-      const scale = justLeftSet ? P.AFTER_SET_DIST_M : P.NEED_DIST_M;
+      // From a stage (leaving it, or out for a drink during the set), people take what is closest: the distance weighs more.
+      const scale = fromStage ? P.AFTER_SET_DIST_M : P.NEED_DIST_M;
       const pull = (needPref[w][z] * pTills[p]) / zoneTillsFor[w][z] / (1 + distM(x[i], y[i], pX[p], pY[p]) / scale);
       return informed ? pull / (1 + shownWait(p) / P.MAP_WAIT_SCALE_MIN) : pull;
     });
@@ -538,14 +597,18 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
    */
   function settle(i: number, z: number, range: readonly [number, number]) {
     place(i, z, STAY);
-    const set = setHolding(z, minuteNow());
+    const set = holding(i, z, minuteNow());
     if (set) {
       const end = toStep(set.end);
       // Newly held: the first to arrive take the front (present already counts this person).
-      if (holdUntil[i] !== end) front[i] = front[i] || (present[z] <= room[z] * P.FRONT_SHARE ? 1 : 0);
+      if (holdUntil[i] !== end) {
+        front[i] = front[i] || (present[z] <= room[z] * P.FRONT_SHARE ? 1 : 0);
+        // Most who get thirsty during the set hold on until it ends; some go, and come back.
+        tripDuringSet[i] = r(i) < P.NEED_DURING_SET_SHARE ? 1 : 0;
+      }
       holdUntil[i] = end;
       nextDecision[i] = end;
-      if (!front[i]) {
+      if (!front[i] && tripDuringSet[i]) {
         const toNeed = need[i] >= 1 ? 0 : Math.ceil((1 - need[i]) / needRate[i]);
         const when = step + toNeed + steps(i, P.NEED_DURING_SET_MIN);
         if (when < end) nextDecision[i] = Math.max(step + 1, when);
@@ -610,14 +673,31 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
 
   /** Somewhere else to spend time, from where the person stands, never back to `avoid`. */
   function goElsewhere(i: number, avoid: number) {
+    if (backToSet(i)) return;
     const z = chooseLeisure(i, avoid);
     if (z >= 0) goTo(i, z);
     else stroll(i);
   }
 
-  /** To eat or drink: walks to a point, or joins its queue when already in its zone. False when nothing sells it. */
-  function goNeed(i: number, justLeftSet: boolean): boolean {
-    const p = chooseNeed(i, justLeftSet, -1);
+  /**
+   * Back to the concert: someone who left a set for food or a drink, and is done (served, or gave up), goes back while
+   * it still plays. False otherwise.
+   */
+  function backToSet(i: number): boolean {
+    const s = tripFrom[i];
+    if (s < 0) return false;
+    tripFrom[i] = -1;
+    if (step >= leaveStep[i] || !holding(i, s, minuteNow())) return false;
+    walkTo(i, s, LEISURE);
+    return true;
+  }
+
+  /**
+   * To eat or drink: walks to a point, or joins its queue when already in its zone. False when nothing sells it. From a
+   * stage (`fromStage`), the nearest places weigh most.
+   */
+  function goNeed(i: number, justLeftSet: boolean, fromStage = justLeftSet): boolean {
+    const p = chooseNeed(i, justLeftSet, -1, fromStage, fromStage && !justLeftSet);
     if (p < 0) return false;
     if (pZone[p] === zone[i] && state[i] === STAY) {
       goal[i] = NEED;
@@ -640,15 +720,17 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
     if (holdUntil[i] >= 0) {
       if (step < holdUntil[i]) {
         // During the set: someone not at the front who got hungry or thirsty goes, and may come back after.
-        if (need[i] >= 1 && !front[i]) {
+        if (need[i] >= 1 && !front[i] && tripDuringSet[i]) {
           holdUntil[i] = -1;
-          if (goNeed(i, false)) return;
+          tripFrom[i] = here;
+          if (goNeed(i, false, true)) return;
+          tripFrom[i] = -1;
         }
         return settle(i, here, P.DWELL_MIN);
       }
       // The set ended (docs/SIMULARE-REALISTA.md, D1).
       holdUntil[i] = -1;
-      const next = setHolding(here, now);
+      const next = holding(i, here, now);
       if (next && step < leaveStep[i] && r(i) < P.STAY_FOR_NEXT_SET) return settle(i, here, P.DWELL_MIN);
       front[i] = 0;
       if (!next && r(i) < P.LINGER_AFTER_SET) {
@@ -663,11 +745,13 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
     const justLeftSet = afterSet[i] === 1;
     if (justLeftSet) {
       afterSet[i] = 0;
-      if (r(i) < P.AFTER_SET_HUNGRY && need[i] < 1) need[i] = 1;
+      if (r(i) < afterSetHungry && need[i] < 1) need[i] = 1;
     }
     if (step >= leaveStep[i]) return goHome(i);
+    // Out of a concert for a drink, and served: back to the stage while the set plays.
+    if (need[i] < 1 && backToSet(i)) return;
     // The next strong set on the same stage may already be holding its crowd: stay for it, unless hungry.
-    if (need[i] < 1 && setHolding(here, now)) return settle(i, here, P.DWELL_MIN);
+    if (need[i] < 1 && holding(i, here, now)) return settle(i, here, P.DWELL_MIN);
     if (need[i] >= 1 && goNeed(i, justLeftSet)) return;
     const z = chooseLeisure(i, -1);
     if (z < 0 || (z === here && kind[z] !== "sponsor")) return settle(i, here, here >= 0 ? P.DWELL_MIN : P.STROLL_PAUSE_MIN);
@@ -910,25 +994,37 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
     return now <= radius && distM(px[i], py[i], zx[z], zy[z]) - now >= closer;
   }
 
-  /** Inside the area of a pont: in one of the crowded zone's queues, or coming closer to it (by location, as the app sees it). */
-  function nearPont(i: number, s: number) {
-    if (state[i] === QUEUE) return zone[i] === s;
-    return state[i] === WALK && approaching(i, s);
+  /**
+   * Inside the area of a pont: in one of its crowded places' queues, or coming closer to one of them (by location, as the
+   * app sees it). Not someone walking back to the concert past the bars: the app tells them apart by direction, and a
+   * pont they do not need would keep them from the next one for MESSAGE_COOLDOWN_MIN.
+   */
+  function nearPont(i: number, k: number) {
+    const sources = launchSources[k];
+    if (state[i] === QUEUE) return sources.includes(zone[i]);
+    if (state[i] !== WALK || approaching(i, concertZone, Infinity)) return false;
+    for (const s of sources) if (approaching(i, s)) return true;
+    return false;
   }
 
-  /** Inside the area of a quest: strolling, walking, or in a leisure zone, within QUEST_RADIUS_M of its destination, and not heading for food or a drink. */
-  function nearQuest(i: number, t: number) {
-    if (state[i] === QUEUE || zone[i] === t) return false;
-    if (zone[i] >= 0 && kind[zone[i]] !== "experience" && kind[zone[i]] !== "stage" && kind[zone[i]] !== "entrance") return false;
-    if (distM(x[i], y[i], zx[t], zy[t]) > P.QUEST_RADIUS_M) return false;
-    if (state[i] === WALK) for (const z of fnbZones) if (approaching(i, z)) return false;
-    return true;
+  /**
+   * Inside the area of a quest: staying in one of its crowded zones (it moves people from there to an empty stand), not
+   * queueing. Walking is not staying: someone on the way somewhere, food or a drink included, is left alone.
+   */
+  function nearQuest(i: number, k: number) {
+    return state[i] === STAY && zone[i] >= 0 && launchSources[k].includes(zone[i]);
   }
 
-  /** The wait person i expects where they are now: their place in the queue, or what the message says. */
-  function ownWaitMin(i: number, s: number, stated: number) {
-    if (state[i] !== QUEUE || zone[i] !== s || pt[i] < 0) return stated;
-    return waitBehind(pt[i], queue[pt[i]].indexOf(i));
+  /**
+   * The wait person i has without the pont: their place in a queue of its crowded places, or, walking to one of them,
+   * that queue now (the app's map shows each queue); otherwise what the message says.
+   */
+  function ownWaitMin(i: number, k: number, stated: number) {
+    const p = pt[i];
+    if (p < 0 || !launchSources[k].includes(pZone[p])) return stated;
+    if (state[i] === QUEUE) return waitBehind(p, queue[p].indexOf(i));
+    if (state[i] === WALK) return waitBehind(p, queue[p].length);
+    return stated;
   }
 
   /** Of the points of zone z that sell what person i wants, the one with the shortest queue now (what the app shows). */
@@ -943,18 +1039,31 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
 
   function reactToPont(i: number, k: number) {
     const L = launched[k];
-    const s = launchFrom[k];
     if (want[i] === NONE) return false;
-    const own = ownWaitMin(i, s, L.fromWaitMin);
+    return followBest(i, k, ownWaitMin(i, k, L.fromWaitMin));
+  }
+
+  /**
+   * Weighs a pont's destinations against `own`, the wait the person has without it: the one that sells what they want,
+   * has quota left and saves them most. Someone out of a concert for a drink counts the longer walk back to the stage
+   * too. They take it with the pont's chance for that gain; then they leave their queue, if in one, for the shortest
+   * queue there. Not the place they are at or heading for: a bar by the Arena may be both a pont's queue and its
+   * destination, and moving within it is no pont.
+   */
+  function followBest(i: number, k: number, own: number) {
+    const stage = tripFrom[i];
+    const here = zone[i] >= 0 ? zone[i] : pt[i] >= 0 ? pZone[pt[i]] : -1;
+    const backHere = stage >= 0 ? walkMin(routeMeters(x[i], y[i], zx[stage], zy[stage])) : 0;
     let bestD = -1;
     let bestGain = -Infinity;
     let bestWalk = 0;
     for (let d = 0; d < destZone[k].length; d++) {
       const stated = destWait[k][d];
       const t = destZone[k][d];
-      if (stated === null || launchStats[k].byDestination[d] >= destQuota[k][d] || !(sells[t] & WANT_BIT[want[i]])) continue;
+      if (stated === null || t === here || launchStats[k].byDestination[d] >= destQuota[k][d] || !(sells[t] & WANT_BIT[want[i]])) continue;
       const walking = walkMin(routeMeters(x[i], y[i], zx[t], zy[t]));
-      const gain = own - (walking + stated);
+      const back = stage >= 0 ? Math.max(0, walkMin(routeMeters(zx[t], zy[t], zx[stage], zy[stage])) - backHere) : 0;
+      const gain = own - (walking + stated + back);
       if (gain > bestGain) {
         bestGain = gain;
         bestD = d;
@@ -962,7 +1071,7 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
       }
     }
     lastGain = bestD >= 0 ? bestGain : null;
-    if (bestD < 0 || bestGain < P.PONT_GAIN_MIN) return false;
+    if (bestD < 0 || bestGain < P.PONT_GAIN_MIN || launchStats[k].accepted >= launched[k].maxAccepted) return false;
     const willing = Math.min(1, (bestGain - P.PONT_GAIN_MIN) / (P.PONT_GAIN_FULL_MIN - P.PONT_GAIN_MIN));
     if (rr(i) >= pontAccept * willing * groupsReached(i)) return false;
     const t = destZone[k][bestD];
@@ -974,17 +1083,6 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
     followDest[i] = bestD;
     followUntil[i] = minuteNow() + bestWalk + (destWait[k][bestD] ?? 0) + P.PONT_ARRIVE_SLACK_MIN;
     launchStats[k].byDestination[bestD] += P.WEIGHT;
-    return true;
-  }
-
-  function reactToPontLater(i: number, k: number) {
-    const s = launchFrom[k];
-    if (want[i] === NONE || need[i] >= P.PONT_LATER_MAX_NEED) return false;
-    if (rr(i) >= P.PONT_LATER_ACCEPT * groupsReached(i)) return false;
-    if (state[i] === QUEUE && pt[i] >= 0) leaveQueue(i, pt[i]);
-    need[i] = P.PONT_LATER_NEED;
-    want[i] = NONE;
-    goElsewhere(i, s);
     return true;
   }
 
@@ -1017,7 +1115,7 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
       for (let i = 0; i < n; i++) {
         if (st.accepted >= limit) break;
         if (!reachable(i, minute, pont)) continue;
-        const inArea = L.kind === "quest" ? nearQuest(i, launchTo[k]) : nearPont(i, launchFrom[k]);
+        const inArea = L.kind === "quest" ? nearQuest(i, k) : nearPont(i, k);
         if (!inArea) continue;
         const sinceLast = minute - (pont ? pontAt[i] : questAt[i]);
         const hungry = want[i] !== NONE || need[i] >= 1;
@@ -1025,9 +1123,10 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
         else questAt[i] = minute;
         st.sent += app[i];
         lastGain = null;
-        const took = L.kind === "pont" ? reactToPont(i, k) : L.kind === "pont-timp" ? reactToPontLater(i, k) : reactToQuest(i, k);
+        const where = zone[i];
+        const took = L.kind === "pont" ? reactToPont(i, k) : reactToQuest(i, k);
         if (took) st.accepted += P.WEIGHT;
-        if (options.trace) trace.push({ minute, person: i, launchId: L.id, kind: L.kind, took, app: app[i], hungry, sinceLast, gainMin: lastGain, heldBySet: heldBySet(i), paying: state[i] === SERVED });
+        if (options.trace) trace.push({ minute, person: i, launchId: L.id, kind: L.kind, took, app: app[i], hungry, sinceLast, gainMin: lastGain, heldBySet: heldBySet(i), paying: state[i] === SERVED, zone: where >= 0 ? zoneIds[where] : null });
       }
     }
     // A pont not followed by a payment in time no longer counts.
@@ -1204,25 +1303,49 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
       if (launched.some((l) => l.id === spec.id)) throw new Error(`launch ${spec.id} already exists`);
       const from = spec.from === null ? -1 : zoneIndex.get(spec.from)!;
       const to = spec.to === null ? -1 : zoneIndex.get(spec.to)!;
-      if (spec.kind !== "quest" && from < 0) throw new Error(`${spec.kind} ${spec.id} needs a crowded zone`);
-      if (spec.kind !== "pont-timp" && to < 0) throw new Error(`${spec.kind} ${spec.id} needs a destination`);
+      if (spec.kind === "pont" && from < 0) throw new Error(`pont ${spec.id} needs a crowded zone`);
+      if (to < 0) throw new Error(`${spec.kind} ${spec.id} needs a destination`);
       if (spec.kind === "pont" && spec.destinations.length === 0) throw new Error(`pont ${spec.id} needs destinations`);
       launched.push({ ...spec, destinations: spec.destinations.map((d) => ({ ...d })) });
-      launchFrom.push(from);
       launchTo.push(to);
+      launchSources.push((spec.sources && spec.sources.length > 0 ? spec.sources : spec.from ? [spec.from] : []).map((id) => zoneIndex.get(id)!));
       destZone.push(spec.destinations.map((d) => zoneIndex.get(d.to)!));
       destWait.push(spec.destinations.map((d) => d.toWaitMin));
       destQuota.push(spec.destinations.map((d) => d.maxAccepted));
-      launchStats.push({ id: spec.id, active: true, sent: 0, accepted: 0, arrived: 0, points: 0, byDestination: spec.destinations.map(() => 0), promisedMin: 0, waitedMin: 0 });
+      launchStats.push({
+        id: spec.id,
+        active: true,
+        sent: 0,
+        accepted: 0,
+        arrived: 0,
+        points: 0,
+        byDestination: spec.destinations.map(() => 0),
+        onTheWay: spec.destinations.map(() => 0),
+        promisedMin: 0,
+        waitedMin: 0,
+      });
     },
-    updateWaits(id, fromWaitMin, toWaits) {
+    updatePont(id, update) {
       const k = launched.findIndex((l) => l.id === id);
       if (k < 0) return;
-      launched[k].fromWaitMin = fromWaitMin;
-      toWaits.forEach((w, d) => {
+      const L = launched[k];
+      L.fromWaitMin = update.fromWaitMin;
+      update.toWaits.forEach((w, d) => {
         if (d < destWait[k].length) destWait[k][d] = w;
       });
-      if (destWait[k].length > 0 && destWait[k][0] !== null) launched[k].toWaitMin = destWait[k][0]!;
+      if (destWait[k].length > 0 && destWait[k][0] !== null) L.toWaitMin = destWait[k][0]!;
+      if (update.quotas) {
+        update.quotas.forEach((q, d) => {
+          if (d < destQuota[k].length) destQuota[k][d] = Math.max(launchStats[k].byDestination[d], q);
+        });
+        L.maxAccepted = destQuota[k].reduce((a, b) => a + b, 0);
+      }
+    },
+    updateSources(id, sources) {
+      const k = launched.findIndex((l) => l.id === id);
+      if (k < 0) return;
+      launched[k].sources = [...sources];
+      launchSources[k] = sources.map((s) => zoneIndex.get(s)!);
     },
     stop(id) {
       const st = launchStats.find((s) => s.id === id);
@@ -1232,7 +1355,9 @@ export function createSim(seed: number = P.SEED, agents: number = P.AGENTS, opti
       appInfo = on;
     },
     launches() {
-      return launchStats.map((s) => ({ ...s, byDestination: [...s.byDestination] }));
+      for (const st of launchStats) st.onTheWay.fill(0);
+      for (let i = 0; i < n; i++) if (follows[i] >= 0 && followDest[i] >= 0) launchStats[follows[i]].onTheWay[followDest[i]] += P.WEIGHT;
+      return launchStats.map((s) => ({ ...s, byDestination: [...s.byDestination], onTheWay: [...s.onTheWay] }));
     },
     stats() {
       return Object.fromEntries(zoneIds.map((id, z) => [id, { ...stats[z] }])) as Record<ZoneId, ZoneStats>;

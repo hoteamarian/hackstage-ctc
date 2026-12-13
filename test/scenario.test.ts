@@ -1,104 +1,91 @@
 /**
- * The demo's peak (docs/PLAN.md, "Cifrele țintă"; docs/SIMULARE-REALISTA.md): 100.000 visitors; at 23:00 the headliner
- * ends at the Arena and its 30.000 leave over a quarter of an hour, most toward food and drinks; Central Stage starts a
- * new artist almost without an audience. Run without a screen, with the demo's seed. If a change breaks the demo, this
- * fails. `pnpm sim:report` shows the whole curve.
+ * The demo's concert (docs/SCENARIU-CONCERT.md): 40.000 visitors, 30.000 of them at NIBIRU Arena while an artist plays
+ * there, the rest around the festival. Those who leave the concert for a drink go to the bars around the stage, which
+ * are small for its crowd: long queues there, room 3–7 minutes away. Run without NIBIRU and without a screen, from the
+ * demo's start to its end; if a change breaks the demo, this fails.
  *
- * Measured on seeds 2026 and 1–5: during the headliner Food Corner waits 4–6 minutes and Berăria 14–16; after it,
- * Berăria peaks at 22–26 minutes between 23:15 and 23:24, Food Corner at 14–16 around 23:16–23:20, the bars at 13–15,
- * and Central Stage stays at 9–10% until 23:30. The estimate stays within 5 minutes of every real queue.
+ * Measured on seeds 2026 and 1–5, from 22:10 to 23:00: 25.000–27.100 in the Arena (the others of the 30.000 out for a
+ * drink); the average queue by the stage 19–31 minutes, the longest 43–59; the places further away without a queue
+ * (Berăria at most 5 minutes after 22:15); RevoPay's and Mango Mobile's stands at most 40% full. How close the organizer's
+ * estimate stays is test/accuracy.test.ts.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { hm, type ZoneId } from "@/data/zones";
-import { createSim, type Sim, type Truth } from "@/sim/engine";
-import { estimate } from "@/sim/estimate";
+import { sideOf } from "@/night/history";
+import { arenaLongest, arenaQueue } from "@/night/metrics";
+import { createSim, type Sim } from "@/sim/engine";
+import { DEMO_START } from "@/sim/params";
+import { SCENARIO } from "@/sim/scenario";
 
-const FNB: ZoneId[] = ["beraria", "food-corner", "terasa-arena", "bar-1", "bar-2", "bar-3", "bar-4"];
+const FURTHER: ZoneId[] = ["food-corner", "bar-1", "bar-2", "bar-3", "bar-4"];
+const SPONSORS: ZoneId[] = ["sponsor-2", "sponsor-3"];
 
-/** The night from 23:00 to 23:40, minute by minute: each queue's peak, Central Stage's highest crowd, the estimate's largest miss. */
-function peakOf(sim: Sim) {
-  const peak = {} as Record<ZoneId, { wait: number; at: number }>;
-  let central = 0;
-  let miss = 0;
-  for (let m = hm(23); m <= hm(23, 40); m++) {
+/** The demo's window, minute by minute, without NIBIRU. */
+function concertOf(sim: Sim) {
+  const out = { inside: new Set<number>(), arenaLow: Infinity, arenaHigh: 0, queueLow: Infinity, longestHigh: 0, further: 0, beraria: 0, sponsors: 0 };
+  for (let m = DEMO_START; m <= SCENARIO.end; m++) {
     sim.runUntil(m);
-    const zones = sim.truth().zones;
-    const seen = estimate(sim.signals()).zones;
-    for (const z of FNB) {
-      const w = zones[z].waitMin ?? 0;
-      if (!peak[z] || w > peak[z].wait) peak[z] = { wait: w, at: m };
-      miss = Math.max(miss, Math.abs((seen[z].waitMin ?? 0) - w));
-    }
-    if (m <= hm(23, 30)) central = Math.max(central, zones["central-stage"].load);
+    const t = sim.truth();
+    const side = sideOf(sim);
+    out.inside.add(t.people);
+    out.arenaLow = Math.min(out.arenaLow, t.zones.arena.people);
+    out.arenaHigh = Math.max(out.arenaHigh, t.zones.arena.people);
+    out.queueLow = Math.min(out.queueLow, arenaQueue(side));
+    out.longestHigh = Math.max(out.longestHigh, arenaLongest(side));
+    out.further = Math.max(out.further, ...FURTHER.map((z) => t.zones[z].waitMin ?? 0));
+    if (m >= DEMO_START + 5) out.beraria = Math.max(out.beraria, t.zones.beraria.waitMin ?? 0);
+    out.sponsors = Math.max(out.sponsors, ...SPONSORS.map((z) => t.zones[z].load));
   }
-  return { peak, central, miss };
+  return out;
 }
 
-describe("the peak after the headliner", () => {
-  let sim: Sim;
-  let before: Truth;
-  let lostBefore: number;
-  let night: ReturnType<typeof peakOf>;
+function expectTheConcert(night: ReturnType<typeof concertOf>) {
+  expect([...night.inside]).toEqual([40_000]);
+  expect(night.arenaLow).toBeGreaterThan(24_000);
+  expect(night.arenaHigh).toBeLessThanOrEqual(30_000);
+  expect(night.queueLow).toBeGreaterThanOrEqual(17);
+  expect(night.longestHigh).toBeGreaterThanOrEqual(40);
+  expect(night.further).toBeLessThanOrEqual(3);
+  expect(night.beraria).toBeLessThanOrEqual(6);
+  expect(night.sponsors).toBeLessThan(0.5);
+}
+
+describe("the concert at the Arena", () => {
+  let night: ReturnType<typeof concertOf>;
 
   beforeAll(() => {
-    sim = createSim();
-    sim.runUntil(hm(22, 55));
-    before = sim.truth();
-    lostBefore = Object.values(sim.stats()).reduce((n, s) => n + s.lost, 0);
-    night = peakOf(sim);
+    night = concertOf(createSim());
   });
 
-  it("has a full Arena and short queues at the food during the headliner", () => {
-    expect(before.zones.arena.load).toBeGreaterThan(0.95);
-    expect(before.zones["food-corner"].waitMin).toBeLessThanOrEqual(8);
-    expect(before.zones.beraria.waitMin).toBeLessThanOrEqual(18);
+  it("has the 40.000 inside all along, nearly 30.000 of them in the Arena", () => {
+    expect([...night.inside]).toEqual([40_000]);
+    expect(night.arenaLow).toBeGreaterThan(24_000);
+    expect(night.arenaHigh).toBeLessThanOrEqual(30_000);
   });
 
-  it("builds the longest queue, at Berăria, to 20–30 minutes a quarter of an hour after the set", () => {
-    expect(night.peak.beraria.wait).toBeGreaterThanOrEqual(20);
-    expect(night.peak.beraria.wait).toBeLessThanOrEqual(30);
-    expect(night.peak.beraria.at).toBeGreaterThanOrEqual(hm(23, 10));
-    expect(night.peak.beraria.at).toBeLessThanOrEqual(hm(23, 30));
+  it("makes long queues at the bars around the stage all through the set: 40 minutes at the longest", () => {
+    expect(night.queueLow).toBeGreaterThanOrEqual(17);
+    expect(night.longestHigh).toBeGreaterThanOrEqual(40);
   });
 
-  it("raises Food Corner to a quarter of an hour, and the bars less", () => {
-    expect(night.peak["food-corner"].wait).toBeGreaterThanOrEqual(10);
-    expect(night.peak["food-corner"].wait).toBeLessThanOrEqual(20);
-    for (const bar of ["bar-1", "bar-2", "bar-3", "bar-4"] as ZoneId[]) expect(night.peak[bar].wait, bar).toBeLessThanOrEqual(20);
-  });
-
-  it("leaves Central Stage almost empty for the new artist, without a quest, until 23:30", () => {
-    expect(night.central).toBeLessThan(0.15);
-  });
-
-  it("loses sales once the queues are too long", () => {
-    expect(Object.values(sim.stats()).reduce((n, s) => n + s.lost, 0)).toBeGreaterThan(lostBefore);
-  });
-
-  it("shows the organizer every queue within 5 minutes of the real one", () => {
-    expect(night.miss).toBeLessThanOrEqual(5);
+  it("leaves room further away, and the sponsors' stands with room for a quest", () => {
+    expect(night.further).toBeLessThanOrEqual(3);
+    expect(night.beraria).toBeLessThanOrEqual(6);
+    expect(night.sponsors).toBeLessThan(0.5);
   });
 
   it("comes out the same on every run", () => {
-    const a = createSim();
-    const b = createSim();
-    a.runUntil(hm(23, 10));
-    b.runUntil(hm(23, 10));
-    expect(a.truth()).toEqual(b.truth());
+    const again = createSim();
+    again.runUntil(hm(22, 40));
+    const once = createSim();
+    once.runUntil(hm(22, 40));
+    expect(again.truth()).toEqual(once.truth());
   });
 });
 
-/** The behavior comes from the model, not from one lucky seed: the same peak with other seeds. */
-describe.each([1, 2, 3, 4, 5])("the peak with seed %i", (seed) => {
-  it("builds the longest queue at Berăria after the set and leaves Central Stage almost empty", () => {
-    const sim = createSim(seed);
-    sim.runUntil(hm(22, 55));
-    expect(sim.truth().zones["food-corner"].waitMin).toBeLessThanOrEqual(8);
-    const night = peakOf(sim);
-    expect(night.peak.beraria.wait).toBeGreaterThanOrEqual(18);
-    expect(night.peak.beraria.wait).toBeLessThanOrEqual(32);
-    expect(night.peak["food-corner"].wait).toBeGreaterThanOrEqual(10);
-    expect(night.central).toBeLessThan(0.15);
-    expect(night.miss).toBeLessThanOrEqual(6);
+/** The behavior comes from the model, not from one lucky seed: the same concert with other seeds. */
+describe.each([1, 2, 3, 4, 5])("the concert with seed %i", (seed) => {
+  it("has the 40.000, nearly 30.000 at the Arena, long queues by the stage, room further away", () => {
+    expectTheConcert(concertOf(createSim(seed)));
   });
 });

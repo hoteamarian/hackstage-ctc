@@ -11,8 +11,8 @@ import { APP_SHARE, WEIGHT } from "@/sim/params";
 const REDRAW_MS = 66;
 const GRADIENT = Object.fromEntries(HEAT_STOPS.map(([at, color]) => [at, color]));
 /**
- * Overlapping people at which the heat is fully red: the Arena at a headliner, not a busy bar. Sized for 10.000
- * simulated people, the Arena's 3.000 at 2 people/m² (src/sim/geometry.ts).
+ * Overlapping people at which the heat is fully red: the Arena full during a concert, not a busy bar. Sized for the
+ * Arena's 3.000 simulated people at 2 people/m² (src/sim/geometry.ts).
  */
 const MAX_DENSITY = 26;
 

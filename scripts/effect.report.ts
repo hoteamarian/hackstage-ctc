@@ -1,163 +1,142 @@
 /**
- * `pnpm sim:effect` (docs/SIMULARE-REALISTA.md, faza A): what ponts and quests change, measured honestly. The same night
- * run twice with the same people (common random numbers), without and with ponts and quests chosen by the template,
- * on 30 seeds; for each figure, the mean difference, its 95% confidence interval and the share of nights it helped.
- * Then how much it depends on the assumptions nobody has measured: how readily a pont is taken and how many visitors
- * have the app. Not a test: it always passes and prints the tables. SEEDS=n runs fewer nights.
+ * `pnpm sim:effect` (docs/SCENARIU-CONCERT.md): what the optimization changes in the demo's concert, measured honestly. The same
+ * night run twice with the same people (common random numbers), without and with the optimization (the template writing), from
+ * the demo's start to its end, on 30 seeds. For each figure: the night without, the mean difference, its 95% confidence
+ * interval and the share of nights it helped. Then the same with more fans on the app and more of them taking a pont.
+ * Not a test: it always passes and prints the tables. SEEDS=n runs fewer nights.
  */
 import { it } from "vitest";
-import { hm, type ZoneId } from "@/data/zones";
+import { ZONES, type ZoneId } from "@/data/zones";
+import { sideOf } from "@/night/history";
+import { arenaLongest, arenaQueue, moved } from "@/night/metrics";
 import { Director, runDirected } from "@/quests/director";
-import { createSim, type Sim, type Waits } from "@/sim/engine";
-import { APP_SHARE, PONT_ACCEPT } from "@/sim/params";
+import { createSim, type Sim, type SimOptions } from "@/sim/engine";
+import { festivalClock } from "@/lib/format";
+import { APP_SHARE, DEMO_START, PONT_ACCEPT } from "@/sim/params";
+import { SCENARIO } from "@/sim/scenario";
 
-const FROM = hm(23);
-const TO = hm(23, 40);
-const FNB: ZoneId[] = ["food-corner", "terasa-arena", "beraria", "bar-1", "bar-2", "bar-3", "bar-4"];
+const START = DEMO_START;
+const END = SCENARIO.end;
+const FNB = ZONES.filter((z) => z.kind === "bar" || z.kind === "food" || z.kind === "sponsor").map((z) => z.id as ZoneId);
 const SEEDS = Array.from({ length: Number(process.env.SEEDS ?? 30) }, (_, k) => 2026 + k);
-/** Student's t for 95% with n − 1 degrees of freedom (n ≥ 10); 1,96 beyond 30. */
-const t95 = (n: number) => (n >= 30 ? 2.045 : n >= 20 ? 2.093 : n >= 10 ? 2.262 : 2.776);
+/** Student's t for 95%, by the number of nights. */
+const t95 = (n: number) => (n >= 30 ? 2.045 : n >= 20 ? 2.093 : n >= 10 ? 2.262 : n >= 6 ? 2.571 : 3.182);
 
-interface Night {
-  waitAvg: number;
-  waitP90: number;
-  queueMin: number;
+interface Figures {
+  /** The average queue by the Arena over the window, and at its end; the longest after the first ten minutes. In minutes. */
+  arenaAvg: number;
+  arenaEnd: number;
+  arenaLongestLate: number;
+  /** Hours spent in queues, all fans together. */
+  queueHours: number;
+  /** Visitors who gave up a queue; lei taken. */
   gaveUp: number;
   revenue: number;
-  peakWait: number;
-  centralPeak: number;
-  pontMoved: number;
-  questArrived: number;
-  promised: number;
-  waited: number;
-  inside: number;
+  /** Those the ponts moved and their average wait there; visits to the sponsors through quests. */
+  moved: number;
+  movedWait: number;
+  sponsors: number;
 }
 
-const gaveUp = (s: Sim) => FNB.reduce((n, z) => n + s.stats()[z].lost, 0);
-const revenue = (s: Sim) => Object.values(s.stats()).reduce((n, z) => n + z.revenue, 0) / 100;
+const totals = (s: Sim) => {
+  const stats = Object.values(s.stats());
+  return { gaveUp: stats.reduce((n, z) => n + z.lost, 0), revenue: stats.reduce((n, z) => n + z.revenue, 0) / 100 };
+};
 
-function p90(a: Waits, b: Waits): number {
-  const h = b.hist.map((v, k) => v - a.hist[k]);
-  const total = h.reduce((x, y) => x + y, 0);
-  let seen = 0;
-  for (let k = 0; k < h.length; k++) {
-    seen += h[k];
-    if (seen >= 0.9 * total) return k;
-  }
-  return h.length - 1;
-}
-
-/** One night from FROM to TO, with or without the director; the figures of that window. */
-function night(seed: number, directed: boolean, options: { pontAccept?: number; appShare?: number } = {}): Night {
+/** One night, with or without the optimization, over the demo's window. */
+function night(seed: number, directed: boolean, options: SimOptions = {}): Figures {
   const sim = createSim(seed, undefined, options);
   const director = directed ? new Director(sim) : null;
-  const advance = (m: number) => (director ? runDirected(director, m) : sim.runUntil(m));
-  advance(FROM);
-  const w0 = sim.waits();
-  const g0 = gaveUp(sim);
-  const r0 = revenue(sim);
-  let queueMin = 0;
-  let peakWait = 0;
-  let centralPeak = 0;
-  for (let m = FROM + 1; m <= TO; m++) {
-    advance(m);
-    const zones = sim.truth().zones;
-    for (const z of FNB) {
-      queueMin += zones[z].queued;
-      peakWait = Math.max(peakWait, zones[z].waitMin ?? 0);
-    }
-    centralPeak = Math.max(centralPeak, zones["central-stage"].load);
+  sim.runUntil(START);
+  const before = totals(sim);
+  let arenaSum = 0;
+  let longestLate = 0;
+  let queued = 0;
+  for (let m = START + 1; m <= END; m++) {
+    if (director) runDirected(director, m, START);
+    else sim.runUntil(m);
+    const side = sideOf(sim);
+    arenaSum += arenaQueue(side);
+    if (m >= START + 10) longestLate = Math.max(longestLate, arenaLongest(side));
+    queued += FNB.reduce((n, z) => n + side.zones[z].queued, 0);
   }
-  const w1 = sim.waits();
-  const done = director ? director.view().interventions : [];
-  const ponts = done.filter((i) => i.kind === "pont");
+  const after = totals(sim);
+  const done = moved(director?.view().interventions ?? []);
   return {
-    waitAvg: (w1.minutes - w0.minutes) / Math.max(1, w1.served - w0.served),
-    waitP90: p90(w0, w1),
-    queueMin,
-    gaveUp: gaveUp(sim) - g0,
-    revenue: revenue(sim) - r0,
-    peakWait,
-    centralPeak,
-    pontMoved: ponts.reduce((n, i) => n + i.accepted, 0),
-    questArrived: done.filter((i) => i.kind === "quest").reduce((n, i) => n + i.arrived, 0),
-    promised: ponts.reduce((n, i) => n + i.promisedMin, 0) / Math.max(1, ponts.reduce((n, i) => n + i.arrived, 0)),
-    waited: ponts.reduce((n, i) => n + i.waitedMin, 0) / Math.max(1, ponts.reduce((n, i) => n + i.arrived, 0)),
-    inside: sim.truth().people,
+    arenaAvg: arenaSum / (END - START),
+    arenaEnd: arenaQueue(sideOf(sim)),
+    arenaLongestLate: longestLate,
+    queueHours: queued / 60,
+    gaveUp: after.gaveUp - before.gaveUp,
+    revenue: after.revenue - before.revenue,
+    moved: done.people,
+    movedWait: done.waitMin,
+    sponsors: done.sponsors,
   };
 }
 
-function summary(diffs: number[], digits = 1) {
-  const n = diffs.length;
-  const mean = diffs.reduce((a, b) => a + b, 0) / n;
-  const sd = Math.sqrt(diffs.reduce((a, d) => a + (d - mean) ** 2, 0) / Math.max(1, n - 1));
+/** Mean and 95% interval of a list of values. */
+function interval(values: number[]): string {
+  const n = values.length;
+  const mean = values.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, n - 1));
   const half = (t95(n) * sd) / Math.sqrt(n);
-  const f = (v: number) => v.toFixed(digits);
+  const f = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toString() : v.toFixed(1));
   return `${f(mean)} (${f(mean - half)} … ${f(mean + half)})`;
 }
 
-const pct = (a: number, b: number) => (b === 0 ? 0 : ((a - b) / b) * 100);
+type Key = keyof Figures;
+const ROWS: { key: Key; name: string; better: "lower" | "higher" }[] = [
+  { key: "arenaAvg", name: "Coada medie lângă Arena (min)", better: "lower" },
+  { key: "arenaEnd", name: `Coada medie lângă Arena la ${festivalClock(END)} (min)`, better: "lower" },
+  { key: "arenaLongestLate", name: `Cea mai lungă coadă lângă Arena după ${festivalClock(START + 10)} (min)`, better: "lower" },
+  { key: "queueHours", name: "Timp total la cozi (ore)", better: "lower" },
+  { key: "gaveUp", name: "Renunțări la coadă (vizitatori)", better: "lower" },
+  { key: "revenue", name: "Încasări (lei)", better: "higher" },
+];
 
-it("measures what ponts and quests change, on paired nights", () => {
-  const pairs = SEEDS.map((seed) => ({ without: night(seed, false), with: night(seed, true) }));
-  const rows: [string, (p: { without: Night; with: Night }) => number, string, (p: { without: Night; with: Night }) => boolean][] = [
-    ["Așteptarea medie la plată (min)", (p) => p.with.waitAvg - p.without.waitAvg, "", (p) => p.with.waitAvg < p.without.waitAvg],
-    ["Așteptarea p90 la plată (min)", (p) => p.with.waitP90 - p.without.waitP90, "", (p) => p.with.waitP90 < p.without.waitP90],
-    ["Minute de coadă, mâncare și băuturi (%)", (p) => pct(p.with.queueMin, p.without.queueMin), "", (p) => p.with.queueMin < p.without.queueMin],
-    ["Minute de coadă economisite (mii de minute-vizitator)", (p) => (p.without.queueMin - p.with.queueMin) / 1000, "", (p) => p.with.queueMin < p.without.queueMin],
-    ["Renunțări la coadă (%)", (p) => pct(p.with.gaveUp, p.without.gaveUp), "", (p) => p.with.gaveUp < p.without.gaveUp],
-    ["Renunțări la coadă (vizitatori)", (p) => p.with.gaveUp - p.without.gaveUp, "", (p) => p.with.gaveUp < p.without.gaveUp],
-    ["Încasări (lei)", (p) => p.with.revenue - p.without.revenue, "", (p) => p.with.revenue > p.without.revenue],
-    ["Cea mai lungă coadă (min)", (p) => p.with.peakWait - p.without.peakWait, "", (p) => p.with.peakWait < p.without.peakWait],
-    ["Vârf la Central Stage (pp)", (p) => (p.with.centralPeak - p.without.centralPeak) * 100, "", (p) => p.with.centralPeak > p.without.centralPeak],
-  ];
-  console.log(`\n${pairs.length} nopți pereche, ${festival(FROM)}–${festival(TO)}, pontul acceptat de ${PONT_ACCEPT} × câștigul, aplicația la ${APP_SHARE * 100}% dintre vizitatori`);
-  console.table(
-    Object.fromEntries(
-      rows.map(([name, diff, , helped]) => [name, { "diferența medie (IÎ 95%)": summary(pairs.map(diff)), "nopți în care ajută": `${pairs.filter(helped).length}/${pairs.length}` }]),
-    ),
-  );
-  const moved = pairs.map((p) => ((p.with.pontMoved + p.with.questArrived) / p.with.inside) * 100);
-  console.table({
-    "fără intervenții": {
-      "așteptare medie (min)": summary(pairs.map((p) => p.without.waitAvg)),
-      "p90 (min)": summary(pairs.map((p) => p.without.waitP90), 0),
-      "cea mai lungă coadă (min)": summary(pairs.map((p) => p.without.peakWait), 0),
-      "renunțări": summary(pairs.map((p) => p.without.gaveUp), 0),
-    },
-  });
-  console.table({
-    "mutați": {
-      "de ponturi (vizitatori)": summary(pairs.map((p) => p.with.pontMoved), 0),
-      "de quest-uri (au ajuns)": summary(pairs.map((p) => p.with.questArrived), 0),
-      "din public (%)": summary(moved),
-      "pont: promis / trăit (min)": `${summary(pairs.map((p) => p.with.promised))} / ${summary(pairs.map((p) => p.with.waited))}`,
-    },
-  });
-}, 1_800_000);
-
-/** How much the effect depends on the two assumptions nobody has measured at NIBIRU (docs/SIMULARE-REALISTA.md, faza G). */
-it("shows how the effect depends on the pont's acceptance and the app's reach", () => {
-  const seeds = SEEDS.slice(0, Math.min(10, SEEDS.length));
-  const base = seeds.map((seed) => night(seed, false));
-  const rows = [];
-  for (const appShare of [0.25, 0.4]) {
-    for (const pontAccept of [0.35, 0.7]) {
-      const runs = seeds.map((seed) => night(seed, true, { appShare, pontAccept }));
-      rows.push({
-        aplicația: `${appShare * 100}%`,
-        "acceptare pont (câștig ≥ 15 min)": pontAccept,
-        "renunțări (%)": summary(runs.map((r, k) => pct(r.gaveUp, base[k].gaveUp))),
-        "minute de coadă (%)": summary(runs.map((r, k) => pct(r.queueMin, base[k].queueMin))),
-        "cea mai lungă coadă (min)": summary(runs.map((r, k) => r.peakWait - base[k].peakWait)),
-        "Central Stage (pp)": summary(runs.map((r, k) => (r.centralPeak - base[k].centralPeak) * 100)),
-        "mutați de ponturi": summary(runs.map((r) => r.pontMoved), 0),
-      });
-    }
-  }
-  console.table(rows);
-}, 1_800_000);
-
-function festival(m: number) {
-  return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+function pairs(options: SimOptions = {}) {
+  return SEEDS.map((seed) => ({ without: night(seed, false, options), with: night(seed, true, options) }));
 }
+
+it("measures what the optimization changes in the concert, on paired nights", () => {
+  const nights = pairs();
+  console.log(`\n${SEEDS.length} seri pereche, ${festivalClock(START)}–${festivalClock(END)}. Aplicația la ${APP_SHARE * 100}%, pontul acceptat de ${PONT_ACCEPT * 100}% la câștig mare.\n`);
+  const table: Record<string, Record<string, string>> = {};
+  for (const r of ROWS) {
+    const diffs = nights.map((p) => p.with[r.key] - p.without[r.key]);
+    const helped = diffs.filter((d) => (r.better === "lower" ? d < 0 : d > 0)).length;
+    table[r.name] = {
+      "fără optimizare": interval(nights.map((p) => p.without[r.key])),
+      "cu optimizare": interval(nights.map((p) => p.with[r.key])),
+      diferența: interval(diffs),
+      seri: `${helped}/${nights.length}`,
+    };
+  }
+  console.table(table);
+  console.table({
+    "Cu optimizare": {
+      "mutați de ponturi": interval(nights.map((p) => p.with.moved)),
+      "așteptarea lor acolo (min)": interval(nights.map((p) => p.with.movedWait)),
+      "vizite la sponsori": interval(nights.map((p) => p.with.sponsors)),
+      "ore economisite": interval(nights.map((p) => p.without.queueHours - p.with.queueHours)),
+    },
+  });
+});
+
+it("shows how the effect moves with the app's reach and the pont's acceptance", () => {
+  const sweep: Record<string, Record<string, string>> = {};
+  for (const [appShare, pontAccept] of [
+    [0.4, 0.7],
+    [0.4, 0.8],
+    [0.6, 0.7],
+    [0.6, 0.8],
+  ]) {
+    const nights = pairs({ appShare, pontAccept });
+    sweep[`aplicația ${appShare * 100}%, pontul ${pontAccept * 100}%`] = {
+      "coada medie lângă Arena, fără → cu (min)": `${interval(nights.map((p) => p.without.arenaAvg))} → ${interval(nights.map((p) => p.with.arenaAvg))}`,
+      "ore economisite": interval(nights.map((p) => p.without.queueHours - p.with.queueHours)),
+    };
+  }
+  console.table(sweep);
+});

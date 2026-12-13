@@ -12,7 +12,7 @@ import type { Mission } from "@/data/missions";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SponsorBadge } from "./SponsorBadge";
-import { fansLabel, type LiveInfo, type LoadState } from "./live-missions";
+import { clock, liveFacts, type LiveInfo, type LoadState } from "./live-missions";
 
 interface MissionListProps {
   missions: Mission[];
@@ -25,19 +25,6 @@ interface MissionListProps {
   onSelect: (id: string) => void;
   onFocusStand: (placeId: string) => void;
   onAdultChange: (adult: boolean) => void;
-}
-
-const LOAD_DOT_CLASS: Record<LoadState, string> = {
-  bonus: "bg-emerald-500",
-  normal: "bg-amber-400",
-  full: "bg-red-500",
-};
-
-function liveDotClass(loadPct: number | null): string | null {
-  if (loadPct === null) return null;
-  if (loadPct < 50) return "bg-emerald-500";
-  if (loadPct < 85) return "bg-amber-400";
-  return "bg-red-500";
 }
 
 const AGE_OPTIONS = [
@@ -77,7 +64,7 @@ export function MissionList({
       const isBonus = !done && !locked && loadState === "bonus";
       const displayCoins = isBonus ? mission.coins * 2 : mission.coins;
       const rank = done ? 3 : locked ? 2 : isFull ? 1 : 0;
-      return { mission, loc, distM, done, locked, loadState, isFull, isBonus, displayCoins, rank };
+      return { mission, loc, distM, done, locked, isFull, isBonus, displayCoins, rank };
     });
 
     const nextDone =
@@ -107,7 +94,7 @@ export function MissionList({
       <div className="shrink-0">
         <h2 className="text-section">Misiuni</h2>
         <p className="text-small text-muted-foreground tabular-nums">
-          {availableCount} disponibile și {doneCount} făcute. Recompensele sunt în Beach, Coins!
+          {availableCount} disponibile și {doneCount} făcute
         </p>
       </div>
 
@@ -117,7 +104,7 @@ export function MissionList({
             <h3 className="text-h3 pb-1">Acum în festival</h3>
             <div className="divide-y divide-separator border-t border-separator">
               {liveItems.map(({ mission, loc, distM, info }) => {
-                const dotClass = info ? liveDotClass(info.loadPct) : null;
+                const facts = info ? liveFacts(info) : null;
                 return (
                   <button
                     key={mission.id}
@@ -133,24 +120,14 @@ export function MissionList({
                             aria-hidden
                             className="size-1.5 animate-pulse rounded-full bg-primary motion-reduce:animate-none"
                           />
-                          Live
+                          {info ? `Până la ${clock(info.endsAt)}` : "Live"}
                         </span>
-                        {dotClass && (
-                          <span
-                            aria-hidden
-                            className={cn("size-2 shrink-0 rounded-full", dotClass)}
-                          />
-                        )}
                         <p className="truncate text-xs text-muted-foreground tabular-nums">
-                          {loc?.name ?? mission.placeId} la {num(distM)} m de tine, {mission.window}
+                          {loc?.name ?? mission.placeId} la {num(distM)} m de tine
                         </p>
                       </div>
-                      {info && (
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">
-                          {info.loadPct !== null
-                            ? `Ocupare acum ${info.loadPct}%. ${fansLabel(info.accepted)}`
-                            : fansLabel(info.accepted)}
-                        </p>
+                      {facts && (
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">{facts}</p>
                       )}
                       {info?.perk && (
                         <p className="truncate text-xs font-medium text-foreground">{info.perk}</p>
@@ -198,7 +175,7 @@ export function MissionList({
             </div>
 
             <div className="divide-y divide-separator border-t border-separator">
-              {items.map(({ mission, loc, distM, done, locked, loadState, isFull, isBonus, displayCoins }) => (
+              {items.map(({ mission, loc, distM, done, locked, isFull, isBonus, displayCoins }) => (
                 <button
                   key={mission.id}
                   type="button"
@@ -217,13 +194,6 @@ export function MissionList({
                           ×2 acum
                         </span>
                       )}
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "size-2 shrink-0 rounded-full",
-                          LOAD_DOT_CLASS[loadState],
-                        )}
-                      />
                       <p className="truncate text-xs text-muted-foreground tabular-nums">
                         {loc?.name ?? mission.placeId} la {num(distM)} m de tine
                       </p>
@@ -271,20 +241,6 @@ export function MissionList({
           </section>
         ))}
 
-        <div className="flex items-center gap-4 pt-1 text-[11px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="size-2 rounded-full bg-emerald-500" />
-            liber
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="size-2 rounded-full bg-amber-400" />
-            ocupat
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="size-2 rounded-full bg-red-500" />
-            plin
-          </span>
-        </div>
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-separator pt-2.5">

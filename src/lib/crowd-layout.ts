@@ -72,3 +72,66 @@ export function placeChips(pins: readonly LaidPin[], mapWidthPx: number): Record
   }
   return sides;
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// The organizer's map: round zone dots centered on their point, a queue's minutes beside each.
+
+export type Around = "right" | "left" | "below" | "above";
+
+export interface LaidDot {
+  id: string;
+  /** Position in percent of MAP_CROP, as the dot's center. */
+  x: number;
+  y: number;
+  /** The dot's diameter, in CSS px. */
+  size: number;
+  /** The minutes beside it, if it has some: their badge's width. */
+  badge?: { width: number };
+}
+
+/** The badge of a queue's minutes on the organizer's map: 18 px high, 3 px from its dot. */
+export const BADGE_H = 18;
+export const BADGE_GAP = 3;
+/** Its width: 6 px of padding each side, ~6,5 px a character at 11 px. */
+export const badgeWidth = (text: string) => Math.ceil(12 + 6.5 * text.length);
+
+const SIDES: readonly Around[] = ["right", "left", "below", "above"];
+
+/**
+ * The side of each dot its badge goes on: the first of right, left, below, above that touches no dot and no badge
+ * already placed, or null where none does, for a map drawn `mapWidthPx` wide. Badges are placed in the order given.
+ * Before the map is measured (0), every badge goes on the right.
+ */
+export function placeBadges(dots: readonly LaidDot[], mapWidthPx: number): Record<string, Around | null> {
+  const sides: Record<string, Around | null> = {};
+  if (mapWidthPx <= 0) {
+    for (const d of dots) if (d.badge) sides[d.id] = "right";
+    return sides;
+  }
+  const mapHeightPx = (mapWidthPx * MAP_CROP.height) / MAP_CROP.width;
+  const at = (d: LaidDot) => ({ x: (d.x / 100) * mapWidthPx, y: (d.y / 100) * mapHeightPx });
+  const taken: Box[] = dots.map((d) => {
+    const { x, y } = at(d);
+    return [x - d.size / 2, y - d.size / 2, x + d.size / 2, y + d.size / 2];
+  });
+  for (const d of dots) {
+    if (!d.badge) continue;
+    const { x, y } = at(d);
+    const r = d.size / 2 + BADGE_GAP;
+    const w = d.badge.width;
+    const boxes: Record<Around, Box> = {
+      right: [x + r, y - BADGE_H / 2, x + r + w, y + BADGE_H / 2],
+      left: [x - r - w, y - BADGE_H / 2, x - r, y + BADGE_H / 2],
+      below: [x - w / 2, y + r, x + w / 2, y + r + BADGE_H],
+      above: [x - w / 2, y - r - BADGE_H, x + w / 2, y - r],
+    };
+    sides[d.id] = null;
+    for (const side of SIDES) {
+      if (taken.some((t) => overlaps(t, boxes[side]))) continue;
+      taken.push(boxes[side]);
+      sides[d.id] = side;
+      break;
+    }
+  }
+  return sides;
+}

@@ -1,7 +1,6 @@
 /**
- * The results page (docs/DASHBOARD.md, section 6) on the demo's seed and seeds 1–5: the same night with and without
- * NIBIRU, built minute by minute as the browser builds it. On 30 paired nights (pnpm sim:effect, docs/SIMULARE-REALISTA.md):
- * 6% fewer people giving up a queue, 2% fewer minutes in queues, Central Stage about 18 points higher.
+ * The results page on the demo's seed and seeds 1–5: the same concert with and without NIBIRU, built minute by minute
+ * as the browser builds it (docs/SCENARIU-CONCERT.md; pnpm sim:effect for 30 nights).
  */
 import { describe, expect, it } from "vitest";
 import { hm } from "@/data/zones";
@@ -39,16 +38,19 @@ describe.each([SEED, 1, 2, 3, 4, 5])("with and without NIBIRU, seed %i", (seed) 
 
   it("starts at the first intervention, during the demo", () => {
     expect(c.since).toBeGreaterThanOrEqual(DEMO_START);
-    expect(c.since).toBeLessThanOrEqual(hm(23, 10));
+    expect(c.since).toBeLessThanOrEqual(hm(22, 30));
   });
 
   it("has fewer people giving up a queue", () => {
     expect(c.gaveUp.with).toBeLessThan(c.gaveUp.without);
   });
 
-  // On a single night the hours in queues may come out a little higher (seed 3: +0,7%); the mean over 30 nights is lower.
-  it("fills Central Stage by at least 10 points, and leaves the hours in queues no higher than 2% over", () => {
-    expect(c.centralPeak.with).toBeGreaterThanOrEqual(c.centralPeak.without + 0.1);
-    expect(c.queueHours.with).toBeLessThanOrEqual(c.queueHours.without * 1.02);
+  it("leaves fewer hours in queues", () => {
+    expect(c.queueHours.with).toBeLessThan(c.queueHours.without);
+  });
+
+  // Measured on these six seeds, from the first pont to 23:00: 61–67% of the average queue without NIBIRU.
+  it("shortens the average queue by the Arena by at least a quarter", () => {
+    expect(c.arenaQueueAvg.with).toBeLessThan(0.75 * c.arenaQueueAvg.without);
   });
 });

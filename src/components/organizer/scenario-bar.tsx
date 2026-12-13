@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
-import { Check, Pause, Play, RotateCcw } from "lucide-react";
+import { Pause, Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { festivalClock } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { jumpTo, restart, startRunner, stepMinute } from "@/sim/runner";
+import { restart, startRunner, stepMinute } from "@/sim/runner";
 import { SCENARIO } from "@/sim/scenario";
 import { useFestival } from "@/store/festival";
-import { useSimControls, type DecisionMode, type Speed } from "@/store/sim-controls";
+import { useSimControls, type Speed } from "@/store/sim-controls";
 
 const SPEEDS: { value: Speed; label: string }[] = [
   { value: 1, label: "1×" },
@@ -18,18 +17,12 @@ const SPEEDS: { value: Speed; label: string }[] = [
   { value: 5, label: "5×" },
 ];
 
-const MODES: { value: DecisionMode; label: string }[] = [
-  { value: "ai", label: "NIBIRU AI" },
-  { value: "template", label: "Șablon" },
-];
-
 /**
- * The scenario's controls (docs/DASHBOARD.md, "Scenariul"), on every organizer page: start and pause, a minute at a
- * time, the speed, who writes the messages, back to the start, and the timeline with its chapters. It runs the night
- * while the organizer's pages are open.
+ * The scenario's controls, on every organizer page: start and pause, a minute at a time, the speed, back to the start,
+ * and the bar of the night from its start to its end. It runs the night while the organizer's pages are open.
  */
 export function ScenarioBar() {
-  const { playing, speed, mode, deciding, setPlaying, setSpeed, setMode } = useSimControls();
+  const { playing, speed, deciding, setPlaying, setSpeed } = useSimControls();
   const minute = useFestival((s) => s.minute);
   const ended = minute >= SCENARIO.end;
 
@@ -46,84 +39,49 @@ export function ScenarioBar() {
           +1 min
         </Button>
         <Segmented label="Viteză" options={SPEEDS} value={speed} onChange={setSpeed} className="mx-0 px-0" />
-        <Segmented label="Sursa mesajelor" options={MODES} value={mode} onChange={setMode} className="mx-0 px-0" />
         <Button variant="ghost" onClick={restart}>
           <RotateCcw aria-hidden />
           Revino la {festivalClock(SCENARIO.start)}
         </Button>
-        {ended && (
-          <p className="text-sm">
-            <span className="font-semibold">Seara s-a încheiat.</span>{" "}
-            <Link href="/rezultate" className="underline underline-offset-4 ui-hover:text-muted-foreground">
-              Vezi rezultatele
-            </Link>
-          </p>
-        )}
       </div>
-      <Timeline minute={minute} disabled={deciding} />
+      <Timeline minute={minute} deciding={deciding} />
     </section>
   );
 }
 
-/** The scenario from start to end: how far the night is, and its chapters; a chapter ahead runs the night to it. */
-function Timeline({ minute, disabled }: { minute: number; disabled: boolean }) {
-  const span = SCENARIO.end - SCENARIO.start;
-  const at = (m: number) => ((m - SCENARIO.start) / span) * 100;
-  const progress = Math.min(100, Math.max(0, at(minute)));
+/**
+ * The night from its start to its end: the bar grows with the time. While the AI writes a pont the clock waits, and
+ * the bar says so under its head, where the time stopped. Room for that line is kept at all times, so nothing moves.
+ */
+function Timeline({ minute, deciding }: { minute: number; deciding: boolean }) {
+  const progress = Math.min(100, Math.max(0, ((minute - SCENARIO.start) / (SCENARIO.end - SCENARIO.start)) * 100));
+  // Near either end the line under the head starts or ends at it, so it stays inside the bar.
+  const align = progress < 15 ? "translate-x-0" : progress > 85 ? "-translate-x-full" : "-translate-x-1/2";
   return (
-    <div className="mt-5">
-      <div className="flex items-baseline justify-between gap-3 text-sm">
-        <p className="font-semibold">{SCENARIO.title}</p>
-        <p className="text-muted-foreground tabular-nums">
-          {festivalClock(SCENARIO.start)}–{festivalClock(SCENARIO.end)}
+    <div className="mt-5 flex items-center gap-3 pb-7 text-sm font-semibold tabular-nums">
+      <span>{festivalClock(SCENARIO.start)}</span>
+      <div className="relative flex-1">
+        <div
+          className="relative h-1.5 rounded-full bg-muted"
+          role="progressbar"
+          aria-label="Seara"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress)}
+          aria-valuetext={festivalClock(minute)}
+        >
+          <div className="absolute inset-y-0 left-0 rounded-full bg-foreground transition-[width] duration-500" style={{ width: `${progress}%` }} />
+        </div>
+        <p role="status" className={cn("absolute top-full mt-2 flex items-center gap-1 text-xs whitespace-nowrap text-muted-foreground", align)} style={{ left: `${progress}%` }}>
+          {deciding && (
+            <>
+              <Pause aria-hidden className="size-3.5" />
+              AI scrie pontul…
+            </>
+          )}
         </p>
       </div>
-      <div className="relative mt-3 h-1.5 rounded-full bg-muted" role="progressbar" aria-label="Seara" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
-        <div className="absolute inset-y-0 left-0 rounded-full bg-foreground transition-[width] duration-500" style={{ width: `${progress}%` }} />
-        {SCENARIO.chapters.map((c) => (
-          <span
-            key={c.at}
-            aria-hidden
-            className={cn("absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background", c.at <= minute ? "bg-foreground" : "bg-muted-foreground/40")}
-            style={{ left: `${at(c.at)}%` }}
-          />
-        ))}
-      </div>
-      <ol className="relative mt-2 h-10 md:h-11">
-        {SCENARIO.chapters.map((c, i) => {
-          const reached = c.at <= minute;
-          const edge = i === 0 ? "left-0 translate-x-0 text-left" : i === SCENARIO.chapters.length - 1 ? "right-0 translate-x-0 text-right" : "-translate-x-1/2 text-center";
-          const style = i === 0 || i === SCENARIO.chapters.length - 1 ? undefined : { left: `${at(c.at)}%` };
-          const label = (
-            <>
-              <span className="flex items-center gap-1 font-semibold tabular-nums">
-                {reached && <Check className="hidden size-3.5 md:block" aria-hidden />}
-                {festivalClock(c.at)}
-              </span>
-              <span className="hidden whitespace-nowrap md:block">{c.title}</span>
-            </>
-          );
-          return (
-            <li key={c.at} className={cn("absolute top-0 text-xs", edge)} style={style}>
-              {reached ? (
-                <span className="flex flex-col text-muted-foreground" aria-label={`${festivalClock(c.at)}, ${c.title}`}>
-                  {label}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => jumpTo(c.at)}
-                  disabled={disabled}
-                  aria-label={`Sari la ${festivalClock(c.at)}, ${c.title}`}
-                  className="flex flex-col rounded-sm text-foreground ui-hover:underline ui-focus:ring-2 ui-focus:ring-ring disabled:opacity-50"
-                >
-                  {label}
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <span>{festivalClock(SCENARIO.end)}</span>
     </div>
   );
 }

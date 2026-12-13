@@ -325,8 +325,8 @@ export function validateMission(m: Mission, sponsors: Sponsor[]): string[] {
   if (!checkIntRange(m.coins, 0, 1000)) {
     errors.push("Recompensa e între 0 și 1.000 Beach, Coins!");
   }
-  if (!checkLength(m.description, 10, 200)) {
-    errors.push("Descrierea are între 10 și 200 de caractere");
+  if (!checkLength(m.description, 0, 200)) {
+    errors.push("Descrierea are cel mult 200 de caractere");
   }
   if (!checkLength(m.window, 1, 30)) {
     errors.push("Intervalul are cel mult 30 de caractere");

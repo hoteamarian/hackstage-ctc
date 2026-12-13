@@ -1,8 +1,9 @@
 /**
- * The page's side of the Claude route (docs/FAZA-3.md, "Bucla în browser"): sends the planner's variants to
- * /api/quest and brings back the decision. Without the network, or with an answer that does not fit, the template
- * decides here, so a pont or a quest always starts at its minute.
+ * The page's side of the NIBIRU AI route: sends the planner's variant to /api/quest and brings back its texts. Without
+ * the network, or with an answer that does not fit, the template writes them here, so a pont or a quest always starts
+ * at its minute.
  */
+import type { Variant } from "./planner";
 import type { QuestRequest } from "./claude";
 import { templateDecision, type Decision } from "./templates";
 
@@ -10,6 +11,7 @@ import { templateDecision, type Decision } from "./templates";
 const LIMIT_MS = 12_000;
 
 export async function askClaude(request: QuestRequest): Promise<Decision> {
+  const variant = request.variant as Variant;
   try {
     const response = await fetch("/api/quest", {
       method: "POST",
@@ -17,22 +19,18 @@ export async function askClaude(request: QuestRequest): Promise<Decision> {
       body: JSON.stringify(request),
       signal: AbortSignal.timeout(LIMIT_MS),
     });
-    if (!response.ok) return templateDecision(request.variants, "eroare");
+    if (!response.ok) return templateDecision(variant, "eroare");
     const decision: unknown = await response.json();
-    return fits(decision, request) ? decision : templateDecision(request.variants, "răspuns invalid");
+    return fits(decision, variant) ? decision : templateDecision(variant, "răspuns invalid");
   } catch {
-    return templateDecision(request.variants, "fără rețea");
+    return templateDecision(variant, "fără rețea");
   }
 }
 
-function fits(d: unknown, request: QuestRequest): d is Decision {
+/** An answer the page can launch: for the variant sent, with its three texts. */
+function fits(d: unknown, variant: Variant): d is Decision {
   if (typeof d !== "object" || d === null) return false;
   const { choice, author } = d as Partial<Decision>;
-  return (
-    (author === "claude" || author === "template") &&
-    typeof choice === "object" &&
-    choice !== null &&
-    request.variants.some((v) => v.id === choice.variantId) &&
-    [choice.title, choice.text, choice.reason].every((s) => typeof s === "string" && s.length > 0)
-  );
+  if ((author !== "claude" && author !== "template") || typeof choice !== "object" || choice === null) return false;
+  return choice.variantId === variant.id && [choice.title, choice.text, choice.reason].every((s) => typeof s === "string" && s.length > 0);
 }

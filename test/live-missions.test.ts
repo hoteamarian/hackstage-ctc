@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   clock,
   fansLabel,
+  liveFacts,
   liveMissionOf,
   nextLoadState,
   toCoins,
@@ -13,8 +14,10 @@ function makeIntervention(overrides: Partial<Intervention> = {}): Intervention {
     id: "int-1",
     kind: "quest",
     from: null,
+    sources: [],
     to: "central-stage",
     destinations: [],
+    fromWaitMin: 0,
     title: "Quest la NIBIRU Central Stage",
     text: "Primești 185 de puncte dacă ajungi în 15 min.",
     reason: "Echilibrează scena",
@@ -117,9 +120,9 @@ describe("liveMissionOf", () => {
     ).toBeNull();
   });
 
-  it("returns null for pont-timp or non-active interventions", () => {
+  it("returns null for a quest without a destination or non-active interventions", () => {
     expect(
-      liveMissionOf(makeIntervention({ kind: "pont-timp", to: null })),
+      liveMissionOf(makeIntervention({ to: null })),
     ).toBeNull();
     expect(
       liveMissionOf(makeIntervention({ status: "done" })),
@@ -128,14 +131,23 @@ describe("liveMissionOf", () => {
 });
 
 describe("fansLabel", () => {
-  it("formats Romanian singular, plural, and 'de fani' forms", () => {
-    expect(fansLabel(0)).toBe("Fii primul care pornește");
-    expect(fansLabel(1)).toBe("Un fan a pornit deja");
-    expect(fansLabel(7)).toBe("7 fani au pornit deja");
-    expect(fansLabel(19)).toBe("19 fani au pornit deja");
-    expect(fansLabel(20)).toBe("20 de fani au pornit deja");
-    expect(fansLabel(34)).toBe("34 de fani au pornit deja");
-    expect(fansLabel(101)).toBe("101 fani au pornit deja");
-    expect(fansLabel(120)).toBe("120 de fani au pornit deja");
+  it("says nothing at 0 and uses the Romanian singular, plural and 'de fani' forms", () => {
+    expect(fansLabel(0)).toBeNull();
+    expect(fansLabel(1)).toBe("Un fan a pornit");
+    expect(fansLabel(7)).toBe("7 fani au pornit");
+    expect(fansLabel(19)).toBe("19 fani au pornit");
+    expect(fansLabel(20)).toBe("20 de fani au pornit");
+    expect(fansLabel(34)).toBe("34 de fani au pornit");
+    expect(fansLabel(101)).toBe("101 fani au pornit");
+    expect(fansLabel(120)).toBe("120 de fani au pornit");
+  });
+});
+
+describe("liveFacts", () => {
+  it("puts the occupancy and the fans on one line, leaving out what is missing", () => {
+    expect(liveFacts({ loadPct: 15, accepted: 12 })).toBe("Ocupare: 15%. 12 fani au pornit");
+    expect(liveFacts({ loadPct: 15, accepted: 0 })).toBe("Ocupare: 15%");
+    expect(liveFacts({ loadPct: null, accepted: 1 })).toBe("Un fan a pornit");
+    expect(liveFacts({ loadPct: null, accepted: 0 })).toBeNull();
   });
 });

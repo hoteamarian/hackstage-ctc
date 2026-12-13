@@ -2,9 +2,10 @@
  * The simulator's loop in the browser: fixed steps of 5 festival seconds inside requestAnimationFrame
  * (one festival minute per real second at 1×), a summary to the store every 500 ms. No React here.
  *
- * Every PLAN_EVERY_MIN festival minutes the director looks at the night (docs/FAZA-3.md, "Bucla în browser"). When
- * something is worth sending, the clock waits for the decision (Claude, or the template) and the pont or quest starts
- * at that same minute: the steps are the ones runDirected takes in the tests, so the template's night is theirs.
+ * Every PLAN_EVERY_MIN festival minutes the director looks at the night (docs/SCENARIU-CONCERT.md). When something is
+ * worth sending, it starts at that same minute: a pont once its texts are written (the clock waits for NIBIRU AI, or the
+ * template), a quest at once with its mission's texts from Misiuni și hunt. The steps are the ones runDirected takes in
+ * the tests, so the template's night is theirs.
  *
  * The night is a scenario (src/sim/scenario.ts): it opens paused, moves a minute at a time or to a chapter ahead,
  * and never runs past its end.
@@ -12,8 +13,8 @@
 import type { ZoneId } from "@/data/zones";
 import { askClaude } from "@/quests/ask";
 import { isPlanningMinute } from "@/quests/director";
+import { isPont, type Variant } from "@/quests/planner";
 import { rowOf } from "@/night/history";
-import type { Variant } from "@/quests/planner";
 import { templateDecision } from "@/quests/templates";
 import { startingNight, useNight } from "@/store/night";
 import { createPublisher } from "@/sync/festival-channel";
@@ -88,7 +89,7 @@ function stepOnce() {
   record(minute);
   if (!isPlanningMinute(minute)) return;
   const variants = getDirector().review();
-  if (variants.length > 0) void decide(variants);
+  if (variants.length > 0) void decide(variants[0]);
 }
 
 /** The row of this minute: what the organizer sees, and the two nights (the one without, once they have parted). */
@@ -98,20 +99,22 @@ function record(minute: number) {
   useNight.setState((s) => ({ rows: [...s.rows, row] }));
 }
 
-/** The clock waits while Claude (or the template) chooses; the choice starts at the same festival minute. */
-async function decide(variants: Variant[]) {
+/**
+ * The clock waits while NIBIRU AI (or the template) writes a pont; a quest takes its mission's texts at once. Either
+ * starts at the same festival minute.
+ */
+async function decide(variant: Variant) {
   const controls = useSimControls.getState();
   const director = getDirector();
   const startedFor = night;
   controls.setDeciding(true);
-  const decision = controls.mode === "ai" && !templateOnly ? await askClaude(director.request(variants)) : templateDecision(variants);
+  const decision = controls.mode === "ai" && !templateOnly && isPont(variant) ? await askClaude(director.request(variant)) : templateDecision(variant);
   if (startedFor !== night) return;
-  const chosen = variants.find((v) => v.id === decision.choice.variantId) ?? variants[0];
   if (first === null) {
     first = Math.floor(director.sim.minute());
     useNight.setState({ firstIntervention: first });
   }
-  director.launch(chosen, decision.choice, decision.author);
+  director.launch(variant, decision.choice, decision.author);
   useSimControls.getState().setDeciding(false);
   publish();
 }
