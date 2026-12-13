@@ -5,9 +5,9 @@ import pinsFile from "@/data/map-pins.json";
 import { hasQueueSensor, POINTS, SCHEDULE, ZONES } from "@/data/zones";
 
 describe("zones (the contract with Sebi)", () => {
-  it("has the 18 simulated zones, with unique ids from Sebi's map catalog", () => {
-    expect(ZONES).toHaveLength(18);
-    expect(new Set(ZONES.map((z) => z.id)).size).toBe(18);
+  it("has the 24 simulated zones, with unique ids from Sebi's map catalog", () => {
+    expect(ZONES).toHaveLength(24);
+    expect(new Set(ZONES.map((z) => z.id)).size).toBe(24);
     const catalog = new Map(MAP_CATALOG.map((c) => [c.id, c]));
     for (const z of ZONES) {
       expect(catalog.has(z.id), z.id).toBe(true);
@@ -37,7 +37,21 @@ describe("zones (the contract with Sebi)", () => {
       const sells = z.kind === "bar" || z.kind === "food" || z.kind === "sponsor";
       expect(Boolean("pos" in z && z.pos?.length), z.id).toBe(sells);
     }
-    expect(ZONES.filter(hasQueueSensor).map((z) => z.id)).toEqual(["beraria", "food-corner", "terasa-arena", "bar-1", "bar-2", "bar-3", "bar-4"]);
+    expect(ZONES.filter(hasQueueSensor).map((z) => z.id)).toEqual([
+      "beraria",
+      "food-corner",
+      "terasa-arena",
+      "bar-1",
+      "bar-2",
+      "bar-3",
+      "bar-4",
+      "bar-5",
+      "bar-6",
+      "bar-7",
+      "bar-8",
+      "bar-9",
+      "bar-10",
+    ]);
   });
 
   it("has points of service with unique ids, each with tills, and Food Corner as its 8 rows of 48 stalls", () => {
@@ -48,10 +62,14 @@ describe("zones (the contract with Sebi)", () => {
     expect(rows.reduce((n, p) => n + p.stalls, 0)).toBe(48);
   });
 
-  it("sizes food and drinks near one till per 200 of the 100.000 visitors (Weezevent)", () => {
+  it("sizes food and drinks at one till per 120–200 of the 40.000 visitors, few of them by the Arena", () => {
     const tills = POINTS.filter((p) => p.sells.length > 0).reduce((n, p) => n + p.tills, 0);
-    expect(tills).toBeGreaterThan(400);
-    expect(tills).toBeLessThan(600);
+    // Festival guides give one bartender per 60–200 visitors; a well-run festival sits in that range.
+    expect(tills).toBeGreaterThan(40_000 / 200);
+    expect(tills).toBeLessThan(40_000 / 120);
+    // By the Arena, where 30.000 stand during its concert, far fewer: its queues are the demo's problem.
+    const byArena = POINTS.filter((p) => ["terasa-arena", "bar-5", "bar-6", "bar-7", "bar-8", "bar-9", "bar-10"].includes(p.zoneId)).reduce((n, p) => n + p.tills, 0);
+    expect(byArena).toBeLessThan(30_000 / 400);
   });
 
   it("schedules only stages and The Fool, each slot ending after it starts", () => {

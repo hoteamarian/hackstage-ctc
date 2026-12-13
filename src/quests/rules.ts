@@ -1,62 +1,45 @@
-/** The planner's limits and thresholds (docs/FAZA-3.md, "Planificatorul"), in one place. */
+/**
+ * NIBIRU's rules for the concert at the Arena (docs/SCENARIU-CONCERT.md), in one place: when a pont starts, where it
+ * sends people, when a place stops taking them; which stands get a quest.
+ */
+import type { ZoneId } from "@/data/zones";
+import { EMPTY_BELOW } from "@/lib/heat";
 
-/** The planner runs every PLAN_EVERY_MIN festival minutes. */
+/** The director looks at the night every PLAN_EVERY_MIN festival minutes. */
 export const PLAN_EVERY_MIN = 2;
 
-/** A pont starts from a queue at least this long, and must save at least PONT_MIN_GAIN_MIN (walk + queue there). */
-export const PONT_FROM_WAIT_MIN = 12;
+/** The places by NIBIRU Arena, where its crowd goes for a drink during the concert: one pont reaches all their queues. */
+export const ARENA_BARS: readonly ZoneId[] = ["terasa-arena", "bar-5", "bar-6", "bar-7", "bar-8", "bar-9", "bar-10"];
+
+/**
+ * A pont starts when a queue by the Arena reaches HOT_WAIT_MIN. Any place that sells drinks is a destination while its
+ * total time is short: the walk there, its queue and the longer walk back to the concert save at least
+ * PONT_MIN_GAIN_MIN against the queues by the Arena. A bar by the Arena with a short queue too, then, and a nearby
+ * queue of 8 minutes may beat a far one of 1. The MAX_DESTINATIONS shortest totals; each takes people until its queue
+ * no longer saves PONT_MIN_GAIN_MIN, at least until DEST_FULL_WAIT_MIN (each person still weighs their own gain, so a
+ * running pont goes on while the queues by the Arena drop) and never past HOT_WAIT_MIN. It runs PONT_DURATION_MIN; while
+ * the queues stay long, the next one starts with the places that are quick then.
+ */
+export const HOT_WAIT_MIN = 15;
 export const PONT_MIN_GAIN_MIN = 10;
-/** A destination's wait is forecast for the walk plus this many minutes. */
-export const FORECAST_SLACK_MIN = 2;
-/**
- * Hysteresis, so ponts do not flicker on and off: a pont stops for balanced queues only once the gain falls below
- * PONT_STOP_GAIN_MIN and it has run MIN_ACTIVE_MIN; the same crowded zone or destination waits RELAUNCH_AFTER_MIN
- * before a new pont or quest.
- */
-export const PONT_STOP_GAIN_MIN = 5;
-export const MIN_ACTIVE_MIN = 6;
-export const RELAUNCH_AFTER_MIN = 6;
-/**
- * Never send people to a queue that is growing fast: one that gained more than GROWING_QUEUE_MIN minutes of service
- * over the last 2 camera readings (a crowd is already on its way there, which the estimate cannot see yet).
- */
-export const GROWING_QUEUE_MIN = 2;
-/** A stand without a camera counts as queue-free below STAND_QUIET_LOAD. */
-export const STAND_QUIET_LOAD = 0.5;
-export const STAND_QUIET_WAIT_MIN = 2;
-/**
- * A pont's destinations (docs/SIMULARE-REALISTA.md, faza C): at most MAX_DESTINATIONS; each takes no more people than
- * it can serve before its wait rises past QUOTA_HORIZON_MIN or half the minutes saved, counting its queue and those
- * already walking toward it.
- */
-export const MAX_DESTINATIONS = 3;
-export const QUOTA_HORIZON_MIN = 12;
-/**
- * What the organizer assumes when ranking ponts: the share of a food-and-drink queue that wants only a drink (their own
- * sales mix: ~72% of purchases are drinks, Weezevent), and the share of those reached who take a pont that saves them
- * time (field evidence puts it nearer 0,3 than 0,7: docs/SIMULARE-REALISTA.md, faza G).
- */
-export const DRINK_SHARE = 0.72;
-export const PONT_ACCEPT_ASSUMED = 0.3;
+export const DEST_FULL_WAIT_MIN = 8;
+export const MAX_DESTINATIONS = 5;
+export const PONT_DURATION_MIN = 10;
 /** Points for a pont: 30 + the minutes it saves, at most 50. */
 export const PONT_POINTS: readonly [number, number] = [30, 50];
-export const PONT_DURATION_MIN = 20;
 
-/** "The queue drops later": only when the camera shows it dropping below LATER_TARGET_WAIT_MIN within LATER_HORIZON_MIN. */
-export const LATER_TARGET_WAIT_MIN = 10;
-export const LATER_HORIZON_MIN = 30;
-export const LATER_TREND_MIN = 4;
-export const LATER_DURATION_MIN = 10;
+/** A stand without a camera (Kosmo Cola) counts as queue-free below STAND_QUIET_LOAD. */
+export const STAND_QUIET_LOAD = 0.5;
+export const STAND_QUIET_WAIT_MIN = 2;
 
-/** A quest goes to a target below QUEST_TARGET_MAX_LOAD and stops when it passes QUEST_STOP_LOAD. */
-export const QUEST_TARGET_MAX_LOAD = 0.3;
+/**
+ * Quests move people from the crowded zones to the empty stands. Each partner's stand has one (src/quests/planner.ts,
+ * STAND_QUESTS), sent while the stand is below QUEST_TARGET_MAX_LOAD, to those staying in a zone at QUEST_FROM_LOAD or
+ * more: both the map's own threshold (src/lib/heat.ts, EMPTY_BELOW), lilac below it, pink and red from it. Stopped once
+ * the stand passes QUEST_STOP_LOAD, after QUEST_DURATION_MIN at most. Points: 100 to 200, more the emptier the stand.
+ */
+export const QUEST_FROM_LOAD = EMPTY_BELOW;
+export const QUEST_TARGET_MAX_LOAD = EMPTY_BELOW;
 export const QUEST_STOP_LOAD = 0.7;
-/** Points for a quest: 100 to 200, more the emptier the target. */
+export const QUEST_DURATION_MIN = 20;
 export const QUEST_POINTS: readonly [number, number] = [100, 200];
-export const QUEST_DURATION_MIN = 30;
-
-/** At most this many ponts and quests at once; a budget of points per hour, for 100.000 visitors (500 points are a drink: ~1.500 drinks). */
-export const MAX_ACTIVE = 3;
-export const POINTS_PER_HOUR = 750_000;
-/** Variants offered to Claude. */
-export const MAX_VARIANTS = 5;

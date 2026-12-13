@@ -1,19 +1,20 @@
 "use client";
 
-import { ZONE_BY_ID } from "@/data/zones";
+import { ZONE_BY_ID, type ZoneId } from "@/data/zones";
 import { MAP_HEIGHT_M, MAP_WIDTH_M } from "@/data/map";
-import { useFestival, type Intervention } from "@/store/festival";
+import { useFestival, type Intervention, type ZoneState } from "@/store/festival";
 import { useMapFocus } from "@/store/map-focus";
 
 /**
  * The active ponts and quests on the map, in meters (the map's scale is the same both ways), kept quiet so the
- * heatmap stays the strongest thing on it: a pont as a thin line from the crowded zone to its destination; a quest as
- * one thin ring on its stage or stand; a pont de revenire as a fine dashed ring on its zone. Strokes keep the same
+ * heatmap stays the strongest thing on it: a pont as thin arrows from the longest queue by the Arena now to its places
+ * (their minutes beside them: queue-layer.tsx); a quest as one thin ring on the sponsor's stand. Strokes keep the same
  * width in pixels at any map size. The intervention the organizer points at in "Intervenții active" is drawn stronger
  * and the others fade (src/store/map-focus.ts). Drawn in the text color: the page's one accent stays on its action.
  */
 export function InterventionsLayer() {
   const interventions = useFestival((s) => s.interventions);
+  const zones = useFestival((s) => s.zones);
   const focused = useMapFocus((s) => s.focused);
   const active = interventions.filter((i) => i.status === "active");
   if (active.length === 0) return null;
@@ -38,7 +39,7 @@ export function InterventionsLayer() {
         </marker>
       </defs>
       {ordered.map((i) => (
-        <Shape key={i.id} intervention={i} tone={lit === null ? "rest" : lit === i.id ? "lit" : "faded"} />
+        <Shape key={i.id} intervention={i} zones={zones} tone={lit === null ? "rest" : lit === i.id ? "lit" : "faded"} />
       ))}
     </svg>
   );
@@ -56,19 +57,32 @@ const TONE: Record<Tone, { opacity: number; width: number }> = {
 /** Sizes in meters, against zone dots about 7–11 m across on the organizer's map. */
 const ARROW_M = 8;
 const QUEST_RING_M = 14;
-const LATER_RING_M = 15;
 /** Meters left between a line's ends and the zones' centers, so the arrow is not hidden under the target's dot. */
 const GAP_M = 14;
 
 const at = (id: NonNullable<Intervention["from"]>) => ({ x: (ZONE_BY_ID[id].x / 100) * MAP_WIDTH_M, y: (ZONE_BY_ID[id].y / 100) * MAP_HEIGHT_M });
 
-function Shape({ intervention: i, tone }: { intervention: Intervention; tone: Tone }) {
+/**
+ * Where a pont's arrows start: of the places by the Arena whose queues it reaches, the one with the longest queue now,
+ * as the organizer sees it (it may change while the pont runs). Its `from` when no camera has a figure.
+ */
+export function pontOrigin(i: Intervention, zones: Record<ZoneId, ZoneState>): ZoneId | null {
+  let best: ZoneId | null = null;
+  for (const s of i.sources) {
+    const w = zones[s].waitMin;
+    if (w !== null && (best === null || w > (zones[best].waitMin ?? 0))) best = s;
+  }
+  return best ?? i.from;
+}
+
+function Shape({ intervention: i, zones, tone }: { intervention: Intervention; zones: Record<ZoneId, ZoneState>; tone: Tone }) {
   const { opacity, width } = TONE[tone];
   const stroke = { strokeWidth: width, vectorEffect: "non-scaling-stroke" } as const;
   const group = { opacity, className: "transition-opacity duration-150" };
 
-  if (i.kind === "pont" && i.from && i.to) {
-    const a = at(i.from);
+  const origin = i.kind === "pont" ? pontOrigin(i, zones) : null;
+  if (i.kind === "pont" && origin && i.to) {
+    const a = at(origin);
     // One arrow to each of the pont's destinations (a pont may send people to several places at once).
     const targets = i.destinations.length > 0 ? i.destinations.map((d) => d.to) : [i.to];
     return (
@@ -99,14 +113,6 @@ function Shape({ intervention: i, tone }: { intervention: Intervention; tone: To
     return (
       <g {...group}>
         <circle cx={c.x} cy={c.y} r={QUEST_RING_M} className="fill-foreground stroke-foreground" fillOpacity={tone === "lit" ? 0.08 : 0} style={stroke} />
-      </g>
-    );
-  }
-  if (i.from) {
-    const c = at(i.from);
-    return (
-      <g {...group}>
-        <circle cx={c.x} cy={c.y} r={LATER_RING_M} className="fill-none stroke-foreground" strokeDasharray="3 3" style={stroke} />
       </g>
     );
   }

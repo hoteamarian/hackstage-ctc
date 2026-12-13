@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "@base-ui/react/menu";
-import { Award, RotateCcw, User, UserPlus } from "lucide-react";
+import { RotateCcw, User, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { resetYou } from "@/components/map/you-position";
 import { resetPass, usePass } from "@/components/pass/pass-store";
@@ -13,7 +13,7 @@ import { resetAddedFriends } from "@/components/profile/friends-store";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/logo";
-import { FAN_ROUTES, MAIN_NAV, MORE_NAV } from "@/components/nav";
+import { ACCOUNT_NAV, FAN_ROUTES, MAIN_NAV } from "@/components/nav";
 import { CoinBalance } from "@/components/rewards/CoinBalance";
 
 /** Header: logo, destinations, account menu. On phones the destinations move to a bottom bar (docs/DESIGN.md §8). */
@@ -124,11 +124,7 @@ function AccountMenu() {
               </p>
             </div>
             <Menu.Separator className="my-1.5 h-px bg-separator" />
-            <Menu.LinkItem render={<Link href={FAN_ROUTES.pass} />} className={item}>
-              <Award className="size-4" aria-hidden /> Vezi pass-ul
-            </Menu.LinkItem>
-            <Menu.Separator className="my-1.5 h-px bg-separator" />
-            {MORE_NAV.map((d) => {
+            {ACCOUNT_NAV.map((d) => {
               const Icon = d.icon;
               return (
                 <Menu.LinkItem key={d.href} render={<Link href={d.href} />} className={item}>

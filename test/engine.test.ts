@@ -99,15 +99,20 @@ describe("simulator engine", () => {
     });
   });
 
-  it("keeps the headliner's crowd during the set, then empties the Arena over a quarter of an hour", () => {
+  // 30.000 of the 40.000 came for the concert: in the Arena, or out for a drink (measured: 84–91% of its 30.000 places).
+  it("keeps the 30.000 who came for the concert at the Arena or at its bars, then empties it over a quarter of an hour", () => {
     const sim = createSim();
-    for (let m = hm(22, 15); m <= hm(23); m += 5) {
+    for (let m = hm(22, 10); m <= hm(23, 25); m += 5) {
       sim.runUntil(m);
-      expect(sim.truth().zones.arena.load, `Arena at ${m}`).toBeGreaterThan(0.85);
+      const t = sim.truth();
+      // Nobody leaves before 23:15 (LEAVE_LATE_WINDOW): the 40.000 all through the demo.
+      if (m <= hm(23, 15)) expect(t.people, `inside at ${m}`).toBe(40_000);
+      expect(t.zones.arena.people, `Arena at ${m}`).toBeGreaterThan(24_000);
+      expect(t.zones.arena.people, `Arena at ${m}`).toBeLessThanOrEqual(30_000);
     }
-    sim.runUntil(hm(23, 8));
+    sim.runUntil(hm(23, 38));
     expect(sim.truth().zones.arena.load).toBeGreaterThan(0.5);
-    sim.runUntil(hm(23, 25));
+    sim.runUntil(hm(23, 55));
     expect(sim.truth().zones.arena.load).toBeLessThan(0.15);
   });
 

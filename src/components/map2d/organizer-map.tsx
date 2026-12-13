@@ -2,11 +2,12 @@ import { MapBase } from "@/components/map/MapBase";
 import { MAP_CROP_V1 } from "@/data/map";
 import { HeatLayer } from "./heat-layer";
 import { InterventionsLayer } from "./interventions-layer";
+import { QueueLayer } from "./queue-layer";
 import { ZonesLayer } from "./zones-layer";
 
 /**
  * The organizer's map: Sebi's official map, washed out so the data reads first, the heatmap of the crowd,
- * the active ponts and quests, and the zones colored by how full they are.
+ * the active ponts and quests, the zones colored by how full they are, and every queue's minutes beside its place.
  */
 export function OrganizerMap({ className }: { className?: string }) {
   return (
@@ -15,6 +16,7 @@ export function OrganizerMap({ className }: { className?: string }) {
       <HeatLayer />
       <InterventionsLayer />
       <ZonesLayer />
+      <QueueLayer />
     </MapBase>
   );
 }

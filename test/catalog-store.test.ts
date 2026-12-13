@@ -62,8 +62,9 @@ describe("catalog-store validation", () => {
     expect(validateMission({ ...base, coins: 1001 }, DEMO_CATALOG.sponsors)).toContain(
       "Recompensa e între 0 și 1.000 Beach, Coins!",
     );
-    expect(validateMission({ ...base, description: "scurt" }, DEMO_CATALOG.sponsors)).toContain(
-      "Descrierea are între 10 și 200 de caractere",
+    expect(validateMission({ ...base, description: "" }, DEMO_CATALOG.sponsors)).toEqual([]);
+    expect(validateMission({ ...base, description: "x".repeat(201) }, DEMO_CATALOG.sponsors)).toContain(
+      "Descrierea are cel mult 200 de caractere",
     );
     expect(validateMission({ ...base, window: "" }, DEMO_CATALOG.sponsors)).toContain(
       "Intervalul are cel mult 30 de caractere",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hasQueueSensor, hm, ZONES, type ZoneId } from "@/data/zones";
 import { crowdView, HOLD_MIN, JUMP_MIN, queueMinutes, type CrowdMemory } from "@/lib/crowd";
-import { chipWidth, pillWidth, placeChips, type LaidPin, type Side } from "@/lib/crowd-layout";
+import { badgeWidth, chipWidth, pillWidth, placeBadges, placeChips, type LaidDot, type LaidPin, type Side } from "@/lib/crowd-layout";
 import { createSim } from "@/sim/engine";
 import { estimate } from "@/sim/estimate";
 
@@ -156,5 +156,24 @@ describe("placeChips", () => {
     expect(pillWidth("C", false)).toBe(32);
     expect(pillWidth("FC", true)).toBe(32 + 18);
     expect(chipWidth("35 min")).toBe(32 + 7 * 6);
+  });
+});
+
+describe("placeBadges (the organizer's map)", () => {
+  const dot = (id: string, x: number, y: number, badge = true): LaidDot => ({ id, x, y, size: 14, ...(badge ? { badge: { width: badgeWidth("33 min") } } : {}) });
+
+  it("puts each badge right of its dot, or on the next side with room", () => {
+    // At 1.000 px a percent of width is 10 px: b stands 3 % (30 px) right of a, so a's badge (~51 px) cannot go right.
+    expect(placeBadges([dot("a", 50, 50), dot("b", 53, 50, false)], 1_000)).toEqual({ a: "left" });
+    expect(placeBadges([dot("a", 50, 50), dot("b", 80, 50)], 1_000)).toEqual({ a: "right", b: "right" });
+  });
+
+  it("places them in the order given, and leaves one out where no side has room", () => {
+    const around = [dot("c", 53, 50, false), dot("l", 47, 50, false), dot("d", 50, 53, false), dot("u", 50, 47, false)];
+    expect(placeBadges([dot("a", 50, 50), ...around], 1_000)).toEqual({ a: null });
+  });
+
+  it("puts every badge on the right before the map is measured", () => {
+    expect(placeBadges([dot("a", 50, 50), dot("b", 51, 50)], 0)).toEqual({ a: "right", b: "right" });
   });
 });

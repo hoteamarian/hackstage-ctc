@@ -39,13 +39,14 @@ export function ZonesLayer() {
   );
 }
 
-const SIZE: Record<Zone["kind"], number> = { stage: 22, food: 18, experience: 16, entrance: 14, bar: 14, sponsor: 14 };
+/** Each kind's dot, in CSS px (the queue's minutes are placed around them: queue-layer.tsx). */
+export const DOT_SIZE: Record<Zone["kind"], number> = { stage: 22, food: 18, experience: 16, entrance: 14, bar: 14, sponsor: 14 };
 /** The area that takes the click, larger than the smaller dots (WCAG 2.2, target size). */
 const HIT = 24;
 
 function ZoneDot({ zone, open, onToggle }: { zone: Zone & { id: ZoneId }; open: boolean; onToggle: () => void }) {
   const load = useFestival((s) => s.zones[zone.id].load);
-  const size = SIZE[zone.kind];
+  const size = DOT_SIZE[zone.kind];
   // The state only when it asks for something: a full zone (docs/EDITORIAL-DASHBOARD.md, rule 18).
   const label = `${zone.name}: ocupare ${Math.round(load * 100)}%${load > FULL_ABOVE ? " (plină)" : ""}`;
   return (

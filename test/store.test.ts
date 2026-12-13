@@ -8,7 +8,7 @@ const initial = useFestival.getState();
 describe("festival store", () => {
   beforeEach(() => useFestival.setState(initial, true));
 
-  it("starts from the demo's simulator at 22:40, for every zone", () => {
+  it("starts from the demo's simulator at its start, for every zone", () => {
     const s = useFestival.getState();
     expect(s.minute).toBe(DEMO_START);
     for (const z of ZONES) {

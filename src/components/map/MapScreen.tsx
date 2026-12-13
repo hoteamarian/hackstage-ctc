@@ -66,6 +66,11 @@ interface MapScreenProps {
   toggles?: ReactNode;
   /** Beside the switches, on a line of its own when the row is full (when the queues were updated). */
   togglesNote?: ReactNode;
+  /**
+   * Drawn over the map, beside a friend's ping (the festival's ponts and quests): it gets where "Tu" stands, walking
+   * included, and opens the way to a place as the legend does.
+   */
+  overlay?: (map: { you: MapPoint; showPlace: (id: string) => void }) => ReactNode;
 }
 
 /**
@@ -73,7 +78,7 @@ interface MapScreenProps {
  * meeting point) or the missions (with the hunt), each with its panel: a sheet at the bottom on a phone, a panel on the
  * left on a wide screen. The map stays put when the fan switches; the address keeps the choice (`?mod=`).
  */
-export function MapScreen({ className, pins, layers, quietMap = false, toggles, togglesNote }: MapScreenProps = {}) {
+export function MapScreen({ className, pins, layers, quietMap = false, toggles, togglesNote, overlay }: MapScreenProps = {}) {
   const reduceMotion = useReducedMotion();
   const locations = useMemo(() => getLocations(), []);
 
@@ -844,6 +849,8 @@ export function MapScreen({ className, pins, layers, quietMap = false, toggles, 
       )}
 
       {missionsLayer.overlay}
+
+      {overlay?.({ you: walk.pos, showPlace: selectPlace })}
 
       <PingAlert
         ping={activePing}

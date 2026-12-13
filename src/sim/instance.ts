@@ -1,5 +1,5 @@
 /**
- * The demo's simulator: the fixed seed, run without a screen from 20:00 to 22:40. The server and the
+ * The demo's simulator: the fixed seed, run without a screen from 19:00 to the demo's start (22:10). The server and the
  * browser compute the same state (only exact arithmetic in the simulator), so the page hydrates cleanly.
  * Beside it: the director that sends ponts and quests into it, and the same night without them, for "Efectul".
  */

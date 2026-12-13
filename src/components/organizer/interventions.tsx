@@ -10,7 +10,7 @@ import { useFestival, type Intervention } from "@/store/festival";
 import { useMapFocus } from "@/store/map-focus";
 
 /** The stop button names what it stops (docs/EDITORIAL-DASHBOARD.md, rule 21). */
-const STOP: Record<Intervention["kind"], string> = { pont: "Oprește pontul", "pont-timp": "Oprește pontul", quest: "Oprește quest-ul" };
+const STOP: Record<Intervention["kind"], string> = { pont: "Oprește pontul", quest: "Oprește quest-ul" };
 
 /** The ponts and quests of the night: the active ones first, then those that ended, the latest first. */
 export function Interventions() {
@@ -49,7 +49,7 @@ export function ActiveInterventions() {
         >
           <Title intervention={i} />
           <p className="mt-2 text-sm">{i.title}</p>
-          <Figures className="mt-3" items={[["Acceptări", num(i.accepted)], ["Sosiri", num(i.arrived)]]} />
+          <Figures className="mt-3" items={figures(i)} />
           <div className="mt-auto flex items-center justify-between gap-3 pt-3">
             <span className="text-sm tabular-nums text-muted-foreground">Până la {festivalClock(i.endsAt)}</span>
             <Button variant="outline" onClick={() => stopIntervention(i.id)}>
@@ -93,41 +93,41 @@ function InterventionRow({ intervention: i }: { intervention: Intervention }) {
       </blockquote>
 
       <p className="mt-2 text-sm text-muted-foreground">
-        <span className="font-semibold text-foreground">Motiv ({i.author === "claude" ? "NIBIRU AI" : "Șablon"}):</span> {i.reason}
+        <span className="font-semibold text-foreground">Motiv ({i.kind === "quest" ? "Misiuni și hunt" : i.author === "claude" ? "AI" : "Șablon"}):</span> {i.reason}
       </p>
 
       {nobodyYet ? (
         <p className="mt-3 text-sm text-muted-foreground">Niciun destinatar încă</p>
       ) : (
-        <Figures
-          className="mt-3"
-          items={[
-            ["Destinatari", num(i.sent)],
-            ["Acceptări", num(i.accepted)],
-            ["Sosiri", num(i.arrived)],
-            ["Puncte acordate", num(i.pointsGiven)],
-          ]}
-        />
+        <Figures className="mt-3" items={[["Destinatari", num(i.sent)], ...figures(i), ["Puncte acordate", num(i.pointsGiven)]]} />
       )}
     </li>
   );
 }
 
-/** The intervention's name: its kind and where it acts, as one title. */
+/** The intervention's name: a pont from the bars by the Arena to its places; a quest at its stand. */
 function Title({ intervention: i }: { intervention: Intervention }) {
-  const from = i.from ? ZONE_BY_ID[i.from].name : null;
-  const to = i.to ? ZONE_BY_ID[i.to].name : null;
-  // A pont may send people to several places at once: all of them, best first.
-  const places = i.destinations.length > 0 ? i.destinations.map((d) => ZONE_BY_ID[d.to].name).join(", ") : to;
-  if (i.kind === "quest") return <p className="font-semibold">Quest la {to}</p>;
-  if (i.kind === "pont-timp") return <p className="font-semibold">Pont de revenire la {from}</p>;
+  if (i.kind === "quest") return <p className="font-semibold">Quest la {i.to ? ZONE_BY_ID[i.to].name : ""}</p>;
   return (
     <p className="flex flex-wrap items-center gap-x-2 font-semibold">
-      <span>Pont {from}</span>
+      <span>Pont: barurile de lângă {ZONE_BY_ID.arena.name}</span>
       <ArrowRight aria-label="spre" className="size-4 shrink-0" />
-      <span>{places}</span>
+      <span>{i.destinations.map((d) => ZONE_BY_ID[d.to].name).join(", ")}</span>
     </p>
   );
+}
+
+/**
+ * What it did: who took it and who arrived; for a pont, the queue its people left against the one they found (the
+ * wait by the Arena when it started, and the average wait of those who paid at its places).
+ */
+function figures(i: Intervention): [string, string][] {
+  const out: [string, string][] = [
+    [i.kind === "pont" ? "Mutați" : "Acceptări", num(i.accepted)],
+    ["Au ajuns", num(i.arrived)],
+  ];
+  if (i.kind === "pont" && i.arrived > 0) out.push(["Coadă", `${Math.round(i.fromWaitMin)} → ${Math.round(i.waitedMin / i.arrived)} min`]);
+  return out;
 }
 
 /** Small named figures in a row, each label above its number (docs/EDITORIAL-DASHBOARD.md, rule 25). */

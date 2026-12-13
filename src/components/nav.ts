@@ -39,9 +39,12 @@ export const MAIN_NAV: Dest[] = [
   { href: FAN_ROUTES.shop, label: "Shop", icon: ShoppingBag, match: (p) => starts(FAN_ROUTES.shop)(p) && !starts(FAN_ROUTES.orders)(p) },
 ];
 
-/** Secondary destinations: account menu. The hunt opens on the map, so it has no page of its own to match. */
+/** Secondary destinations: the footer's „Mai mult”. The hunt opens on the map, so it has no page of its own to match. */
 export const MORE_NAV: Dest[] = [
   { href: FAN_ROUTES.profile, label: "Profil", icon: UserRound, match: starts(FAN_ROUTES.profile) },
   { href: FAN_ROUTES.hunt, label: "Treasure hunt", icon: Compass, match: () => false },
   { href: FAN_ROUTES.orders, label: "Comenzile mele", icon: Receipt, match: starts(FAN_ROUTES.orders) },
 ];
+
+/** The account menu's links: no hunt, since the map's own switch opens it. */
+export const ACCOUNT_NAV: Dest[] = MORE_NAV.filter((d) => d.href !== FAN_ROUTES.hunt);

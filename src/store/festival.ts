@@ -2,7 +2,7 @@
  * The shared state (docs/PLAN.md): zone crowding, queues, ponts and quests. The fan's balance is not here: it is
  * Beach, Coins! in Sebi's Pass (src/components/pass/pass-store.ts), given with its addPoints.
  * Twice a second it receives what the organizer sees: an estimate made from signals (docs/FAZA-2.md), never what
- * the simulator knows. It starts from the demo's night at 22:40. Read one zone at a time: useFestival((s) => s.zones[id]).
+ * the simulator knows. It starts from the demo's night at its start (22:10). Read one zone at a time: useFestival((s) => s.zones[id]).
  */
 import { create } from "zustand";
 import type { Product, ZoneId } from "@/data/zones";
@@ -46,21 +46,25 @@ export interface ZoneState {
   declared: Declaration | null;
 }
 
-export type InterventionKind = "pont" | "pont-timp" | "quest";
+export type InterventionKind = "pont" | "quest";
 
 /**
- * A pont or a quest (docs/FAZA-3.md): where it sends people and why, what the fan reads, what it promises, how it
- * went. Sebi's clue opens from the card of a quest (`catalogId` names its row in src/data/quests.ts).
+ * A pont or a quest (docs/SCENARIU-CONCERT.md): where it sends people and why, what the fan reads, what it promises,
+ * how it went. Sebi's clue opens from the card of a quest (`catalogId` names its row in src/data/quests.ts).
  */
 export interface Intervention {
   id: string;
   kind: InterventionKind;
-  /** The crowded zone (pont); null for a quest. */
+  /** pont: the place by the Arena with the longest queue; null for a quest. */
   from: ZoneId | null;
-  /** The destination (a pont's first); null for "pont-timp". */
+  /** pont: the places by the Arena whose queues it reaches; empty for a quest. */
+  sources: ZoneId[];
+  /** The destination: a pont's first place, a quest's stand. */
   to: ZoneId | null;
-  /** A pont's destinations, 1–3, each with the wait it states, the walk and what it sells there; empty otherwise. */
+  /** A pont's places, 1–3, each with the wait it states now and the walk; empty for a quest. */
   destinations: PontDestination[];
+  /** pont: the wait in the queues by the Arena when it started, in minutes; 0 for a quest. */
+  fromWaitMin: number;
   /** For the fan. */
   title: string;
   text: string;
@@ -88,12 +92,11 @@ export interface Intervention {
   waitedMin: number;
 }
 
-/** Where a pont sends people: the zone, the wait stated there, the walk, what it sells of what the queue was for. */
+/** Where a pont sends people: the place, the wait stated there, the walk. */
 export interface PontDestination {
   to: ZoneId;
   waitMin: number;
   walkMin: number;
-  products: Product[];
 }
 
 export interface FestivalSnapshot {

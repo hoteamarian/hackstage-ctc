@@ -27,10 +27,15 @@ export function ratePerMin(history: number[], window: number): number {
   return sum / k;
 }
 
-/** Little's law: people waiting ÷ payments per minute. Before any payment, the tills' full pace. */
+/**
+ * Little's law: people waiting ÷ payments per minute. With a queue, the tills are all busy: the pace is never taken
+ * below 90% of their full pace, or a queue that has just formed (the payments of the last 2 minutes still slow) would
+ * read far longer than it is. Before any payment, the full pace.
+ */
 export function estimateWait(queued: number, paidPerMin: number, tills: number, perTill: number = 1.5): number {
   if (queued <= 0) return 0;
-  const rate = paidPerMin > 0 ? paidPerMin : tills * perTill;
+  const full = tills * perTill;
+  const rate = paidPerMin > 0 ? Math.max(paidPerMin, full * 0.9) : full;
   return Math.round(queued / rate);
 }
 

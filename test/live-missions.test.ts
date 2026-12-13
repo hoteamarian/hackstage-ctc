@@ -13,8 +13,10 @@ function makeIntervention(overrides: Partial<Intervention> = {}): Intervention {
     id: "int-1",
     kind: "quest",
     from: null,
+    sources: [],
     to: "central-stage",
     destinations: [],
+    fromWaitMin: 0,
     title: "Quest la NIBIRU Central Stage",
     text: "Primești 185 de puncte dacă ajungi în 15 min.",
     reason: "Echilibrează scena",
@@ -117,9 +119,9 @@ describe("liveMissionOf", () => {
     ).toBeNull();
   });
 
-  it("returns null for pont-timp or non-active interventions", () => {
+  it("returns null for a quest without a destination or non-active interventions", () => {
     expect(
-      liveMissionOf(makeIntervention({ kind: "pont-timp", to: null })),
+      liveMissionOf(makeIntervention({ to: null })),
     ).toBeNull();
     expect(
       liveMissionOf(makeIntervention({ status: "done" })),

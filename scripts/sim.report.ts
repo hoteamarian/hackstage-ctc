@@ -1,6 +1,6 @@
 /**
  * `pnpm sim:report`: the night minute by minute, for tuning src/sim/params.ts. Not a test: it always passes
- * and prints the table. Rows from 22:40 to 23:20; set REPORT_FROM / REPORT_TO (HH:MM) to look elsewhere.
+ * and prints the table. Rows from 22:10 to 23:00, the demo; set REPORT_FROM / REPORT_TO (HH:MM) to look elsewhere.
  * "est." columns are what the organizer sees (the estimate from signals); the others are what really happens.
  */
 import { it } from "vitest";
@@ -15,8 +15,8 @@ const parse = (s: string | undefined, fallback: number) => {
   return hm(h < 12 ? h + 24 : h, m);
 };
 
-const FROM = parse(process.env.REPORT_FROM, hm(22, 40));
-const TO = parse(process.env.REPORT_TO, hm(23, 20));
+const FROM = parse(process.env.REPORT_FROM, hm(22, 10));
+const TO = parse(process.env.REPORT_TO, hm(23));
 const BARS: ZoneId[] = ["beraria", "bar-1", "bar-2", "bar-3", "bar-4"];
 
 it("prints the night", { timeout: 600_000 }, () => {
