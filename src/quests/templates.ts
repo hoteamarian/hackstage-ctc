@@ -5,7 +5,7 @@
 import { CATALOG } from "@/data/quests";
 import { ZONE_BY_ID, type Product } from "@/data/zones";
 import { count, festivalClock } from "@/lib/format";
-import { PONT_RADIUS_M, QUEST_RADIUS_M } from "@/sim/params";
+import { APPROACH_RADIUS_M, QUEST_RADIUS_M } from "@/sim/params";
 import { setPlaying, type Variant } from "./planner";
 import { LATER_TARGET_WAIT_MIN, QUEST_STOP_LOAD, QUEST_TARGET_MAX_LOAD } from "./rules";
 
@@ -43,8 +43,12 @@ function onlyPart(v: Variant): Product | null {
 
 const pct = (load: number) => `${Math.round(load * 100)}%`;
 
-/** Who a pont reaches: those at its crowded zone, those walking to it and those around it (the simulator's rule). */
-const pontReach = (from: string) => `Destinatari: cei de la ${from}, cei care merg spre zonă și cei aflați la cel mult ${PONT_RADIUS_M} m de ea.`;
+/** Who a pont reaches: those in its crowded zone's queues and those the app shows coming toward it (the simulator's rule). */
+const pontReach = (from: string) => `Destinatari: cei din cozile de la ${from} și cei care se apropie de zonă, de la cel mult ${APPROACH_RADIUS_M} m.`;
+
+/** What a destination has of what the queue was for: "Mâncare", "Băuturi", or both. */
+const productsLabel = (ps: readonly Product[]) => (ps.length > 1 ? "Mâncare și băuturi" : LABEL[ps[0]].title);
+const waitText = (m: number) => (Math.round(m) < 1 ? "fără coadă" : `${Math.round(m)} min`);
 
 /** The festival minute a variant was planned at: its id ends in "@minute" (see Variant.id). */
 function plannedAt(v: Variant): number {
@@ -58,6 +62,17 @@ function plannedAt(v: Variant): number {
 export function templateFor(v: Variant): Choice {
   const from = v.from ? ZONE_BY_ID[v.from].name : "";
   const to = v.to ? ZONE_BY_ID[v.to].name : "";
+  if (v.kind === "pont" && v.destinations.length > 1) {
+    // Several places at once: each says what it sells and its wait, so everyone picks the one for them.
+    const here = Math.round(v.fromWaitMin);
+    const places = v.destinations.map((d) => `${productsLabel(d.products)}: ${ZONE_BY_ID[d.to].name}, ${waitText(d.waitMin)}`).join(". ");
+    return {
+      variantId: v.id,
+      title: `Coadă lungă la ${from}`,
+      text: `${places}. Primești ${puncte(v.points)} când plătești acolo.`,
+      reason: `Coadă la ${from}: ${here} min. ${v.destinations.map((d) => `${ZONE_BY_ID[d.to].name}: ${waitText(d.waitMin)}`).join(", ")}. Câștig: până la ${Math.round(v.gainMin ?? 0)} min cu tot cu drumul. ${pontReach(from)}`,
+    };
+  }
   if (v.kind === "pont") {
     const offer = v.perk ? ` ${v.perk}.` : "";
     const here = Math.round(v.fromWaitMin);

@@ -19,7 +19,7 @@ const FROM = parse(process.env.REPORT_FROM, hm(22, 40));
 const TO = parse(process.env.REPORT_TO, hm(23, 20));
 const BARS: ZoneId[] = ["beraria", "bar-1", "bar-2", "bar-3", "bar-4"];
 
-it("prints the night", () => {
+it("prints the night", { timeout: 600_000 }, () => {
   const sim = createSim();
   const rows: Record<string, string | number>[] = [];
   for (let m = FROM; m <= TO; m++) {

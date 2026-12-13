@@ -10,13 +10,28 @@ const quiet = (z: (typeof ZONES)[number]): ZoneState => ({
   people: Math.round(z.capacity * 0.4),
   load: 0.4,
   waitMin: z.kind === "bar" || z.kind === "food" ? 0 : null,
+  bestWaitMin: z.kind === "bar" || z.kind === "food" ? 0 : null,
+  worstWaitMin: z.kind === "bar" || z.kind === "food" ? 0 : null,
+  points:
+    "pos" in z && (z.kind === "bar" || z.kind === "food")
+      ? z.pos.map((p) => ({ id: p.id, name: p.name, tills: p.tills, sells: [...p.sells], queued: 0, waitMin: 0 }))
+      : null,
+  approaching: 0,
   source: "app",
   updatedAt: hm(23),
   declared: null,
 });
 
+/** A zone's wait, given on its own, is every point's wait too (the cameras agree). */
+function withWait(z: ZoneState, change: Partial<ZoneState> | undefined): ZoneState {
+  const next = { ...z, ...change };
+  const w = change?.waitMin;
+  if (w === undefined || w === null || !next.points) return next;
+  return { ...next, bestWaitMin: w, worstWaitMin: w, points: next.points.map((p) => ({ ...p, waitMin: w })) };
+}
+
 function view(changes: Partial<Record<ZoneId, Partial<ZoneState>>>): FestivalSnapshot {
-  const zones = Object.fromEntries(ZONES.map((z) => [z.id, { ...quiet(z), ...changes[z.id] }])) as Record<ZoneId, ZoneState>;
+  const zones = Object.fromEntries(ZONES.map((z) => [z.id, withWait(quiet(z), changes[z.id])])) as Record<ZoneId, ZoneState>;
   if (changes["central-stage"] === undefined) zones["central-stage"] = { ...zones["central-stage"], load: 0.5, people: 2_000 };
   return { minute: hm(23, 4), people: 20_000, zones, interventions: [] };
 }
@@ -43,16 +58,30 @@ describe("planner: ponts", () => {
     expect(pont!.maxAccepted).toBeGreaterThan(0);
   });
 
-  it("says what is there when the destination sells only part of what the queue was for", () => {
+  it("sends to several places at once, the best for food and for drinks first, and says what each sells", () => {
     // Food Corner sells food and drinks; a bar, only drinks. Everyone at Food Corner gets the message, and decides.
     const variants = plan(input(view({ "food-corner": { waitMin: 30, load: 1 } }), { queues: { "food-corner": [800, 700, 600] } }));
-    const toBar = variants.find((v) => v.kind === "pont" && v.from === "food-corner" && v.to?.startsWith("bar-"));
-    expect(toBar?.products).toEqual(["drink"]);
-    const text = templateFor(toBar!);
+    const pont = variants.find((v) => v.kind === "pont" && v.from === "food-corner")!;
+    expect(pont.destinations.length).toBeGreaterThanOrEqual(2);
+    expect(pont.destinations.length).toBeLessThanOrEqual(R.MAX_DESTINATIONS);
+    expect(pont.destinations.some((d) => d.products.includes("food"))).toBe(true);
+    expect(pont.destinations.some((d) => d.products.includes("drink"))).toBe(true);
+    for (const d of pont.destinations) expect(d.to.startsWith("bar-") ? d.products : d.products.length).toEqual(d.to.startsWith("bar-") ? ["drink"] : d.products.length);
+    expect(pont.to).toBe(pont.destinations[0].to);
+    const text = templateFor(pont);
+    expect(text.title).toBe("Coadă lungă la Food Corner");
+    for (const d of pont.destinations) expect(text.text).toContain(ZONES.find((z) => z.id === d.to)!.name);
+    expect(text.text).toContain("Băuturi: ");
+  });
+
+  it("says what is there when its one destination sells only part of what the queue was for", () => {
+    const variants = plan(input(view({ "food-corner": { waitMin: 30, load: 1 } }), { queues: { "food-corner": [800, 700, 600] } }));
+    const pont = variants.find((v) => v.kind === "pont" && v.from === "food-corner")!;
+    const bar = pont.destinations.find((d) => d.to.startsWith("bar-"))!;
+    const one = { ...pont, to: bar.to, destinations: [bar], products: bar.products, toWaitMin: bar.waitMin };
+    const text = templateFor(one);
     expect(text.title.startsWith("Băuturi:")).toBe(true);
     expect(text.text.startsWith("Pentru băuturi:")).toBe(true);
-    const both = variants.find((v) => v.kind === "pont" && v.from === "food-corner" && v.to === "beraria");
-    if (both) expect(templateFor(both).title).toBe("Coadă scurtă la Berăria NIBIRU");
   });
 
   it("never sends people to a place that does not sell what the queue was for", () => {
@@ -133,7 +162,6 @@ describe("planner: stopping", () => {
 
   it("stops at the end of its time, or when its target fills", () => {
     expect(stopReason(pont, view({}), hm(23, 15))).toBe("a expirat");
-    expect(stopReason(pont, view({ beraria: { load: 0.9 } }), hm(23, 2))).toBe("destinația a trecut de 85%");
     const quest = { kind: "quest" as const, from: null, to: "central-stage" as ZoneId, startedAt: hm(23), endsAt: hm(23, 30) };
     expect(stopReason(quest, view({ "central-stage": { load: 0.75 } }), hm(23, 10))).toBe("destinația a ajuns la 70%");
   });

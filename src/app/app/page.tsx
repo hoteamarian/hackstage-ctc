@@ -1,11 +1,7 @@
-import type { Metadata } from "next";
-import { HomeScreen } from "@/components/home/HomeScreen";
+import { redirect } from "next/navigation";
+import { FAN_ROUTES } from "@/components/nav";
 
-export const metadata: Metadata = {
-  title: "Fan Pass · NIBIRU",
-};
-
-/** /app opens on Acasă: the level, the missions, the hunt, the trophies, the orders. */
+/** /app opens straight on the map: the map is the fan's home. */
 export default function FanHome() {
-  return <HomeScreen />;
+  redirect(FAN_ROUTES.map);
 }

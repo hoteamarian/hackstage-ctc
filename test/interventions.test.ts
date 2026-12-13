@@ -7,7 +7,7 @@ import { hm } from "@/data/zones";
 import { Director, runDirected } from "@/quests/director";
 import { POINTS_PER_HOUR } from "@/quests/rules";
 import { createSim, type MessageTrace, type Sim } from "@/sim/engine";
-import { MESSAGE_COOLDOWN_MIN, PONT_MIN_GAIN_MIN, SEED } from "@/sim/params";
+import { MESSAGE_COOLDOWN_MIN, PONT_GAIN_MIN, SEED } from "@/sim/params";
 
 describe("reactions to ponts and quests", () => {
   let messages: readonly MessageTrace[];
@@ -38,8 +38,16 @@ describe("reactions to ponts and quests", () => {
     for (const m of messages) expect(m.sinceLast).toBeGreaterThanOrEqual(MESSAGE_COOLDOWN_MIN);
   });
 
-  it("has a pont taken only when it saves at least 10 minutes", () => {
-    for (const m of messages.filter((m) => m.kind === "pont" && m.took)) expect(m.gainMin!).toBeGreaterThanOrEqual(PONT_MIN_GAIN_MIN);
+  it("has a pont taken only when it saves at least 5 minutes, and more often the more it saves", () => {
+    const ponts = messages.filter((m) => m.kind === "pont" && m.gainMin !== null);
+    for (const m of ponts.filter((m) => m.took)) expect(m.gainMin!).toBeGreaterThanOrEqual(PONT_GAIN_MIN);
+    const rate = (lo: number, hi: number) => {
+      const band = ponts.filter((m) => m.gainMin! >= lo && m.gainMin! < hi);
+      return band.length < 20 ? null : band.filter((m) => m.took).length / band.length;
+    };
+    const small = rate(PONT_GAIN_MIN, 10);
+    const large = rate(15, 1_000);
+    if (small !== null && large !== null) expect(large).toBeGreaterThan(small);
   });
 
   it("has hungry people almost never take a quest, and others sometimes", () => {

@@ -10,7 +10,7 @@ const geistMono = Geist_Mono({ variable: "--font-mono", subsets: ["latin", "lati
 
 export const metadata: Metadata = {
   title: "NIBIRU · Hackstage",
-  description: "Harta festivalului NIBIRU, quest-urile și Fan Pass-ul.",
+  description: "Harta festivalului NIBIRU, misiunile și MY NIBIRU.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };

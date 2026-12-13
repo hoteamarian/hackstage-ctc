@@ -13,7 +13,10 @@
     "sim:report": "vitest run --config vitest.report.mts sim.report",
     "sim:effect": "vitest run --config vitest.report.mts effect.report",
     "map:build": "node scripts/build-map.mjs",
-    "map:migrate": "node scripts/migrate-pins-v2.mjs"
+    "map:migrate": "node scripts/migrate-pins-v2.mjs",
+    "deck:fonts": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deck/install-fonts.ps1",
+    "deck:capture": "node scripts/deck/capture.mjs",
+    "deck": "node scripts/deck/build.mjs && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deck/finish.ps1"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",
@@ -42,6 +45,8 @@
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "playwright-core": "1.66.0",
+    "pptxgenjs": "4.0.1",
     "sharp": "0.35.6",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",

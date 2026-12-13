@@ -69,21 +69,28 @@ function Shape({ intervention: i, tone }: { intervention: Intervention; tone: To
 
   if (i.kind === "pont" && i.from && i.to) {
     const a = at(i.from);
-    const b = at(i.to);
-    const length = Math.hypot(b.x - a.x, b.y - a.y);
-    const gap = Math.min(GAP_M, length / 3) / length;
+    // One arrow to each of the pont's destinations (a pont may send people to several places at once).
+    const targets = i.destinations.length > 0 ? i.destinations.map((d) => d.to) : [i.to];
     return (
       <g {...group}>
-        <line
-          x1={a.x + (b.x - a.x) * gap}
-          y1={a.y + (b.y - a.y) * gap}
-          x2={b.x - (b.x - a.x) * gap}
-          y2={b.y - (b.y - a.y) * gap}
-          className="stroke-foreground"
-          strokeLinecap="round"
-          markerEnd="url(#pont-arrow)"
-          style={stroke}
-        />
+        {targets.map((id) => {
+          const b = at(id);
+          const length = Math.hypot(b.x - a.x, b.y - a.y);
+          const gap = Math.min(GAP_M, length / 3) / length;
+          return (
+            <line
+              key={id}
+              x1={a.x + (b.x - a.x) * gap}
+              y1={a.y + (b.y - a.y) * gap}
+              x2={b.x - (b.x - a.x) * gap}
+              y2={b.y - (b.y - a.y) * gap}
+              className="stroke-foreground"
+              strokeLinecap="round"
+              markerEnd="url(#pont-arrow)"
+              style={stroke}
+            />
+          );
+        })}
       </g>
     );
   }

@@ -4,7 +4,7 @@
  * these and writes its texts; the points and the facts stay the planner's.
  */
 import { CATALOG, type CatalogEntry } from "@/data/quests";
-import { SCHEDULE, ZONE_BY_ID, ZONES, type Product, type ZoneId } from "@/data/zones";
+import { POINTS, ratePerTill, SCHEDULE, ZONE_BY_ID, ZONES, type Product, type ZoneId } from "@/data/zones";
 import { count, festivalClock } from "@/lib/format";
 import { distM, walkMin } from "@/sim/geometry";
 import { routeMeters } from "@/sim/walkways";
@@ -30,6 +30,8 @@ export interface Variant {
   /** pont: minutes saved (walk + queue there, against the queue here). pont-timp: when the wait drops below 10. */
   gainMin: number | null;
   forecastAt: number | null;
+  /** A pont's destinations, best first, 1–3 (docs/SIMULARE-REALISTA.md, faza C); empty otherwise. */
+  destinations: VariantDestination[];
   /** At most this many visitors may take it (the simulator stops there); how many are expected to; points expected. */
   maxAccepted: number;
   expectedAccepted: number;
@@ -39,10 +41,21 @@ export interface Variant {
   facts: string[];
 }
 
+/** One place a pont sends people: its wait now, the walk from the crowded zone, the minutes saved, what it sells, its quota. */
+export interface VariantDestination {
+  to: ZoneId;
+  waitMin: number;
+  walkMin: number;
+  gainMin: number;
+  products: Product[];
+  maxAccepted: number;
+}
+
 export interface ActiveIntervention {
   kind: InterventionKind;
   from: ZoneId | null;
   to: ZoneId | null;
+  destinations?: { to: ZoneId }[];
 }
 
 export interface PlanInput {
@@ -85,83 +98,135 @@ export function inSeason(entry: CatalogEntry, minute: number): boolean {
   return entry.when.from <= minute && minute < entry.when.to;
 }
 
-/** The wait a pont can promise at a destination: the camera's estimate, or a quiet stand with no queue to speak of. */
-export function promisedWait(id: ZoneId, view: FestivalSnapshot): number | null {
+/**
+ * The wait a pont can promise at a destination: at a zone with cameras, the shortest queue among the points that sell
+ * what is sought (the follower goes there); at a stand without a camera, a quiet stand has no queue to speak of.
+ */
+export function promisedWait(id: ZoneId, view: FestivalSnapshot, products: readonly Product[] = []): number | null {
   const z = view.zones[id];
-  if (hasCamera(id)) return z.waitMin ?? 0;
+  if (hasCamera(id)) {
+    const points = (z.points ?? []).filter((p) => products.length === 0 || p.sells.some((s) => products.includes(s)));
+    if (points.length === 0) return z.bestWaitMin ?? z.waitMin ?? 0;
+    return Math.min(...points.map((p) => p.waitMin));
+  }
   return z.load <= R.STAND_QUIET_LOAD ? R.STAND_QUIET_WAIT_MIN : null;
 }
 
-const tillsOf = (id: ZoneId) => {
-  const z = BY_ID[id];
-  return "pos" in z && z.pos ? z.pos.reduce((n, p) => n + p.tills, 0) : 0;
-};
+/** Visitors a minute a zone's points that sell any of `products` can serve (all its tills when none is named). */
+function servedPerMin(id: ZoneId, products: readonly Product[] = []): number {
+  return POINTS.filter((p) => p.zoneId === id && (products.length === 0 || p.sells.some((s) => products.includes(s)))).reduce((n, p) => n + p.tills * ratePerTill(p.sells), 0);
+}
+
+/** Visitors the cameras count at the points of a zone that sell any of `products`. */
+function queuedAt(id: ZoneId, view: FestivalSnapshot, products: readonly Product[]): number {
+  return (view.zones[id].points ?? []).filter((p) => p.sells.some((s) => products.includes(s))).reduce((n, p) => n + p.queued, 0);
+}
 
 /** Whether the camera shows a queue growing fast: more than GROWING_QUEUE_MIN minutes of service added in 2 minutes. */
 export function queueGrowing(id: ZoneId, queues: PlanInput["queues"]): boolean {
   const h = queues[id];
   if (!h || h.length < 3) return false;
-  return h[0] - h[2] > R.GROWING_QUEUE_MIN * tillsOf(id) * 1.5;
+  return h[0] - h[2] > R.GROWING_QUEUE_MIN * servedPerMin(id);
 }
 
-function ponts(input: PlanInput, source: ZoneId): Variant[] {
+/** Minutes a zone's queues will add over `minutes`, at the pace the cameras showed over the last 2 minutes (never less). */
+export function forecastRise(id: ZoneId, queues: PlanInput["queues"], minutes: number): number {
+  const h = queues[id];
+  if (!h || h.length < 3) return 0;
+  const perMin = (h[0] - h[2]) / 2;
+  const served = servedPerMin(id);
+  return perMin > 0 && served > 0 ? (perMin / served) * minutes : 0;
+}
+
+/** Of a queue for food and drinks, the share the organizer expects to want only what `products` covers (its own sales mix). */
+function wantShare(sold: readonly Product[], products: readonly Product[]): number {
+  if (products.length >= sold.length) return 1;
+  return products.includes("drink") ? R.DRINK_SHARE : 1 - R.DRINK_SHARE;
+}
+
+/**
+ * A pont from a crowded zone (docs/SIMULARE-REALISTA.md, faza C): up to 3 destinations, the best for each thing the
+ * queue is for first, then the next best. Each destination takes no more than it can serve before its wait rises past
+ * QUOTA_HORIZON_MIN or half the minutes saved, counting the queue there and the rise the cameras forecast.
+ */
+function ponts(input: PlanInput, source: ZoneId, busy: Set<ZoneId>): Variant[] {
   const { view, minute, share } = input;
   const s = view.zones[source];
   const fromWait = s.waitMin ?? 0;
-  const queued = input.queues[source]?.[0] ?? 0;
+  const queued = (input.queues[source]?.[0] ?? 0) + s.approaching;
   const sold = sellsOf(source);
-  const out: Variant[] = [];
+  const candidates: VariantDestination[] = [];
   for (const z of ZONES) {
     const to = z.id as ZoneId;
-    if (to === source) continue;
-    const theirs = sellsOf(to);
-    const common = sold.filter((p) => theirs.includes(p));
-    if (common.length === 0) continue;
+    if (to === source || busy.has(to)) continue;
+    const products = sold.filter((p) => sellsOf(to).includes(p));
+    if (products.length === 0) continue;
     const t = view.zones[to];
-    const toWait = promisedWait(to, view);
-    if (toWait === null || t.load > R.PONT_TARGET_MAX_LOAD || queueGrowing(to, input.queues)) continue;
+    const now = promisedWait(to, view, products);
+    if (now === null) continue;
     const walk = walkMin(metersBetween(source, to));
+    // The wait there on arrival: the camera's trend over the last 2 minutes, carried over the walk (a crowd already on
+    // its way shows up as a growing queue before the estimate can see it).
+    const toWait = now + forecastRise(to, input.queues, walk + R.FORECAST_SLACK_MIN);
     const gain = fromWait - (walk + toWait);
     if (gain < R.PONT_MIN_GAIN_MIN) continue;
-    const offer = CATALOG.find((e) => e.kind === "offer" && e.zoneId === to && inSeason(e, minute)) ?? null;
-    const points = Math.round(clamp(R.PONT_POINTS[0] + gain, R.PONT_POINTS));
-    // How many it may send: no more than the destination can serve while giving back at most half of the gain
-    // (a stand without a camera: no more than keeps it quiet), and never past its room before it turns red.
-    const tillsThere = tillsOf(to);
-    const served = hasCamera(to) ? (gain / 2) * tillsThere * 1.5 : Math.max(0, (R.STAND_QUIET_LOAD - t.load) * z.capacity);
-    const maxAccepted = Math.floor(Math.min(served, Math.max(0, (R.PONT_TARGET_MAX_LOAD - t.load) * z.capacity)));
-    // Of those queueing, the ones who want what the destination sells, who take a pont that saves them time.
-    const wantShare = common.length / sold.length;
-    const expectedAccepted = Math.min(maxAccepted, queued * wantShare * 0.7 * share);
-    out.push({
-      id: `pont:${source}>${to}@${minute}`,
+    // Room there: what its tills serve before the wait rises past the horizon or half the gain, minus its queue. A crowd
+    // already on its way is in the forecast above (the camera's trend), not counted again here.
+    const allowed = Math.min(R.QUOTA_HORIZON_MIN, toWait + gain / 2);
+    const room = hasCamera(to)
+      ? servedPerMin(to, products) * allowed - queuedAt(to, view, products) - servedPerMin(to, products) * (toWait - now)
+      : Math.max(0, (R.STAND_QUIET_LOAD - t.load) * z.capacity);
+    const maxAccepted = Math.floor(Math.max(0, room));
+    if (maxAccepted <= 0) continue;
+    candidates.push({ to, waitMin: toWait, walkMin: walk, gainMin: gain, products, maxAccepted });
+  }
+  if (candidates.length === 0) return [];
+  candidates.sort((a, b) => b.gainMin - a.gainMin || a.to.localeCompare(b.to));
+  const chosen: VariantDestination[] = [];
+  for (const product of sold) {
+    const best = candidates.find((c) => c.products.includes(product) && !chosen.includes(c));
+    if (best && chosen.length < R.MAX_DESTINATIONS) chosen.push(best);
+  }
+  for (const c of candidates) if (chosen.length < R.MAX_DESTINATIONS && !chosen.includes(c)) chosen.push(c);
+  chosen.sort((a, b) => b.gainMin - a.gainMin || a.to.localeCompare(b.to));
+  const first = chosen[0];
+  const gain = first.gainMin;
+  const offer = CATALOG.find((e) => e.kind === "offer" && e.zoneId === first.to && inSeason(e, minute)) ?? null;
+  const points = Math.round(clamp(R.PONT_POINTS[0] + gain, R.PONT_POINTS));
+  // Of those queueing and coming, the ones who want what a destination sells, who take a pont that saves them time.
+  const expected = chosen.map((d) => Math.min(d.maxAccepted, queued * wantShare(sold, d.products) * R.PONT_ACCEPT_ASSUMED * share));
+  const expectedAccepted = expected.reduce((a, b) => a + b, 0);
+  const products = sold.filter((p) => chosen.some((d) => d.products.includes(p)));
+  const what = (ps: readonly Product[]) => ps.map((p) => (p === "food" ? "mâncare" : "băuturi")).join(" și ");
+  return [
+    {
+      id: `pont:${source}>${chosen.map((d) => d.to).join("+")}@${minute}`,
       kind: "pont",
       from: source,
-      to,
+      to: first.to,
+      destinations: chosen,
       points,
       perk: offer?.perk ?? null,
       catalogId: offer?.id ?? null,
-      products: common,
+      products,
       fromWaitMin: fromWait,
-      toWaitMin: toWait,
-      toLoad: t.load,
+      toWaitMin: first.waitMin,
+      toLoad: view.zones[first.to].load,
       gainMin: gain,
       forecastAt: null,
-      maxAccepted,
+      maxAccepted: chosen.reduce((n, d) => n + d.maxAccepted, 0),
       expectedAccepted,
       expectedPoints: expectedAccepted * share * points,
-      score: expectedAccepted * gain,
+      score: chosen.reduce((sum, d, k) => sum + expected[k] * d.gainMin, 0),
       facts: [
-        `${BY_ID[source].name}: coadă de ${min(fromWait)}, ${count(Math.round(queued), "persoană", "persoane")}`,
-        `${z.name}: coadă de ${min(toWait)}, la ${min(walk)} de mers`,
-        `${z.name} vinde ${common.map((p) => (p === "food" ? "mâncare" : "băuturi")).join(" și ")}`,
-        `Câștig: ${min(gain)} pentru cine se mută`,
+        `${BY_ID[source].name}: coadă de ${min(fromWait)}, ${count(Math.round(queued), "persoană", "persoane")} la coadă sau pe drum`,
+        ...chosen.map((d) => `${BY_ID[d.to].name}: coadă de ${min(d.waitMin)}, la ${min(d.walkMin)} de mers, vinde ${what(d.products)}`),
+        `Câștig: până la ${min(gain)} pentru cine se mută`,
         ...(offer?.perk ? [`Oferta standului: ${offer.perk}`] : []),
         `Puncte: ${points}, la plata de acolo`,
       ],
-    });
-  }
-  return out;
+    },
+  ];
 }
 
 /** "The queue drops later": when no other place is better and the camera shows the queue shrinking soon enough. */
@@ -185,6 +250,7 @@ function pontLater(input: PlanInput, source: ZoneId): Variant | null {
     kind: "pont-timp",
     from: source,
     to: null,
+    destinations: [],
     points: 0,
     perk: null,
     catalogId: null,
@@ -231,6 +297,7 @@ function quests(input: PlanInput): Variant[] {
       kind: "quest",
       from: null,
       to,
+      destinations: [],
       points,
       perk: entry.perk,
       catalogId: entry.id,
@@ -258,12 +325,14 @@ function quests(input: PlanInput): Variant[] {
 /** The ponts and quests worth sending now, best first, within the limits. */
 export function plan(input: PlanInput): Variant[] {
   if (input.active.length >= R.MAX_ACTIVE) return [];
-  const busy = new Set([...input.active, ...input.recent].flatMap((a) => [a.from, a.to]).filter((z): z is ZoneId => z !== null));
+  const busy = new Set(
+    [...input.active, ...input.recent].flatMap((a) => [a.from, a.to, ...(a.destinations ?? []).map((d) => d.to)]).filter((z): z is ZoneId => z !== null),
+  );
   const variants: Variant[] = [];
   for (const z of ZONES) {
     const id = z.id as ZoneId;
     if (!hasCamera(id) || busy.has(id) || (input.view.zones[id].waitMin ?? 0) < R.PONT_FROM_WAIT_MIN) continue;
-    const found = ponts(input, id).filter((v) => !busy.has(v.to!));
+    const found = ponts(input, id, busy);
     if (found.length > 0) variants.push(...found);
     else {
       const later = pontLater(input, id);
@@ -278,28 +347,41 @@ export function plan(input: PlanInput): Variant[] {
     .slice(0, R.MAX_VARIANTS);
 }
 
-/** Minutes a pont saves now: the queue at its crowded zone, against walking to its destination and queueing there. */
-export function pontGain(from: ZoneId, to: ZoneId, view: FestivalSnapshot): number {
-  const toWait = promisedWait(to, view);
+/** Minutes a pont saves now at one destination: the queue at its crowded zone, against walking there and queueing there. */
+export function pontGain(from: ZoneId, to: ZoneId, view: FestivalSnapshot, products: readonly Product[] = []): number {
+  const toWait = promisedWait(to, view, products);
   return (view.zones[from].waitMin ?? 0) - (walkMin(metersBetween(from, to)) + (toWait ?? Infinity));
+}
+
+/**
+ * Whether a running pont's destination is still worth it: it still saves at least PONT_STOP_GAIN_MIN. Its queue
+ * growing is no reason by itself: the pont's own people make it grow, and the quota already bounds them; what matters is
+ * whether the walk plus the queue there still beat the queue here.
+ */
+export function destinationOpen(from: ZoneId, d: { to: ZoneId; products: readonly Product[] }, view: FestivalSnapshot): boolean {
+  return pontGain(from, d.to, view, d.products) >= R.PONT_STOP_GAIN_MIN;
 }
 
 /**
  * Why a running pont or quest should stop now, or null to keep it (docs/FAZA-3.md, "se oprește singură"). A full
  * target or the end of its time stop it at once; balanced queues only after MIN_ACTIVE_MIN, below a lower threshold.
+ * A pont stops when none of its destinations is worth it any more.
  */
 export function stopReason(
-  i: { kind: InterventionKind; from: ZoneId | null; to: ZoneId | null; startedAt: number; endsAt: number },
+  i: { kind: InterventionKind; from: ZoneId | null; to: ZoneId | null; destinations?: { to: ZoneId; products: readonly Product[] }[]; startedAt: number; endsAt: number },
   view: FestivalSnapshot,
   minute: number,
-  queues: PlanInput["queues"] = {},
 ): string | null {
   if (minute >= i.endsAt) return "a expirat";
   if (i.kind === "quest" && i.to && view.zones[i.to].load >= R.QUEST_STOP_LOAD) return `destinația a ajuns la ${pct(R.QUEST_STOP_LOAD)}`;
-  if (i.kind === "pont" && i.to && view.zones[i.to].load > R.PONT_TARGET_MAX_LOAD) return `destinația a trecut de ${pct(R.PONT_TARGET_MAX_LOAD)}`;
-  if (i.kind === "pont" && i.to && queueGrowing(i.to, queues)) return "coada la destinație crește";
-  if (minute - i.startedAt < R.MIN_ACTIVE_MIN) return null;
-  if (i.kind === "pont" && i.from && i.to && pontGain(i.from, i.to, view) < R.PONT_STOP_GAIN_MIN) return `câștigul a scăzut sub ${R.PONT_STOP_GAIN_MIN} min`;
+  const settled = minute - i.startedAt >= R.MIN_ACTIVE_MIN;
+  if (i.kind === "pont" && i.from) {
+    const from = i.from;
+    const destinations = i.destinations && i.destinations.length > 0 ? i.destinations : i.to ? [{ to: i.to, products: [] }] : [];
+    // Not before MIN_ACTIVE_MIN, so a pont does not flicker on and off with the queues.
+    if (settled && destinations.every((d) => !destinationOpen(from, d, view))) return `câștigul a scăzut sub ${R.PONT_STOP_GAIN_MIN} min`;
+  }
+  if (!settled) return null;
   if (i.kind === "pont-timp" && i.from && (view.zones[i.from].waitMin ?? 0) <= R.LATER_TARGET_WAIT_MIN) return `coada a scăzut sub ${R.LATER_TARGET_WAIT_MIN} min`;
   return null;
 }

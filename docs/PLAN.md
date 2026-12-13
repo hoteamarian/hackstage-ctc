@@ -166,7 +166,7 @@ Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1
 
 ## Simulatorul
 
-- **Oamenii.** 2.000 de oameni simulați, fiecare valorând 10, deci în jur de 20.000 de vizitatori. Fiecare stă într-o zonă, se plimbă pe aleile dintre zone, merge spre o zonă, stă la coadă sau e servit. Într-o zonă, oamenii se împrăștie în jurul centrului, ca heatmap-ul să arate natural. O zonă plină nu mai primește oameni: cine ajunge acolo alege altceva.
+- **Oamenii.** 10.000 de oameni simulați, fiecare valorând 10, deci în jur de 100.000 de vizitatori (scara 1:10 e doar la oameni; `docs/SIMULARE-REALISTA.md`). Intră în valuri între 19:00 și 21:50, iar unii pleacă acasă pe parcursul serii. Mâncarea și băuturile se vând în 36 de puncte de servire (rânduri de standuri și baruri), fiecare cu coada lui, așezate de cod în jurul pinilor lui Sebi. Fiecare stă într-o zonă, se plimbă pe aleile dintre zone, merge spre o zonă, stă la coadă sau e servit. Într-o zonă, oamenii se împrăștie în jurul centrului, ca heatmap-ul să arate natural. O zonă plină nu mai primește oameni: cine ajunge acolo alege altceva.
 - **Merg pe alei.** Oamenii simulați merg pe aleile hărții lui Sebi (`src/data/map-paths.json`, aceleași pe care fanul vede drumul spre un prieten), nu în linie dreaptă peste peluze: din nod în nod, pe cel mai scurt drum (`src/sim/walkways.ts`). Între locuri mai apropiate de 80 m, sau unde aleile desenate ar face un ocol de peste două ori linia dreaptă, merg drept, pe potecile mici nedesenate. Minutele de mers din ponturi vin din aceleași drumuri.
 - **Pas de timp fix.** Simulatorul avansează mereu cu câte 5 secunde de festival, oricât de repede desenează laptopul; desenul doar umple mișcarea dintre pași. Același seed dă același rezultat pe orice laptop.
 - **Ce îi mișcă.** Fiecare zonă are o atracție care se schimbă după program (cine cântă și când). Din câteva în câteva minute, fiecare om alege unde merge, după atracție și distanță. Unii se fac flămânzi sau însetați și se duc la un bar.
@@ -179,13 +179,12 @@ Din store, amândoi citiți pentru fiecare zonă `people`, `load` (0 = goală, 1
 - **Renunțarea la coadă.** Fiecare om are o răbdare. Dacă așteptarea trece de ea, pleacă fără să cumpere, iar simulatorul numără aceste vânzări pierdute.
 - **Scenariul.** La 22:00 cântă headlinerul la Arena. La 23:00 concertul se termină și mii de oameni pleacă spre mâncare și baruri, în timp ce la Central Stage începe un artist nou, aproape fără public. La 03:00 se termină ultimul set și oamenii pleacă, cei mai mulți cu autobuzul, restul cu mașina sau pe jos. Stația are o capacitate fixă (autobuze × locuri la fiecare 10 minute). În demo, seara e un scenariu, „Vârful de după headliner”, de la 22:40 la 23:40. Pagina se deschide pe pauză. Se pornește, se dă „+1 min”, se sare înainte la un capitol (23:00 se termină concertul, 23:10 vârful, 23:30 cozile scad), iar la 23:40 se oprește singur. Detaliile sunt în `docs/DASHBOARD.md`. Plecarea (02:50) va fi al doilea scenariu.
 
-**Cifrele țintă, verificate de un test.** Un test (Vitest) rulează scenariul fără ecran și verifică:
-- în timpul headlinerului, coada de la Food Corner e scurtă (cel mult 5 minute); la 23:10, după ce mulțimea a ajuns de la Arena, a urcat la aproximativ o jumătate de oră (15–35; pe alei, vârful e 30–32 de minute, la 23:08–23:09) și zona e roșie, iar Central Stage rămâne sub 20% până la 23:30, fără quest;
-- aceeași seară, cu același seed, rulată cu și fără intervenții, pe 6 seed-uri: cu intervenții, Central Stage trece de un sfert (28–33%, față de 13–17% fără), iar între 23:00 și 23:40 se pierd mai puține vânzări (1–3%). Comparăm cu aceeași seară, nu cu un prag fix, pentru că fără intervenții coada scade și singură: de la 31 de minute la 23:10, la 15 la 23:26;
-- **ce am măsurat și nu atinge ținta inițială:** Central Stage nu trece de 40% nici dacă un quest e acceptat de 20% dintre cei care îl primesc (35–42%); cu rata prudentă de 12%, ajunge la 28–33%, pentru că pe alei drumul până la scenă e mai lung decât în linie dreaptă. Cozile la vârf aproape nu se scurtează, pentru că locurile cu mâncare (Food Corner și Berăria) se umplu toate odată, iar barurile sunt în nord, departe de Arena. Sponsorii vor primi mai multe vizite abia când catalogul are oferte de sponsor. Cifrele sunt măsurate pe pinii reali ai lui Sebi, cu oamenii mergând pe alei; detaliile și sensibilitatea sunt în `docs/FAZA-3.md`;
+**Cifrele țintă, verificate de un test** (`test/scenario.test.ts`, măsurate pe 13 decembrie, după `docs/SIMULARE-REALISTA.md`):
+- în timpul headlinerului, Arena e plină, Food Corner are cel mult 8 minute de coadă și Berăria cel mult 18; după set, Arena se golește în ~20 de minute, iar coada cea mai lungă, la Berăria, ajunge la 20–30 de minute între 23:10 și 23:30 (22–26 pe 6 seed-uri); Food Corner la 10–20, barurile sub 20; Central Stage rămâne sub 15% până la 23:30, fără quest; estimarea organizatorului rămâne la cel mult 5 minute de fiecare coadă reală;
+- aceeași seară cu și fără intervenții, pe 30 de seed-uri pereche (`pnpm sim:effect`): efectul și intervalul lui de încredere sunt în `docs/SIMULARE-REALISTA.md`, „Ce am construit”. Comparăm cu aceeași seară, nu cu un prag fix;
 - la plecare, fără coada virtuală, la stație se stă aproape o oră; cu ea, sub 15 minute, iar barurile vând mai mult în ultima oră.
 
-Reglăm parametrii până trece testul. Orice schimbare care strică demo-ul se vede imediat.
+Când schimbăm modelul, țintele se măsoară din nou și se scriu aici; parametrii nu se reglează înapoi spre cifrele vechi. Orice schimbare care strică demo-ul se vede imediat.
 
 **Estimarea.** Harta nu arată ce știe simulatorul, ci ce s-ar vedea în realitate:
 - **timpul de așteptare** = oamenii de la coadă, numărați de senzor, ÷ plățile pe minut, din casele de marcat (legea lui Little);
@@ -239,7 +238,7 @@ Reguli pentru mesaje:
    - pentru organizator, o propoziție despre de ce a ales-o.
 
    Punctele rămân cele din cod. Codul verifică că varianta există și respinge orice altceva.
-   - Apelul: `client.messages.parse()` cu `output_config.format: zodOutputFormat(schema)`, modelul `claude-opus-5-5` cu efort `low`, ca să răspundă repede, plus `fallbacks` pe server în caz de refuz.
+   - Apelul: `client.messages.parse()` cu `output_config.format: zodOutputFormat(schema)`, modelul `claude-haiku-5-5` (cel mai ieftin) cu efort `low`, ca să răspundă repede; la refuz pornește șablonul.
    - Dacă răspunsul nu vine în 8 secunde, intervenția pornește cu un text-șablon, ca demo-ul să nu se blocheze.
 3. **Intervenția pornește.** Ajunge la cei care au aplicația, în zonele țintite: pentru un pont, zona aglomerată și aleile din jur; pentru un quest, zonele liniștite și ieșirea de la un set. Fiecare decide după starea lui (vezi „Reacția” la simulator).
 4. **Dovada și răsplata.** La pont, plata cu brățara la noua casă dovedește că omul a ajuns, iar punctele intră automat. La quest, fanul rezolvă indiciul de la destinație și primește punctele și beneficiul.

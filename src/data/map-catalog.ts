@@ -1,7 +1,7 @@
 import type { PinCategory } from "./map";
 
 /**
- * Locațiile demo de pe hartă (25): 17 zone simulate (zone: true, cu aceleași id-uri în zones.ts) + 8 puncte doar pe hartă.
+ * Locațiile demo de pe hartă (32): 18 zone simulate (zone: true, cu aceleași id-uri în zones.ts) + 14 puncte doar pe hartă.
  * `code` = litera din legenda hărții oficiale. Sponsorii și barurile au nume inventate.
  */
 export interface CatalogItem {
@@ -25,14 +25,23 @@ export const MAP_CATALOG: CatalogItem[] = [
   { id: "muzeul-planetelor", name: "Muzeul Planetelor", category: "experience", label: "G", code: "G", zone: true },
   { id: "roata", name: "Roata panoramică", category: "experience", label: "H", code: "H", zone: false },
   { id: "food-corner", name: "Food Corner", category: "food", label: "FC", zone: true },
+  // Zona de mâncare și băuturi lângă Arena (simularea realistă, docs/SIMULARE-REALISTA.md): poziție aleasă de noi, de confirmat cu Sebi.
+  { id: "terasa-arena", name: "Terasa Arena", category: "food", label: "TA", zone: true },
   { id: "promenada", name: "Promenada și Fashion Street", category: "experience", label: "PR", zone: true },
-  { id: "sponsor-1", name: "Stand Orbit Cola", category: "sponsor", label: "S1", zone: true },
-  { id: "sponsor-2", name: "Stand Nova Bank", category: "sponsor", label: "S2", zone: true },
-  { id: "sponsor-3", name: "Stand Lunar Mobile", category: "sponsor", label: "S3", zone: true },
+  { id: "sponsor-1", name: "Stand Kosmo Cola", category: "sponsor", label: "S1", zone: true },
+  { id: "sponsor-2", name: "Stand RevoPay", category: "sponsor", label: "S2", zone: true },
+  { id: "sponsor-3", name: "Stand Mango Mobile", category: "sponsor", label: "S3", zone: true },
   { id: "bar-1", name: "Bar Arena", category: "bar", label: "B1", zone: true },
   { id: "bar-2", name: "Bar Central", category: "bar", label: "B2", zone: true },
   { id: "bar-3", name: "Bar Promenadă", category: "bar", label: "B3", zone: true },
   { id: "bar-4", name: "Bar Intrare", category: "bar", label: "B4", zone: true },
+  // Barurile din jurul NIBIRU Arena: doar pe hartă, fără oameni simulați (nu sunt în zones.ts).
+  { id: "bar-5", name: "Bar Arena 2", category: "bar", label: "B5", zone: false },
+  { id: "bar-6", name: "Bar Arena 3", category: "bar", label: "B6", zone: false },
+  { id: "bar-7", name: "Bar Arena 4", category: "bar", label: "B7", zone: false },
+  { id: "bar-8", name: "Bar Arena 5", category: "bar", label: "B8", zone: false },
+  { id: "bar-9", name: "Bar Arena 6", category: "bar", label: "B9", zone: false },
+  { id: "bar-10", name: "Bar Arena 7", category: "bar", label: "B10", zone: false },
   { id: "intrare-nord", name: "Intrare nord", category: "entrance", label: "IN", zone: true },
   { id: "intrare-sud", name: "Intrare sud", category: "entrance", label: "IS", zone: true },
   // Stația de autobuz din parcare (stânga-sus pe hartă, «STATIE AUTOBUZ»).

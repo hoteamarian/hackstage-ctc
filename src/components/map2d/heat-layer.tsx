@@ -3,15 +3,18 @@
 import { useEffect, useRef } from "react";
 import SimpleHeat from "simpleheat";
 import { HEAT_STOPS } from "@/lib/heat";
-import { OUT } from "@/sim/engine";
+import { LEFT, OUT } from "@/sim/engine";
 import { getSim } from "@/sim/instance";
 import { APP_SHARE, WEIGHT } from "@/sim/params";
 
 /** About 15 redraws a second: a heatmap is a density, so faster would not show, and recoloring pixels is the costly part. */
 const REDRAW_MS = 66;
 const GRADIENT = Object.fromEntries(HEAT_STOPS.map(([at, color]) => [at, color]));
-/** Overlapping people at which the heat is fully red: the Arena at a headliner, not a busy bar. */
-const MAX_DENSITY = 16;
+/**
+ * Overlapping people at which the heat is fully red: the Arena at a headliner, not a busy bar. Sized for 10.000
+ * simulated people, the Arena's 3.000 at 2 people/m² (src/sim/geometry.ts).
+ */
+const MAX_DENSITY = 26;
 
 /**
  * The heatmap over the official map: a canvas the size of MapBase, drawn with simpleheat outside React, from the
@@ -49,7 +52,7 @@ export function HeatLayer() {
       const h = canvas.height;
       points.length = 0;
       // A simulated person with k of its WEIGHT visitors on the app stands, on average, for k ÷ APP_SHARE visitors.
-      for (let i = 0; i < count; i++) if (state[i] !== OUT && app[i] > 0) points.push([(x[i] / 100) * w, (y[i] / 100) * h, app[i] / (APP_SHARE * WEIGHT)]);
+      for (let i = 0; i < count; i++) if (state[i] !== OUT && state[i] !== LEFT && app[i] > 0) points.push([(x[i] / 100) * w, (y[i] / 100) * h, app[i] / (APP_SHARE * WEIGHT)]);
       heat.data(points).max(MAX_DENSITY).draw(0.05);
     };
     frame = requestAnimationFrame(draw);

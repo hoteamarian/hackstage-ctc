@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import NumberFlow from "@number-flow/react";
 import { Coins, Gift } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { IconCircle } from "@/components/icon-circle";
@@ -14,7 +16,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { Sponsor } from "@/data/missions";
-import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SponsorBadge } from "./SponsorBadge";
 import { FAN_ROUTES } from "@/components/nav";
@@ -45,6 +46,24 @@ interface RewardDialogProps {
 
 export function RewardDialog({ reward, sponsor, voucher, onClose }: RewardDialogProps) {
   const reduceMotion = useReducedMotion();
+  const [shown, setShown] = useState<{
+    reward: { title: string; coins: number } | null;
+    coins: number;
+  }>({
+    reward: null,
+    coins: 0,
+  });
+
+  useEffect(() => {
+    if (!reward || reduceMotion) return;
+    const id = window.setTimeout(() => {
+      setShown({ reward, coins: reward.coins });
+    }, 250);
+    return () => window.clearTimeout(id);
+  }, [reduceMotion, reward]);
+
+  const shownCoins =
+    !reward ? 0 : reduceMotion ? reward.coins : shown.reward === reward ? shown.coins : 0;
 
   return (
     <Dialog
@@ -98,7 +117,7 @@ export function RewardDialog({ reward, sponsor, voucher, onClose }: RewardDialog
         {reward && (
           <div className="relative flex flex-col items-center gap-2 text-center">
             <p className="text-3xl font-bold leading-tight tabular-nums sm:text-4xl">
-              +{num(reward.coins)} Beach, Coins!
+              +<NumberFlow value={shownCoins} locales="ro-RO" /> Beach, Coins!
             </p>
             {voucher && (
               <p className="inline-flex items-center gap-1.5 rounded-lg bg-surface px-3 py-2 text-sm font-semibold">

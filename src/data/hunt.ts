@@ -10,7 +10,7 @@ export interface HuntStep {
   offsetM: { dx: number; dy: number };
 }
 
-export const HUNT: {
+export interface Hunt {
   id: string;
   title: string;
   sponsorId: string;
@@ -18,13 +18,15 @@ export const HUNT: {
   hintCost: number;
   voucher: string;
   steps: HuntStep[];
-} = {
+}
+
+export const HUNT: Hunt = {
   id: "comoara-planetelor",
   title: "Comoara planetelor",
   sponsorId: "lunar",
   coins: 200,
   hintCost: 20,
-  voucher: "Husă de telefon Lunar Mobile",
+  voucher: "Husă de telefon Mango Mobile",
   steps: [
     {
       clue: "Planetele nu se învârt aici în jurul Soarelui, ci în jurul tău. Caut-o pe cea cu inele.",

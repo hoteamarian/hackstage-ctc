@@ -73,12 +73,15 @@ export function Comparison() {
       </p>
 
       <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-separator py-6 lg:grid-cols-4">
-        <Figure label={`Timp total peste ${pct(FULL_ABOVE)}`} pair={result.redMinutes} measure={MINUTES} better="lower" />
+        <Figure label="Așteptare medie la mâncare și băuturi" pair={result.waitAvg} measure={MINUTES} better="lower" />
         <Figure label="Timp total la coadă" pair={result.queueHours} measure={HOURS} better="lower" />
         <Figure label="Renunțări la coadă" pair={result.gaveUp} measure={COUNT} better="lower" />
         <Figure label="Vârf la Central Stage" pair={result.centralPeak} measure={SHARE} better="higher" />
       </dl>
-      <p className="mt-3 text-sm text-muted-foreground tabular-nums">Puncte acordate: {num(points)}</p>
+      <p className="mt-3 text-sm text-muted-foreground tabular-nums">
+        Încasări: {num(Math.round(result.revenueLei.without))} lei fără intervenții, {num(Math.round(result.revenueLei.with))} lei cu ele. Puncte acordate:{" "}
+        {num(points)}
+      </p>
 
       <div className="mt-10 grid gap-10 xl:grid-cols-2">
         <LineChart
@@ -127,13 +130,16 @@ export function Comparison() {
           title="Ipoteze"
           rows={[
             ["Fani cu aplicația și locația pornită", pct(P.APP_SHARE)],
-            [`Acceptarea unui pont cu câștig de cel puțin ${P.PONT_MIN_GAIN_MIN} min`, pct(P.PONT_ACCEPT)],
+            [
+              "Acceptarea unui pont",
+              `${pct(P.PONT_ACCEPT)} de la ${P.PONT_GAIN_FULL_MIN} min câștigate, mai puțin sub, nimeni sub ${P.PONT_GAIN_MIN} min`,
+            ],
             ["Acceptarea unui pont de revenire", `${pct(P.PONT_LATER_ACCEPT)} (fanii care pot aștepta)`],
             [
               `Acceptarea unui quest de ${count(P.QUEST_POINTS_REF, "punct", "puncte")} lângă destinație`,
               `${pct(P.QUEST_ACCEPT)} (${pct(P.QUEST_ACCEPT_HUNGRY)} la fanii care caută mâncare sau băutură)`,
             ],
-            ["Raza unui pont", `${P.PONT_RADIUS_M} m în jurul zonei de plecare`],
+            ["Cine primește un pont", `cei din coadă și cei care se apropie, de la cel mult ${P.APPROACH_RADIUS_M} m`],
             ["Raza unui quest", `${P.QUEST_RADIUS_M} m în jurul destinației`],
             ["Mărimea unui grup", count(P.GROUP_SIZE, "persoană", "persoane")],
           ]}

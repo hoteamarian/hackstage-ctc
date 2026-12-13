@@ -1,14 +1,24 @@
 "use client";
 
 import {
+  BadgePercent,
+  BatteryCharging,
+  Cap,
+  Citrus,
+  Coffee,
   CupSoda,
+  Droplet,
+  IceCreamCone,
   Lock,
+  MicVocal,
+  Pizza,
+  Popcorn,
+  Ribbon,
   Shirt,
-  Sparkles,
-  TicketPercent,
+  Sofa,
   type LucideIcon,
 } from "lucide-react";
-import { shopPrice, type ShopCategory, type ShopItem } from "@/data/shop";
+import { shopPrice, type ShopIcon, type ShopItem } from "@/data/shop";
 import { IconCircle } from "@/components/icon-circle";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,11 +31,21 @@ interface ShopItemCardProps {
   onSelect: (item: ShopItem) => void;
 }
 
-const CATEGORY_ICON: Record<ShopCategory, LucideIcon> = {
-  "Băuturi": CupSoda,
-  "Reduceri": TicketPercent,
-  "Merch": Shirt,
-  "Experiențe": Sparkles,
+const ITEM_ICON: Record<ShopIcon, LucideIcon> = {
+  water: Droplet,
+  soda: CupSoda,
+  coffee: Coffee,
+  lemonade: Citrus,
+  chips: Popcorn,
+  icecream: IceCreamCone,
+  pizza: Pizza,
+  discount: BadgePercent,
+  powerbank: BatteryCharging,
+  wristband: Ribbon,
+  cap: Cap,
+  tshirt: Shirt,
+  stage: MicVocal,
+  lounge: Sofa,
 };
 
 export function ShopItemCard({ item, level, onSelect }: ShopItemCardProps) {
@@ -36,7 +56,7 @@ export function ShopItemCard({ item, level, onSelect }: ShopItemCardProps) {
   return (
     <Card className={cn("flex flex-col p-5", locked && "opacity-60")}>
       <IconCircle
-        icon={locked ? Lock : CATEGORY_ICON[item.category]}
+        icon={locked ? Lock : ITEM_ICON[item.icon]}
         tone={locked ? "dark" : "pink"}
         size="md"
       />

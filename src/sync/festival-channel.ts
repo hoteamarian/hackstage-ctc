@@ -20,7 +20,8 @@ const available = () => typeof BroadcastChannel !== "undefined";
 export function createPublisher(): { publish: (snapshot: FestivalSnapshot) => void; close: () => void } {
   if (!available()) return { publish: () => {}, close: () => {} };
   const channel = new BroadcastChannel(NAME);
-  const source = crypto.randomUUID();
+  // randomUUID exists only in secure contexts (HTTPS, localhost): a phone on http://192.168.x has none.
+  const source = crypto.randomUUID?.() ?? Math.random().toString(36).slice(2);
   return {
     publish: (snapshot) => channel.postMessage({ type: "snapshot", source, snapshot } satisfies SnapshotMessage),
     close: () => channel.close(),

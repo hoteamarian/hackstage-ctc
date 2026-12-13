@@ -87,41 +87,47 @@ export function PinMarker({
       )}
     >
       <span
+        style={{ bottom: "calc((100% + 5px) * var(--pin-scale, 1) + 2px)" }}
         className={cn(
-          "pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 rounded-full bg-foreground px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-background transition-opacity duration-150",
+          "pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 rounded-full bg-foreground px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-background transition-opacity duration-150",
           selected ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
         )}
       >
         {label ?? item.name}
       </span>
       <span
-        className={cn(
-          "relative inline-flex items-center justify-center rounded-full font-bold leading-none transition-[transform,background-color,color,opacity] duration-300",
-          isSmall ? "h-5 min-w-5 px-1 text-[10px]" : "h-7 min-w-8 px-1.5 text-xs",
-          tone === undefined ? CATEGORY_CLASS[item.category] : "ring-1 ring-black/15",
-          badge !== undefined && (isSmall ? "gap-0.5 pr-0.5" : "gap-1 pr-1"),
-          selected && "scale-105 ring-2 ring-ring ring-offset-2 ring-offset-background",
-        )}
-        style={tone ? { background: tone.background, color: tone.color } : undefined}
+        className="flex origin-bottom flex-col items-center"
+        style={{ scale: "var(--pin-scale, 1)" }}
       >
-        {item.label}
-        {badge}
-        {aside && (
-          <span
-            aria-hidden
-            className={cn("absolute top-1/2 -translate-y-1/2", aside.side === "left" ? "right-full mr-0.5" : "left-full ml-0.5")}
-          >
-            {aside.node}
-          </span>
-        )}
+        <span
+          className={cn(
+            "relative inline-flex items-center justify-center rounded-full font-bold leading-none transition-[transform,background-color,color,opacity] duration-300",
+            isSmall ? "h-5 min-w-5 px-1 text-[10px]" : "h-7 min-w-8 px-1.5 text-xs",
+            tone === undefined ? CATEGORY_CLASS[item.category] : "ring-1 ring-black/15",
+            badge !== undefined && (isSmall ? "gap-0.5 pr-0.5" : "gap-1 pr-1"),
+            selected && "scale-105 ring-2 ring-ring ring-offset-2 ring-offset-background",
+          )}
+          style={tone ? { background: tone.background, color: tone.color } : undefined}
+        >
+          {item.label}
+          {badge}
+          {aside && (
+            <span
+              aria-hidden
+              className={cn("absolute top-1/2 -translate-y-1/2", aside.side === "left" ? "right-full mr-0.5" : "left-full ml-0.5")}
+            >
+              {aside.node}
+            </span>
+          )}
+        </span>
+        <span
+          aria-hidden
+          className={cn(
+            "h-0 w-0 border-x-transparent border-t-foreground",
+            isSmall ? "border-x-[3px] border-t-[4px]" : "border-x-[5px] border-t-[6px]",
+          )}
+        />
       </span>
-      <span
-        aria-hidden
-        className={cn(
-          "h-0 w-0 border-x-transparent border-t-foreground",
-          isSmall ? "border-x-[3px] border-t-[4px]" : "border-x-[5px] border-t-[6px]",
-        )}
-      />
     </button>
   );
 }

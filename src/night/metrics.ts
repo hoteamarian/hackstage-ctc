@@ -73,8 +73,13 @@ export interface Comparison {
   redMinutes: Pair;
   /** Hours spent in queues, all fans together. */
   queueHours: Pair;
-  /** Visitors who saw a queue and left without buying. */
+  /** The average wait of those who bought food or a drink, in minutes (docs/SIMULARE-REALISTA.md, faza A). */
+  waitAvg: Pair;
+  /** Visitors who left a queue without buying (once each time they were hungry or thirsty), and the lei lost. */
   gaveUp: Pair;
+  lostLei: Pair;
+  /** Lei taken at every till: the revenue a pont really recovers (those who gave up often buy later anyway). */
+  revenueLei: Pair;
   /** Central Stage's highest crowd, as a share of capacity. */
   centralPeak: Pair;
   /** Per zone, the minutes over the threshold, for the zones that went over in either night. */
@@ -83,6 +88,12 @@ export interface Comparison {
 
 const red = (side: NightSide) => COUNTED.reduce((n, z) => n + (side.zones[z].load > FULL_ABOVE ? 1 : 0), 0);
 const queued = (side: NightSide) => COUNTED.reduce((n, z) => n + side.zones[z].queued, 0);
+
+/** The average wait of those served between two rows of one night, in minutes; 0 when nobody was served. */
+export function averageWait(start: NightSide, end: NightSide): number {
+  const served = end.served - start.served;
+  return served > 0 ? (end.waitedMin - start.waitedMin) / served : 0;
+}
 
 /** The comparison from the minute of the first intervention; null before there is one. */
 export function compare(rows: readonly MinuteRow[], since: number | null): Comparison | null {
@@ -102,7 +113,10 @@ export function compare(rows: readonly MinuteRow[], since: number | null): Compa
     since,
     redMinutes: { with: sum((r) => red(r.with)), without: sum((r) => red(r.without)) },
     queueHours: { with: sum((r) => queued(r.with)) / 60, without: sum((r) => queued(r.without)) / 60 },
+    waitAvg: { with: averageWait(start.with, end.with), without: averageWait(start.without, end.without) },
     gaveUp: { with: end.with.gaveUp - start.with.gaveUp, without: end.without.gaveUp - start.without.gaveUp },
+    lostLei: { with: end.with.lostLei - start.with.lostLei, without: end.without.lostLei - start.without.lostLei },
+    revenueLei: { with: end.with.revenueLei - start.with.revenueLei, without: end.without.revenueLei - start.without.revenueLei },
     centralPeak: { with: top((r) => r.with.zones["central-stage"].load), without: top((r) => r.without.zones["central-stage"].load) },
     redByZone,
   };

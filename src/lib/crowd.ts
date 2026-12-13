@@ -35,6 +35,8 @@ export interface CrowdView {
 interface ZoneReading {
   load: number;
   waitMin: number | null;
+  /** The shortest queue among the zone's points: what the fan can get by going there (docs/SIMULARE-REALISTA.md, faza B). */
+  bestWaitMin?: number | null;
 }
 
 /** Minutes as the pin shows them: whole minutes, and 0 under one minute. */
@@ -48,7 +50,8 @@ export function crowdView(prev: CrowdMemory | null, zones: Record<ZoneId, ZoneRe
   const pins: Partial<Record<ZoneId, CrowdPin>> = {};
 
   for (const z of ZONES) {
-    const { load, waitMin } = zones[z.id];
+    const { load } = zones[z.id];
+    const waitMin = zones[z.id].bestWaitMin ?? zones[z.id].waitMin;
     if (hasQueueSensor(z)) {
       if (waitMin === null) continue;
       const minutes = queueMinutes(waitMin);

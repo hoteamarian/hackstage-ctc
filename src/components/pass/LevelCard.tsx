@@ -1,5 +1,6 @@
 "use client";
 
+import NumberFlow from "@number-flow/react";
 import type { PassLevel } from "@/data/pass";
 import { num } from "@/lib/format";
 
@@ -39,7 +40,9 @@ export function LevelCard({ xp, coins, level, next }: LevelCardProps) {
 
         <div className="flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1 text-small font-semibold tabular-nums text-white">
           <span className="size-3 shrink-0 rounded-full bg-brand-gold" aria-hidden />
-          <span>{num(coins)} Beach, Coins!</span>
+          <span>
+            <NumberFlow value={coins} locales="ro-RO" /> Beach, Coins!
+          </span>
         </div>
       </div>
 
@@ -58,9 +61,15 @@ export function LevelCard({ xp, coins, level, next }: LevelCardProps) {
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-white/85">
         <span>
-          {next
-            ? `${num(xp)} / ${num(next.xpRequired)} XP`
-            : `Nivel maxim: ${num(xp)} XP`}
+          {next ? (
+            <>
+              <NumberFlow value={xp} locales="ro-RO" /> / {num(next.xpRequired)} XP
+            </>
+          ) : (
+            <>
+              Nivel maxim: <NumberFlow value={xp} locales="ro-RO" /> XP
+            </>
+          )}
         </span>
       </div>
 
