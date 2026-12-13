@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-/** The two wordmarks: NIBIRU for the organizer's pages, MY NIBIRU in the fan's app. */
+/** The two wordmarks: SATELITE for the organizer's pages, MY NIBIRU in the fan's app. */
 const WORDMARKS = {
-  nibiru: { text: "NIBIRU", tracking: "tracking-[0.04em]" },
+  satelite: { text: "SATELITE", tracking: "tracking-[0.04em]" },
   "fan-pass": { text: "MY NIBIRU", tracking: "tracking-[0.02em]" },
 } as const;
 
@@ -12,7 +12,7 @@ export function Logo({
   className,
   tone = "default",
   href = "/",
-  brand = "nibiru",
+  brand = "satelite",
 }: {
   className?: string;
   tone?: "default" | "inverse";
