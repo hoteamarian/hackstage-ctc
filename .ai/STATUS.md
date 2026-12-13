@@ -99,3 +99,5 @@
 - T-050 REVIEW OK. Fix Claude: pe desktop cardul Misiuni turtea tab-urile și titlul când conținutul depășea harta (după limita de înălțime); acum doar lista se micșorează (min-h-0), restul shrink-0. T-047 și T-048 de redat la Gemini.
 - T-047 REVIEW OK (card lin), T-048 REVIEW OK (mărci noi; zones.ts atins pe 3 linii, Marian de anunțat). Local, fără push.
 - Fix Claude: la profilul prietenilor XP = festivaluri × 1.250 (ca la fan, XP doar din bilete), nivel = levelOf(xp); test nou de coerență. 193/193.
+- Push pe sebi: 094ee68 (T-037…T-050 + fix-urile Claude). reports/ și research_notes/ rămân necomise (decizia lui Sebi).
+- Fix Claude (cerut de Sebi): mărci în stil GTA, apropiate de piață dar fictive: Kosmo Cola, RevoPay, Mango Mobile, Chipo, Push&Bear, Lemonella, Moonbucks, Frozzy, Pizza Shack (KC, RP, MM, CH, PB, LE, MB, FZ, PS). zones.ts și map-catalog.ts: doar cele 3 nume de standuri. 193/193. Necomis.

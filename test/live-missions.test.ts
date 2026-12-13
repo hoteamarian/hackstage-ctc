@@ -91,7 +91,7 @@ describe("liveMissionOf", () => {
         kind: "quest",
         from: null,
         to: "sponsor-1",
-        title: "Pauză la Bulbuc Cola",
+        title: "Pauză la Kosmo Cola",
         text: "Primești 40 puncte",
         points: 40,
       }),

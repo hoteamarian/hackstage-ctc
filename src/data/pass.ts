@@ -39,7 +39,7 @@ export const PASS_REWARDS: PassReward[] = [
   { id: "r4", level: 4, type: "coins", coins: 100, label: "100 Beach, Coins!" },
   { id: "r5", level: 5, type: "perk", coins: 0, label: "Bilete cu 24 h înainte de vânzarea publică" },
   { id: "r6", level: 6, type: "coins", coins: 150, label: "150 Beach, Coins!" },
-  { id: "r7", level: 7, type: "item", coins: 0, label: "Șapcă Nisip" },
+  { id: "r7", level: 7, type: "item", coins: 0, label: "Șapcă Push&Bear" },
   { id: "r8", level: 8, type: "coins", coins: 200, label: "200 Beach, Coins!" },
   { id: "r9", level: 9, type: "item", coins: 0, label: "Tricou NIBIRU 2026" },
   { id: "r10", level: 10, type: "perk", coins: 0, label: "Acces Legend Lounge" },

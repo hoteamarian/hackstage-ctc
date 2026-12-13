@@ -48,17 +48,17 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: "orbit",
-    name: "Bulbuc Cola",
+    name: "Kosmo Cola",
     category: "Băuturi",
     price: 120,
-    pickup: "Stand Bulbuc Cola",
+    pickup: "Stand Kosmo Cola",
     minLevel: null,
     description: "Doză de 0,33 l",
     icon: "soda",
   },
   {
     id: "cafea",
-    name: "Cafea Bufnița",
+    name: "Cafea Moonbucks",
     category: "Băuturi",
     price: 150,
     pickup: "Bar Central",
@@ -68,7 +68,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: "limonada",
-    name: "Limonadă Lămâița",
+    name: "Limonadă Lemonella",
     category: "Băuturi",
     price: 220,
     pickup: "Bar Promenadă",
@@ -78,7 +78,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: "chips",
-    name: "Chipsuri Crănț",
+    name: "Chipsuri Chipo",
     category: "Mâncare",
     price: 100,
     pickup: "Food Corner",
@@ -88,7 +88,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: "inghetata",
-    name: "Înghețată Brrr",
+    name: "Înghețată Frozzy",
     category: "Mâncare",
     price: 180,
     pickup: "Parcul de distracții",
@@ -98,7 +98,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: "pizza",
-    name: "Felie de pizza La Colț",
+    name: "Felie Pizza Shack",
     category: "Mâncare",
     price: 250,
     pickup: "Food Corner",
@@ -118,10 +118,10 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: "powerbank",
-    name: "Powerbank Semnal Mobil",
+    name: "Powerbank Mango Mobile",
     category: "Reduceri",
     price: 300,
-    pickup: "Stand Semnal Mobil",
+    pickup: "Stand Mango Mobile",
     minLevel: null,
     description: "Îl returnezi la stand până la 05:00",
     icon: "powerbank",
@@ -138,7 +138,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: "sapca",
-    name: "Șapcă Nisip",
+    name: "Șapcă Push&Bear",
     category: "Merch",
     price: 800,
     pickup: "Promenada și Fashion Street",

@@ -7,7 +7,7 @@
  * - activation: a quest to a stand that sells neither food nor drink (a game, an experience);
  * - offer: what a stand that sells food or drink adds to a pont sent its way.
  *
- * Sponsors and offers are fictional (Bulbuc Cola, BaniPay, Semnal Mobil).
+ * Sponsors and offers are fictional (Kosmo Cola, RevoPay, Mango Mobile).
  */
 import type { ZoneId } from "./zones";
 
@@ -68,7 +68,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     kind: "activation",
     title: "Fashion Street e liberă acum",
     text: "Fă turul standurilor de pe Promenadă. Primești {puncte} la final.",
-    perk: "−15% la merch Nisip",
+    perk: "−15% la merch Push&Bear",
     clueId: null,
     when: { from: 1410, to: 1680 },
   },
@@ -96,7 +96,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     id: "nova-topup",
     zoneId: "sponsor-2",
     kind: "activation",
-    title: "Încarcă brățara la BaniPay",
+    title: "Încarcă brățara la RevoPay",
     text: "La stand nu e coadă. Primești {puncte} când ajungi.",
     perk: "Top-up fără comision",
     clueId: null,
@@ -106,7 +106,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     id: "lunar-incarcare",
     zoneId: "sponsor-3",
     kind: "activation",
-    title: "Telefon descărcat? Semnal Mobil",
+    title: "Telefon descărcat? Mango Mobile",
     text: "Ai prize și baterii externe la stand. Primești {puncte} când ajungi.",
     perk: "30 de minute de încărcare gratuită",
     clueId: null,
@@ -176,9 +176,9 @@ export const CATALOG: readonly CatalogEntry[] = [
     id: "orbit-oferta",
     zoneId: "sponsor-1",
     kind: "offer",
-    title: "Ofertă la standul Bulbuc Cola",
-    text: "A doua Bulbuc Cola gratuită.",
-    perk: "A doua Bulbuc Cola gratuită",
+    title: "Ofertă la standul Kosmo Cola",
+    text: "A doua Kosmo Cola gratuită.",
+    perk: "A doua Kosmo Cola gratuită",
     clueId: null,
     when: "always",
   },
