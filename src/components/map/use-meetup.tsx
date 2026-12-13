@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, Clock, Footprints, X } from "lucide-react";
+import { Check, Clock, EyeOff, Footprints, X } from "lucide-react";
 import { toast } from "sonner";
 import { clampPct } from "@/data/map";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,10 @@ const MEETUP_OFFSETS: readonly [number, number][] = [
   [0, -0.6],
 ];
 const MEETUP_WALK_SPEED_MPS = DEMO_SPEED_MPS * 1.5;
+
+function isSharing(id: string): boolean {
+  return FRIENDS.find((f) => f.id === id)?.sharing ?? false;
+}
 
 function fallbackStart(friend: Friend): MapPoint {
   const stopId = friend.itinerary[0]?.zoneId ?? "hype-play";
@@ -189,9 +193,14 @@ export function useMeetup({
     }
   }, [clearTimers, draft, selectedFriends, selectedTime]);
 
+  /**
+   * A friend on the way to the meeting point is shown on that way. One whose location is off stays off the map: the
+   * walk still runs, so the row below can tell when they are there, but no position comes out of it.
+   */
   const overridePosition = useCallback(
     (id: string, base: FriendPosition | null): FriendPosition | null => {
       if (mode !== "active") return base;
+      if (!isSharing(id)) return base;
       const walker = walkers[id];
       if (!walker) return base;
       const traveled = Math.max(0, ((now - walker.startedAt) / 1000) * MEETUP_WALK_SPEED_MPS);
@@ -379,7 +388,11 @@ export function useMeetup({
                 {status === "pending" && (
                   <Clock className="size-3.5 text-muted-foreground" aria-label="În așteptare" />
                 )}
-                {status === "accepted" && !isArrived && (
+                {status === "accepted" && !isArrived && !friend.sharing && (
+                  // Location off: no distance either, it would tell where they are.
+                  <EyeOff className="size-3.5 text-muted-foreground" aria-label="A confirmat, locația e oprită" />
+                )}
+                {status === "accepted" && !isArrived && friend.sharing && (
                   <span
                     className="inline-flex items-center gap-0.5 text-muted-foreground tabular-nums"
                     aria-label={`Pe drum, ${num(Math.max(1, Math.ceil(remainingM)))} m`}
