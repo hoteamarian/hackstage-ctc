@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { clampTransform, coverView, fitInFrame, fitView, type ViewTransform } from "@/components/map/fit-view";
+import {
+  centerOnView,
+  clampTransform,
+  coverView,
+  fitInFrame,
+  fitView,
+  pinScaleFor,
+  type ViewTransform,
+} from "@/components/map/fit-view";
 import { MAP_ASPECT } from "@/data/map";
 
 /** Where a map point (x, y in % of the map) lands in the viewport, as fractions of its width and height. */
@@ -93,5 +101,61 @@ describe("coverView", () => {
       expect(v.left).toBeLessThanOrEqual(0);
       expect(v.left + 100 * v.scale).toBeGreaterThanOrEqual(100 - 1e-9);
     }
+  });
+});
+
+describe("centerOnView", () => {
+  it("centers (50, 50) at scale 2 when viewport aspect matches MAP_ASPECT", () => {
+    const view = centerOnView(50, 50, 2, MAP_ASPECT, 0);
+    expect(view.scale).toBe(2);
+    expect(view.left).toBe(-50);
+    expect(view.top).toBe(-50);
+  });
+
+  it("clamps a corner point (0, 0) at scale 3 to left = 0 and top = 0", () => {
+    const view = centerOnView(0, 0, 3, MAP_ASPECT, 0);
+    expect(view.scale).toBe(3);
+    expect(view.left).toBe(0);
+    expect(view.top).toBe(0);
+  });
+
+  it("preserves scale within [1, 8] and clamps outside that range", () => {
+    expect(centerOnView(40, 60, 3.5, MAP_ASPECT, 0).scale).toBe(3.5);
+    expect(centerOnView(40, 60, 1, MAP_ASPECT, 0).scale).toBe(1);
+    expect(centerOnView(40, 60, 8, MAP_ASPECT, 0).scale).toBe(8);
+    expect(centerOnView(40, 60, 0.5, MAP_ASPECT, 0).scale).toBe(1);
+    expect(centerOnView(40, 60, 12, MAP_ASPECT, 0).scale).toBe(8);
+  });
+
+  it("beside a side panel puts the point in the middle of the free part, not under the panel", () => {
+    const aspect = DESKTOP.w / DESKTOP.h;
+    const leftInset = (404 / DESKTOP.w) * 100;
+    const p = { x: 60, y: 50 };
+    const v = centerOnView(p.x, p.y, 3, aspect, 0, leftInset);
+    const { fx } = onScreen(v, aspect, p);
+    expect(fx).toBeCloseTo((404 + (DESKTOP.w - 404) / 2) / DESKTOP.w, 6);
+  });
+
+  it("accounts for bottomInsetPct when centering vertically", () => {
+    const view = centerOnView(50, 50, 2, MAP_ASPECT, 20);
+    expect(view.scale).toBe(2);
+    expect(view.left).toBe(-50);
+    // (100 - 20) / 2 - 2 * 1 * 50 = 40 - 100 = -60, within [80 - 200, 0]
+    expect(view.top).toBe(-60);
+  });
+});
+
+describe("pinScaleFor", () => {
+  it("stays at 1 when printed pin is smaller than base pin", () => {
+    expect(pinScaleFor(1, 390)).toBe(1);
+  });
+
+  it("matches printed pin size at max zoom on phone and desktop", () => {
+    expect(pinScaleFor(8, 390)).toBe(2.031);
+    expect(pinScaleFor(8, 1200)).toBe(6.25);
+  });
+
+  it("returns 1 when viewport width is 0 or invalid", () => {
+    expect(pinScaleFor(3, 0)).toBe(1);
   });
 });

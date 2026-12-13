@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { HUNT, huntZone } from "@/data/hunt";
+import { huntZone } from "@/data/hunt";
 import { distanceM } from "@/data/map";
-import { MISSIONS, sponsorOf, type Sponsor } from "@/data/missions";
+import type { Sponsor } from "@/data/missions";
+import { sponsorOf, useCatalog } from "@/components/catalog/catalog-store";
 import { getLocation } from "@/components/map/locations";
 import type { RouteTarget } from "@/components/map/RouteMap";
 import type { MapPoint } from "@/components/map/use-simulated-walk";
@@ -15,6 +16,7 @@ import { MissionDetail } from "./MissionDetail";
 import { MissionList } from "./MissionList";
 import { MissionPin } from "./MissionPin";
 import { RewardDialog } from "./RewardDialog";
+import { useLiveMissions } from "./live-missions";
 
 export type MissionsMode = "missions" | "hunt";
 
@@ -40,6 +42,9 @@ interface Reward {
  * Misiuni and Treasure hunt as a layer of the fan's map: their pins, the place to walk to and the card. The map, the
  * fan's position and the walk stay the map's (MapScreen): `retarget` stops the walk before the target changes,
  * `focusOn` and `clearFocus` move the map. Off (`active` false), the layer shows and asks for nothing.
+ *
+ * The missions are the organizer's catalog (editable, `useCatalog`) and, first, the live ones: the quests the organizer
+ * has running tonight (`useLiveMissions`). A sponsor's mission shows how full its place is (`loadStates`).
  */
 export function useMissionsLayer({
   active,
@@ -61,6 +66,12 @@ export function useMissionsLayer({
   clearFocus: () => void;
 }) {
   const { missions, adult, hunt, coins } = usePass();
+  const { missions: catalogMissions, hunt: catalogHunt } = useCatalog();
+  const { liveMissions, liveInfo, loadStates } = useLiveMissions();
+  const allMissions = useMemo(
+    () => [...liveMissions, ...catalogMissions],
+    [catalogMissions, liveMissions],
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [reward, setReward] = useState<Reward | null>(null);
 
@@ -72,10 +83,15 @@ export function useMissionsLayer({
   const selectedMission = useMemo(
     () =>
       active && mode === "missions" && selectedId
-        ? (MISSIONS.find((m) => m.id === selectedId) ?? null)
+        ? (allMissions.find((m) => m.id === selectedId) ?? null)
         : null,
-    [active, mode, selectedId],
+    [active, allMissions, mode, selectedId],
   );
+  // The open mission is gone (a live one ended, the organizer deleted it): back to the list.
+  if (active && mode === "missions" && selectedId !== null && selectedMission === null) {
+    setSelectedId(null);
+    clearFocus();
+  }
   const selectedLoc = useMemo(
     () => (selectedMission ? getLocation(selectedMission.placeId) : null),
     [selectedMission],
@@ -83,7 +99,7 @@ export function useMissionsLayer({
 
   const currentHuntStep =
     active && mode === "hunt" && hunt.started && !hunt.finished
-      ? (HUNT.steps[hunt.step] ?? null)
+      ? (catalogHunt.steps[hunt.step] ?? null)
       : null;
 
   const currentZone = useMemo(
@@ -126,13 +142,13 @@ export function useMissionsLayer({
     (id: string) => {
       retarget();
       setSelectedId(id);
-      const mission = MISSIONS.find((item) => item.id === id);
+      const mission = allMissions.find((item) => item.id === id);
       const loc = mission ? getLocation(mission.placeId) : null;
       if (loc) {
         focusOn(loc);
       }
     },
-    [focusOn, retarget],
+    [allMissions, focusOn, retarget],
   );
 
   const handleBack = useCallback(() => {
@@ -157,13 +173,14 @@ export function useMissionsLayer({
           selected
           done={missions[selectedMission.id] === "done"}
           locked={selectedMission.adultOnly && !adult}
+          loadState={liveInfo[selectedMission.id] ? undefined : loadStates[selectedMission.id]}
           onSelect={() => selectMission(selectedMission.id)}
         />
       ),
     };
-  }, [adult, missions, mode, selectMission, selectedLoc, selectedMission]);
+  }, [adult, liveInfo, loadStates, missions, mode, selectMission, selectedLoc, selectedMission]);
 
-  const foundCount = hunt.finished ? HUNT.steps.length : hunt.started ? hunt.step : 0;
+  const foundCount = hunt.finished ? catalogHunt.steps.length : hunt.started ? hunt.step : 0;
 
   const extraMarkers = useMemo(() => {
     if (!active) return null;
@@ -171,7 +188,7 @@ export function useMissionsLayer({
       return (
         <>
           {currentZone && <HuntZone zone={currentZone} stepIndex={hunt.step} />}
-          {HUNT.steps.slice(0, foundCount).map((step, idx) => {
+          {catalogHunt.steps.slice(0, foundCount).map((step, idx) => {
             const loc = getLocation(step.placeId);
             if (!loc) return null;
             return (
@@ -190,22 +207,39 @@ export function useMissionsLayer({
       );
     }
 
-    return MISSIONS.filter((m) => m.id !== selectedId).map((m) => {
-      const loc = getLocation(m.placeId);
-      if (!loc) return null;
-      return (
-        <MissionPin
-          key={m.id}
-          mission={m}
-          x={loc.x}
-          y={loc.y}
-          done={missions[m.id] === "done"}
-          locked={m.adultOnly && !adult}
-          onSelect={() => selectMission(m.id)}
-        />
-      );
-    });
-  }, [active, adult, currentZone, foundCount, hunt.step, missions, mode, selectMission, selectedId]);
+    return allMissions
+      .filter((m) => m.id !== selectedId)
+      .map((m) => {
+        const loc = getLocation(m.placeId);
+        if (!loc) return null;
+        return (
+          <MissionPin
+            key={m.id}
+            mission={m}
+            x={loc.x}
+            y={loc.y}
+            done={missions[m.id] === "done"}
+            locked={m.adultOnly && !adult}
+            loadState={liveInfo[m.id] ? undefined : loadStates[m.id]}
+            onSelect={() => selectMission(m.id)}
+          />
+        );
+      });
+  }, [
+    active,
+    adult,
+    allMissions,
+    catalogHunt.steps,
+    currentZone,
+    foundCount,
+    hunt.step,
+    liveInfo,
+    loadStates,
+    missions,
+    mode,
+    selectMission,
+    selectedId,
+  ]);
 
   const missionDistM = selectedLoc ? distanceM(pos, selectedLoc) : Infinity;
 
@@ -228,7 +262,7 @@ export function useMissionsLayer({
       value={mode}
       onChange={changeMode}
       label="Mod"
-      className="mx-0 px-0"
+      className="mx-0 shrink-0 px-0"
     />
   );
 
@@ -241,9 +275,9 @@ export function useMissionsLayer({
         walk={walk}
         onFinished={(earned, voucher) =>
           setReward({
-            title: HUNT.title,
+            title: catalogHunt.title,
             coins: earned,
-            sponsor: sponsorOf(HUNT.sponsorId),
+            sponsor: sponsorOf(catalogHunt.sponsorId),
             voucher,
           })
         }
@@ -251,6 +285,8 @@ export function useMissionsLayer({
     ) : selectedMission && detailStatus ? (
       <MissionDetail
         mission={selectedMission}
+        loadState={loadStates[selectedMission.id]}
+        liveInfo={liveInfo[selectedMission.id]}
         from={pos}
         walk={walk}
         distanceM={missionDistM}
@@ -260,7 +296,10 @@ export function useMissionsLayer({
       />
     ) : (
       <MissionList
-        missions={MISSIONS}
+        missions={catalogMissions}
+        liveMissions={liveMissions}
+        liveInfo={liveInfo}
+        loadStates={loadStates}
         statuses={missions}
         adult={adult}
         from={pos}
@@ -275,16 +314,26 @@ export function useMissionsLayer({
 
   const collapsedLabel = useMemo(() => {
     if (mode === "hunt") {
-      if (!hunt.started) return `Treasure hunt: ${HUNT.title}`;
-      if (hunt.finished) return `${HUNT.title} e găsită`;
-      return `Indiciul ${hunt.step + 1} din ${HUNT.steps.length}`;
+      if (!hunt.started) return `Treasure hunt: ${catalogHunt.title}`;
+      if (hunt.finished) return `${catalogHunt.title} e găsită`;
+      return `Indiciul ${hunt.step + 1} din ${catalogHunt.steps.length}`;
     }
-    const done = MISSIONS.filter((m) => missions[m.id] === "done").length;
-    const available = MISSIONS.filter(
+    const done = allMissions.filter((m) => missions[m.id] === "done").length;
+    const available = allMissions.filter(
       (m) => missions[m.id] !== "done" && !(m.adultOnly && !adult),
     ).length;
     return `Misiuni: ${available} disponibile și ${done} făcute`;
-  }, [adult, hunt.finished, hunt.started, hunt.step, missions, mode]);
+  }, [
+    adult,
+    allMissions,
+    catalogHunt.steps.length,
+    catalogHunt.title,
+    hunt.finished,
+    hunt.started,
+    hunt.step,
+    missions,
+    mode,
+  ]);
 
   // Outside the layer: a reward won just before the fan closed it still shows.
   const overlay = (

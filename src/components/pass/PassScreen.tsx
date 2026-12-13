@@ -7,28 +7,34 @@ import { PageShell } from "@/components/page-shell";
 import { PageTitle } from "@/components/page-title";
 import { Card } from "@/components/ui/card";
 import { num } from "@/lib/format";
+import { EventsSection } from "./EventsSection";
 import { LevelCard } from "./LevelCard";
 import { LevelUpDialog } from "./LevelUpDialog";
 import { PassDemoTools } from "./PassDemoTools";
 import { PassHistory } from "./PassHistory";
 import { PassTrack } from "./PassTrack";
-import { TrophyGrid } from "./TrophyGrid";
 import { usePass } from "./pass-store";
 import { FAN_ROUTES } from "@/components/nav";
 
 export function PassScreen({ className }: { className?: string } = {}) {
-  const { xp, coins, level, next, entries, claimed, orders, tickets } = usePass();
+  const { xp, coins, level, next, entries, claimed, orders } = usePass();
   const [levelUp, setLevelUp] = useState<PassLevel | null>(null);
   const readyCount = orders.filter((o) => o.status === "ready").length;
 
   return (
     <PageShell className={className}>
-      <PageTitle title="Fan Pass" />
+      <PageTitle title="Pass" />
 
       <div className="mt-6 flex flex-col gap-6 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-8">
         <div className="contents lg:sticky lg:top-24 lg:flex lg:flex-col lg:gap-6">
           <div className="order-1 lg:order-none">
             <LevelCard xp={xp} coins={coins} level={level} next={next} />
+            <Link
+              href={FAN_ROUTES.profile}
+              className="mt-2 inline-block text-sm font-semibold underline underline-offset-2 transition-colors outline-none ui-hover:text-muted-foreground ui-focus:ring-2 ui-focus:ring-ring"
+            >
+              Vezi profilul
+            </Link>
           </div>
 
           <Card className="order-5 p-4 lg:order-none">
@@ -64,7 +70,7 @@ export function PassScreen({ className }: { className?: string } = {}) {
 
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           <div className="order-2 lg:order-none">
-            <TrophyGrid tickets={tickets} onLevelUp={setLevelUp} />
+            <EventsSection onLevelUp={setLevelUp} />
           </div>
 
           <div className="order-3 lg:order-none">

@@ -4,7 +4,7 @@ import { Check, Gift } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { SponsorBadge } from "@/components/missions/SponsorBadge";
 import { markPicked, usePass, type Order } from "@/components/pass/pass-store";
-import { sponsorOf } from "@/data/missions";
+import { sponsorOf } from "@/components/catalog/catalog-store";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

@@ -1,0 +1,8 @@
+[
+  { "id": "bianca", "name": "Bianca Stoica", "initials": "BS", "tone": "gold", "city": "Constanța" },
+  { "id": "radu", "name": "Radu Marin", "initials": "RM", "tone": "blue", "city": "București" },
+  { "id": "elena", "name": "Elena Dobre", "initials": "ED", "tone": "primary", "city": "Brașov" },
+  { "id": "tudor", "name": "Tudor Pavel", "initials": "TP", "tone": "neutral", "city": "Cluj-Napoca" },
+  { "id": "sara", "name": "Sara Ilie", "initials": "SI", "tone": "gold", "city": "Iași" },
+  { "id": "mihai", "name": "Mihai Neagu", "initials": "MN", "tone": "blue", "city": "Timișoara" }
+]

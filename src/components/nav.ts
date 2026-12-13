@@ -1,4 +1,4 @@
-import { Award, Compass, Map, Receipt, ShoppingBag, type LucideIcon } from "lucide-react";
+import { Award, Compass, Map, Receipt, ShoppingBag, UserRound, type LucideIcon } from "lucide-react";
 
 const MAP = "/app/harta";
 
@@ -17,12 +17,16 @@ export const FAN_ROUTES = {
   missions: `${MAP}?mod=${MAP_MODES.missions}`,
   hunt: `${MAP}?mod=${MAP_MODES.hunt}`,
   pass: "/app/pass",
+  profile: "/app/profil",
   shop: "/app/shop",
   orders: "/app/shop/comenzi",
 } as const;
 
 /** The fan's map, opened on a friend (a ping's "Arată pe hartă"). */
 export const friendOnMap = (friendId: string) => `${MAP}?friend=${encodeURIComponent(friendId)}`;
+
+/** A friend's profile page. */
+export const friendProfile = (id: string) => `${FAN_ROUTES.profile}/${encodeURIComponent(id)}`;
 
 export type Dest = { href: string; label: string; icon: LucideIcon; match: (p: string) => boolean };
 
@@ -37,6 +41,7 @@ export const MAIN_NAV: Dest[] = [
 
 /** Secondary destinations: account menu. The hunt opens on the map, so it has no page of its own to match. */
 export const MORE_NAV: Dest[] = [
+  { href: FAN_ROUTES.profile, label: "Profil", icon: UserRound, match: starts(FAN_ROUTES.profile) },
   { href: FAN_ROUTES.hunt, label: "Treasure hunt", icon: Compass, match: () => false },
   { href: FAN_ROUTES.orders, label: "Comenzile mele", icon: Receipt, match: starts(FAN_ROUTES.orders) },
 ];

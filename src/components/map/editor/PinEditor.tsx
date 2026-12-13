@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type PointerEvent } from "react";
+import { Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { clampPct } from "@/data/map";
 import { MAP_CATALOG } from "@/data/map-catalog";
@@ -20,6 +21,15 @@ interface DragState {
   moved: boolean;
 }
 
+/** The editor's zoom: from the whole map (1) to six times larger. */
+const ZOOM_MIN = 1;
+const ZOOM_MAX = 6;
+const ZOOM_STEP = 1.5;
+
+function clampZoom(z: number): number {
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+}
+
 function fmtCoord(n: number): string {
   return n.toFixed(1).replace(".", ",");
 }
@@ -33,6 +43,48 @@ export function PinEditor() {
   const overlayRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
+
+  // Zoom: the map grows inside a scrolling box; the point under the cursor (or the box's center) stays in place.
+  const [zoom, setZoom] = useState(1);
+  const zoomRef = useRef(1);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<{ fx: number; fy: number; px: number; py: number } | null>(null);
+
+  const zoomTo = useCallback((next: number, clientX?: number, clientY?: number) => {
+    const z = clampZoom(next);
+    if (z === zoomRef.current) return;
+    const box = scrollRef.current;
+    if (box) {
+      const r = box.getBoundingClientRect();
+      const px = clientX === undefined ? box.clientWidth / 2 : clientX - r.left;
+      const py = clientY === undefined ? box.clientHeight / 2 : clientY - r.top;
+      anchorRef.current = { fx: (box.scrollLeft + px) / box.scrollWidth, fy: (box.scrollTop + py) / box.scrollHeight, px, py };
+    }
+    zoomRef.current = z;
+    setZoom(z);
+  }, []);
+
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    const a = anchorRef.current;
+    anchorRef.current = null;
+    if (!box || !a) return;
+    box.scrollLeft = a.fx * box.scrollWidth - a.px;
+    box.scrollTop = a.fy * box.scrollHeight - a.py;
+  }, [zoom]);
+
+  // Ctrl (or Cmd) + wheel, and a trackpad pinch, zoom around the cursor; a plain wheel scrolls the map.
+  useEffect(() => {
+    const box = scrollRef.current;
+    if (!box) return;
+    function onWheel(e: WheelEvent) {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      zoomTo(zoomRef.current * Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY);
+    }
+    box.addEventListener("wheel", onWheel, { passive: false });
+    return () => box.removeEventListener("wheel", onWheel);
+  }, [zoomTo]);
 
   const catalogById = useMemo(
     () => new Map(MAP_CATALOG.map((item) => [item.id, item])),
@@ -214,15 +266,33 @@ export function PinEditor() {
           <Button type="button" variant="ghost" onClick={handleReset}>
             Resetează
           </Button>
+          <div className="ml-auto flex items-center gap-2">
+            <Button type="button" variant="outline" size="icon" aria-label="Micșorează" disabled={zoom <= ZOOM_MIN} onClick={() => zoomTo(zoom / ZOOM_STEP)}>
+              <Minus aria-hidden />
+            </Button>
+            <button
+              type="button"
+              className="min-w-14 rounded-md px-2 py-1 text-sm tabular-nums text-muted-foreground hover:text-foreground"
+              aria-label="Toată harta"
+              onClick={() => zoomTo(1)}
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+            <Button type="button" variant="outline" size="icon" aria-label="Mărește" disabled={zoom >= ZOOM_MAX} onClick={() => zoomTo(zoom * ZOOM_STEP)}>
+              <Plus aria-hidden />
+            </Button>
+          </div>
         </div>
 
+        <div ref={scrollRef} className="max-h-[75vh] overflow-auto overscroll-contain rounded-xl border border-border">
         <div
           onDragOver={handleDragOver}
           onDrop={handleDrop}
           onClick={handleMapClick}
           className={selectedId ? "cursor-crosshair" : undefined}
+          style={{ width: `${zoom * 100}%` }}
         >
-          <MapBase overlayRef={overlayRef} className="border border-border">
+          <MapBase overlayRef={overlayRef} className="rounded-none">
             {MAP_CATALOG.map((item) => {
               const saved = pins[item.id];
               if (!saved) return null;
@@ -245,11 +315,12 @@ export function PinEditor() {
             })}
           </MapBase>
         </div>
+        </div>
 
         <p className="text-small min-h-5 tabular-nums text-muted-foreground">
           {activeCoords
             ? `x ${fmtCoord(activeCoords.x)} · y ${fmtCoord(activeCoords.y)}`
-            : "\u00A0"}
+            : "Ctrl + rotița mărește în jurul cursorului"}
         </p>
       </div>
     </div>

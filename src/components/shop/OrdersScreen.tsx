@@ -8,7 +8,7 @@ import { PageShell } from "@/components/page-shell";
 import { PageTitle } from "@/components/page-title";
 import { usePass, type Order } from "@/components/pass/pass-store";
 import { Card } from "@/components/ui/card";
-import { sponsorOf } from "@/data/missions";
+import { sponsorOf } from "@/components/catalog/catalog-store";
 import { dayTime, num } from "@/lib/format";
 import { OrderQrDialog } from "./OrderQrDialog";
 import { FAN_ROUTES } from "@/components/nav";

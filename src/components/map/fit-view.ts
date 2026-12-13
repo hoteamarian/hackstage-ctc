@@ -1,4 +1,16 @@
-import { MAP_ASPECT } from "@/data/map";
+import { MAP_ASPECT, MAP_CROP } from "@/data/map";
+
+/** Diametrul unui pin tipărit pe harta oficială (A, B …), în px ai imaginii (MAP_CROP). */
+export const PRINTED_PIN_PX = 70;
+/** Înălțimea cercului unui PinMarker `md` (`h-7`), în px CSS. */
+export const PIN_BASE_PX = 28;
+
+/** Cât se mărește un PinMarker ca să fie cel puțin cât pinul tipărit: 1 la zoom mic, apoi crește cu harta. */
+export function pinScaleFor(viewScale: number, viewportWidthPx: number): number {
+  if (!(viewportWidthPx > 0)) return 1;
+  const printedPx = (PRINTED_PIN_PX / MAP_CROP.width) * viewScale * viewportWidthPx;
+  return Math.round(Math.max(1, printedPx / PIN_BASE_PX) * 1000) / 1000;
+}
 
 export interface FitPoint {
   x: number;
@@ -73,6 +85,23 @@ function clampView(
 
 export function fullMapView(viewportAspect: number, bottomInsetPct = 0, leftInsetPct = 0): ViewTransform {
   return clampView(1, 50, 50, viewportAspect, bottomInsetPct, leftInsetPct);
+}
+
+/**
+ * Puts (x, y) in the middle of what the fan sees, at this zoom: above a sheet at the bottom and beside a panel on the
+ * left (the side panel on a wide screen).
+ */
+export function centerOnView(
+  x: number,
+  y: number,
+  scale: number,
+  viewportAspect: number,
+  bottomInsetPct = 0,
+  leftInsetPct = 0,
+): ViewTransform {
+  const left = 50 + leftInsetPct / 2 - scale * x;
+  const top = (100 - bottomInsetPct) / 2 - scale * (viewportAspect / MAP_ASPECT) * y;
+  return clampTransform(scale, left, top, viewportAspect, bottomInsetPct, leftInsetPct);
 }
 
 /** Fills the whole viewport, with no empty bands: the map is as tall as the viewport, centred on (cx, cy) in map %. */

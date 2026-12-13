@@ -69,3 +69,43 @@
 - Branch-ul `integrare` = `marian` + `sebi` (până la `6b2797c`), cu PR în `develop`. Deciziile: `.ai/DECISIONS.md`, „Integrarea `sebi` + `marian`”.
 - Pentru Sebi, după merge: adu `develop` în `sebi`; proiectul folosește **pnpm** (`pnpm install`, `pnpm dev`; `package-lock.json` nu mai există); paginile tale sunt sub `src/app/app/` și link-urile folosesc `FAN_ROUTES`.
 - De făcut: textele ponturilor și quest-urilor spun încă „puncte”, iar moneda e Beach, Coins!; se schimbă când pontul și quest-ul ajung în telefon (faza 4).
+- Sebi (12 dec, noaptea): `develop` adus în `sebi` (fast-forward la `10b2272`), lucrul continuă în clona nouă `C:\Hackathon\hackstage-ctc-v2`; handover-urile din `.ai/` actualizate cu path-urile noi. Push doar pe `sebi`, când zice Sebi.
+- T-035 „Centrează” păstrează zoom-ul (centrează pe „Tu” cu zoom-ul curent) și pan instant pe telefon (fără re-randare la start, fără tranziția CSS în gest, pan și inerție prin `transform`): REVIEW OK (fix mic în useLayoutEffect la review), confirmat de Sebi pe telefon și desktop.
+- T-036 pinii cu litere cresc la zoom, cel puțin cât pinii tipăriți pe hartă (70 px din 3840, `--pin-scale` pe layer, eticheta nu se mărește): REVIEW OK, de confirmat pe telefon și desktop.
+- T-036-fix eticheta pinului selectat era acoperită de inelul mărit la zoom (desktop): eticheta urcă cu inelul și are `z-10`: REVIEW OK, de confirmat pe desktop.
+- T-037 recompense care se simt: soldul de Beach, Coins! în header, monede care zboară spre el după misiune, hunt sau recompensă, chip „+N XP” la bilet, NumberFlow în LevelCard și RewardDialog (evenimente `onReward` din pass-store): REVIEW OK (fix mic: soldul ține cifra veche până la 15 s), de confirmat în browser.
+- T-038 misiunile urmează seara live: quest-urile și ponturile active ale organizatorului apar în Misiuni („Acum în festival”), iar misiunile sponsorilor au ×2 când standul e liniștit și pauză când e plin (histerezis 30/35% și 85/75%): REVIEW OK, de confirmat cu organizatorul și „Fan alături”.
+- T-039 catalogul de quest-uri: 15 rânduri, câte unul pentru fiecare zonă simulată în afară de intrări (3 scene, 5 activări, 7 oferte fără alcool); testele lui Marian trebuie să treacă neschimbate: REVIEW FIX (18 teste picate: The Fool e experiență, iar activările „always” pornesc la 22:42); fix în T-039-fix (The Fool `activation`, activările de la 23:30): REVIEW OK, testele trec (186/186).
+- T-040 misiuni și shop realiste: 17 misiuni, 4 sponsori noi de mâncare și băuturi (Lemon Lab, Kafé Noapte, Gelateria Polar, Pizza Forno), fără alcool, shop cu 14 articole pe economia 10 Beach, Coins! ≈ 1 leu: REVIEW OK, de confirmat în browser.
+- Pe raft (aprobate de Sebi, după T-040): pontul ca banner în telefon cu „Du-mă acolo”; „Mi-e sete / Mi-e foame” (drum + coadă, cel mai rapid); planul pentru următoarea oră făcut de Claude, cu fallback din reguli.
+- T-041 click pe o misiune, un loc sau un prieten: zoom pe punct (cel puțin încadrarea de 100 m, niciodată zoom out) și centrat deasupra cardului, și când cardul crește; hunt-ul rămâne cu încadrarea zonei: REVIEW OK, de confirmat pe telefon și desktop.
+- T-041 review-fix (Claude): focus pe punct pe desktop. Cardul lateral nu mai rezervă spațiu jos (RouteMap.measure). De confirmat de Sebi pe PC: Vezi standul / click pe misiune.
+- T-042 scris: în Misiuni intră doar quest-urile din analiza organizatorului (fără ponturi), cu De ce acum (ora lansării, ocupare, fani pe drum). La Gemini.
+- T-042 REVIEW OK: în Misiuni doar quest-uri din analiza organizatorului, cu De ce acum. Local, fără push.
+- Fix date (Claude): scos paharul reutilizabil (nu există la festival). Misiunea orbit-refill devine Gustă noua Orbit Cola Zero, oferta Bar Central devine Al doilea suc la jumătate de preț, limonada din Shop fără pahar. 188/188 teste.
+- T-043 scris: Shop cu descrieri simple (fără umplutură) și o iconiță pe produs. La Gemini.
+- T-043 REVIEW OK: Shop cu descrieri simple și iconiță pe produs. Local, fără push.
+- T-044 (evenimente în loc de trofee), T-045 (profil: evenimente, realizări, prieteni), T-046 (lista de misiuni aerisită, punct de ocupare) scrise. La Gemini, în ordinea asta.
+- T-044 REVIEW OK: Evenimentele tale în loc de trofee, scanare simulată. Local, fără push.
+- T-045-fix scris: profil pe o coloană centrată (max-w-2xl), evenimente și realizări pe verticală. Bug de încadrare la ~1024px.
+- T-045 REVIEW FIX (layout) → T-045-fix la Gemini. T-046 REVIEW OK (+ fix sr-only la pastile). Local, fără push.
+- T-045-fix REVIEW OK: profil pe o coloană centrată. Local, fără push.
+- Profil: 2 coloane pe desktop (realizările în stivă în dreapta), fix Claude. Bug telefon pe LAN: crypto.randomUUID lipsește pe http://192.168.x (context nesigur) în src/sync/festival-channel.ts (Marian), de cerut acordul pentru fallback.
+- Fix Claude: realizările neobținute cu goal 1 nu mai au text în dreapta (scos Încă nu). src/sync/festival-channel.ts (Marian, cu acordul lui Sebi): fallback la crypto.randomUUID pentru http pe LAN. 190/190.
+- T-047 (card de jos lin, FLIP) și T-048 (mărci fictive simple: Bulbuc Cola, BaniPay, Semnal Mobil, Crănț, Nisip, Lămâița, Bufnița, Brrr, La Colț; include 3 nume în zones.ts/map-catalog, Marian de anunțat) scrise. La Gemini.
+- T-049 (adaugi prieten scanând biletul, 6 preset-uri, profil generat din seed) și T-050 (pagina de profil a prietenului /app/profil/[id]) scrise. La Gemini, în ordine.
+- Fix Claude (după T-046): pe telefon cardul Misiuni depășea înălțimea hărții și mânerul ieșea sub header. MissionList max-h 46dvh → 30dvh; cardul din MissionsScreen primește max-h-[calc(100%-1.5rem)] overflow-hidden, deci mânerul rămâne mereu vizibil.
+- T-049 REVIEW OK. T-047 și T-048 încă neîncepute (fără raport, fără cod). T-050 în lucru la Gemini.
+- T-050 REVIEW OK. Fix Claude: pe desktop cardul Misiuni turtea tab-urile și titlul când conținutul depășea harta (după limita de înălțime); acum doar lista se micșorează (min-h-0), restul shrink-0. T-047 și T-048 de redat la Gemini.
+- T-047 REVIEW OK (card lin), T-048 REVIEW OK (mărci noi; zones.ts atins pe 3 linii, Marian de anunțat). Local, fără push.
+- Fix Claude: la profilul prietenilor XP = festivaluri × 1.250 (ca la fan, XP doar din bilete), nivel = levelOf(xp); test nou de coerență. 193/193.
+- Push pe sebi: 094ee68 (T-037…T-050 + fix-urile Claude). reports/ și research_notes/ rămân necomise (decizia lui Sebi).
+- Fix Claude (cerut de Sebi): mărci în stil GTA, apropiate de piață dar fictive: Kosmo Cola, RevoPay, Mango Mobile, Chipo, Push&Bear, Lemonella, Moonbucks, Frozzy, Pizza Shack (KC, RP, MM, CH, PB, LE, MB, FZ, PS). zones.ts și map-catalog.ts: doar cele 3 nume de standuri. 193/193. Necomis.
+- T-051 (catalog editabil, sursă unică) și T-052 (pagina Misiuni și hunt în Organizator) scrise. În ordine la Gemini.
+- T-051 și T-052 REVIEW OK. Fix Claude: toast la salvarea hunt-ului = Hunt-ul a fost introdus. T-053 scris (sugestii de misiuni din ocupare și rezultate, „!” în meniu și pe pagină, Arată/Nu arăta).
+- Fix Claude: pe telefon, în bara organizatorului, „Misiuni și hunt” se rupea pe 2 rânduri și intra sub ceas. nav.tsx: eticheta scurtă „Misiuni” sub sm, whitespace-nowrap pe link-uri.
+- T-053 REVIEW OK (sugestii de misiuni). Local, fără push.
+- Fix Claude (cerut de Sebi): scos ecranul Acasă; /app redirecționează la /app/harta, logo-ul din header și footer duce la hartă, HomeScreen.tsx șters. 204/204.
+- Fix Claude: „!” din meniul organizatorului deschide mereu panoul de sugestii (cerere în suggestions-store, consumată de SuggestionsButton), butonul de pe pagină are textul Sugestii. Numele aplicației de fan: MY NIBIRU (logo, titluri de pagină, descriere); pagina Pass are titlul Pass. 204/204.
+- Sugestiile (T-053) scoase la cererea lui Sebi: le va face agentul. Șterse suggestions.ts, suggestions-store.ts, SuggestionsButton.tsx, test/suggestions.test.ts; ContentAdmin, MissionsTable și nav.tsx fără sugestii (eticheta scurtă de telefon rămâne). 198/198.
+- Fix Claude (cerut de Sebi): editorul de pini și de alei pe toată lățimea, zoom în editorul de pini (−/+, Ctrl + rotița, 100–600%). 6 baruri noi lângă NIBIRU Arena (B5–B10, Bar Arena 2…7), doar pe hartă (zone: false, fără simulare); pinii puși de Sebi. 198/198.

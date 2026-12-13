@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { FESTIVALS } from "@/data/festivals";
-import { HUNT } from "@/data/hunt";
+import { FESTIVALS, type Festival } from "@/data/festivals";
 import { MAP_CATALOG } from "@/data/map-catalog";
-import { MISSIONS, sponsorOf } from "@/data/missions";
+import type { Mission } from "@/data/missions";
+import { getCatalog, sponsorOf } from "@/components/catalog/catalog-store";
 import {
   PASS_REWARDS,
   levelOf,
@@ -88,6 +88,25 @@ let cachedState: PassState = INITIAL_STATE;
 let initialized = false;
 let entryCounter = 0;
 const listeners = new Set<() => void>();
+
+export interface RewardEvent {
+  kind: "coins" | "xp";
+  amount: number;
+  label: string;
+}
+
+const rewardListeners = new Set<(e: RewardEvent) => void>();
+
+export function onReward(listener: (e: RewardEvent) => void): () => void {
+  rewardListeners.add(listener);
+  return () => {
+    rewardListeners.delete(listener);
+  };
+}
+
+function emitReward(e: RewardEvent) {
+  for (const l of rewardListeners) l(e);
+}
 
 function readFromStorage(): PassState {
   if (typeof window === "undefined") return INITIAL_STATE;
@@ -261,6 +280,7 @@ export function addXp(amount: number, label: string): { levelUp: PassLevel | nul
     ...base,
     entries: nextEntries,
   });
+  emitReward({ kind: "xp", amount, label });
 
   const newLevel = levelOf(prevXp + amount);
   return {
@@ -285,6 +305,9 @@ export function addPoints(source: PointsSource, amount: number, label: string): 
     ...base,
     entries: [...base.entries, entry],
   });
+  if (amount > 0) {
+    emitReward({ kind: "coins", amount, label });
+  }
 }
 
 export function claimReward(id: string): boolean {
@@ -445,10 +468,48 @@ export function scanTicket(
   return { xp: festival.xp, levelUp };
 }
 
-export function startMission(id: string): void {
+export function scanNextTicket(): {
+  festival: Festival;
+  xp: number;
+  levelUp: PassLevel | null;
+} | null {
   ensureInitialized();
-  const mission = MISSIONS.find((m) => m.id === id);
-  if (!mission) return;
+  const base = readFromStorage();
+  const festival = FESTIVALS.find((f) => {
+    const existing = base.tickets.find((t) => t.festivalId === f.id);
+    return !existing || existing.scannedAt === null;
+  });
+  if (!festival) return null;
+
+  const now = Date.now();
+  const hasTicket = base.tickets.some((t) => t.festivalId === festival.id);
+  const nextTickets = hasTicket
+    ? base.tickets.map((t) =>
+        t.festivalId === festival.id ? { ...t, scannedAt: now } : t,
+      )
+    : [
+        ...base.tickets,
+        {
+          festivalId: festival.id,
+          code: generateCode("TK-", 6),
+          boughtAt: now,
+          scannedAt: now,
+        },
+      ];
+
+  writeState({
+    ...base,
+    tickets: nextTickets,
+  });
+
+  const { levelUp } = addXp(festival.xp, `Bilet scanat: ${festival.name}`);
+  return { festival, xp: festival.xp, levelUp };
+}
+
+export function startMission(id: string, mission?: Mission): void {
+  ensureInitialized();
+  const resolved = mission ?? getCatalog().missions.find((m) => m.id === id);
+  if (!resolved) return;
 
   const base = readFromStorage();
   if (base.missions[id] === "done" || base.missions[id] === "started") return;
@@ -459,13 +520,18 @@ export function startMission(id: string): void {
   });
 }
 
-export function completeMission(id: string): { coins: number; voucher: string | null } {
+export function completeMission(
+  id: string,
+  opts?: { mission?: Mission; coins?: number },
+): { coins: number; voucher: string | null } {
   ensureInitialized();
-  const mission = MISSIONS.find((m) => m.id === id);
+  const mission = opts?.mission ?? getCatalog().missions.find((m) => m.id === id);
   if (!mission) return { coins: 0, voucher: null };
 
   const base = readFromStorage();
   if (base.missions[id] === "done") return { coins: 0, voucher: null };
+
+  const coins = opts?.coins ?? mission.coins;
 
   let nextOrders = base.orders;
   if (mission.voucher) {
@@ -493,8 +559,14 @@ export function completeMission(id: string): { coins: number; voucher: string | 
     orders: nextOrders,
   });
 
-  addPoints("mission", mission.coins, `Misiune: ${mission.title}`);
-  return { coins: mission.coins, voucher: mission.voucher };
+  const label = id.startsWith("live-")
+    ? `Misiune live: ${mission.title}`
+    : coins === mission.coins * 2
+      ? `Misiune: ${mission.title} (×2)`
+      : `Misiune: ${mission.title}`;
+
+  addPoints("mission", coins, label);
+  return { coins, voucher: mission.voucher };
 }
 
 export function setAdult(adult: boolean): void {
@@ -517,17 +589,35 @@ export function startHunt(): void {
   });
 }
 
+export function resetHuntProgress(): void {
+  ensureInitialized();
+  const base = readFromStorage();
+  if (
+    !base.hunt.started &&
+    base.hunt.step === 0 &&
+    !base.hunt.hint &&
+    !base.hunt.finished
+  ) {
+    return;
+  }
+  writeState({
+    ...base,
+    hunt: INITIAL_HUNT,
+  });
+}
+
 export function buyHuntHint(): boolean {
   ensureInitialized();
   const base = readFromStorage();
+  const hunt = getCatalog().hunt;
   if (!base.hunt.started || base.hunt.finished || base.hunt.hint) return false;
-  if (sumCoins(base.entries) < HUNT.hintCost) return false;
+  if (sumCoins(base.entries) < hunt.hintCost) return false;
 
   writeState({
     ...base,
     hunt: { ...base.hunt, hint: true },
   });
-  addPoints("clue", -HUNT.hintCost, "Treasure hunt: indiciu extra");
+  addPoints("clue", -hunt.hintCost, "Treasure hunt: indiciu extra");
   return true;
 }
 
@@ -538,17 +628,18 @@ export function advanceHunt(): { finished: boolean; coins: number; voucher: stri
     return { finished: base.hunt.finished, coins: 0, voucher: null };
   }
 
+  const hunt = getCatalog().hunt;
   const nextStep = base.hunt.step + 1;
-  if (nextStep >= HUNT.steps.length) {
-    const sponsor = sponsorOf(HUNT.sponsorId);
+  if (nextStep >= hunt.steps.length) {
+    const sponsor = sponsorOf(hunt.sponsorId);
     const now = Date.now();
     entryCounter += 1;
     const voucherOrder: Order = {
       id: `order-${now}-${entryCounter}`,
-      itemId: `hunt:${HUNT.id}`,
+      itemId: `hunt:${hunt.id}`,
       kind: "voucher",
-      sponsorId: HUNT.sponsorId,
-      name: HUNT.voucher,
+      sponsorId: hunt.sponsorId,
+      name: hunt.voucher,
       price: 0,
       pickup: placeNameOf(sponsor.standPlaceId ?? "sponsor-3"),
       code: generateCode("NB-", 4),
@@ -559,14 +650,14 @@ export function advanceHunt(): { finished: boolean; coins: number; voucher: stri
       ...base,
       hunt: {
         started: true,
-        step: HUNT.steps.length,
+        step: hunt.steps.length,
         hint: false,
         finished: true,
       },
       orders: [...base.orders, voucherOrder],
     });
-    addPoints("quest", HUNT.coins, `Treasure hunt: ${HUNT.title}`);
-    return { finished: true, coins: HUNT.coins, voucher: HUNT.voucher };
+    addPoints("quest", hunt.coins, `Treasure hunt: ${hunt.title}`);
+    return { finished: true, coins: hunt.coins, voucher: hunt.voucher };
   }
 
   writeState({

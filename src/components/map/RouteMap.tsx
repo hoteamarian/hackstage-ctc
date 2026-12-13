@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -21,6 +22,7 @@ import {
   fitInFrame,
   fullMapView,
   insetPct,
+  pinScaleFor,
   type FitPoint,
   type ViewReserve,
   type ViewTransform,
@@ -90,6 +92,16 @@ const FULL_MAP_POINTS: FitPoint[] = [
   { x: 0, y: 0 },
   { x: 100, y: 100 },
 ];
+
+const POINT_FOCUS_RADIUS_M = 50;
+const SHEET_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const SHEET_OPEN_MS = 320;
+const SHEET_CLOSE_MS = 240;
+const SHEET_PULL_MAX = 96;
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 const FESTIVAL_CENTER = {
   x: ((MAP_CROP_V1.x + MAP_CROP_V1.width / 2) / MAP_CROP.width) * 100,
@@ -197,7 +209,10 @@ export function RouteMap({
   const focusKey = focus?.key ?? null;
   const [prevFocusKey, setPrevFocusKey] = useState<string | number | null>(focusKey);
   const [focusPoint, setFocusPoint] = useState<{ x: number; y: number; radiusM: number } | null>(
-    () => (focus ? { x: focus.x, y: focus.y, radiusM: focus.radiusM ?? 120 } : null),
+    () =>
+      focus
+        ? { x: focus.x, y: focus.y, radiusM: focus.radiusM ?? POINT_FOCUS_RADIUS_M }
+        : null,
   );
   const [zoomAnchor, setZoomAnchor] = useState<{
     key: string;
@@ -216,7 +231,11 @@ export function RouteMap({
   if (focusKey !== prevFocusKey) {
     setPrevFocusKey(focusKey);
     if (focus && focusKey !== null) {
-      setFocusPoint({ x: focus.x, y: focus.y, radiusM: focus.radiusM ?? 120 });
+      setFocusPoint({
+        x: focus.x,
+        y: focus.y,
+        radiusM: focus.radiusM ?? POINT_FOCUS_RADIUS_M,
+      });
       setOverview(false);
     } else {
       setFocusPoint(null);
@@ -431,27 +450,110 @@ export function RouteMap({
   } | null>(null);
   const handledPointerTapRef = useRef(false);
   const snapTimerRef = useRef<number | null>(null);
+  const closeRafRef = useRef<number | null>(null);
+  const fromTopRef = useRef<number | null>(null);
+  const collapsedHeightRef = useRef<number | null>(null);
+
+  const clearSnapTimers = useCallback(() => {
+    if (snapTimerRef.current !== null) {
+      window.clearTimeout(snapTimerRef.current);
+      snapTimerRef.current = null;
+    }
+    if (closeRafRef.current !== null) {
+      window.cancelAnimationFrame(closeRafRef.current);
+      closeRafRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     onViewScaleRef.current = onViewScale;
   }, [onViewScale]);
 
-  useEffect(() => {
-    return () => {
-      if (snapTimerRef.current !== null) {
-        window.clearTimeout(snapTimerRef.current);
-      }
-    };
+  useEffect(() => clearSnapTimers, [clearSnapTimers]);
+
+  const openSmoothly = useCallback(() => {
+    fromTopRef.current = cardRef.current?.getBoundingClientRect().top ?? null;
+    setExpanded(true);
   }, []);
+
+  const collapseSmoothly = useCallback(() => {
+    const card = cardRef.current;
+    if (!card || prefersReducedMotion()) {
+      if (card) {
+        card.style.transition = "";
+        card.style.transform = "";
+      }
+      setExpanded(false);
+      return;
+    }
+    clearSnapTimers();
+    const peek = collapsedHeightRef.current ?? 76;
+    card.style.transition = `transform ${SHEET_CLOSE_MS}ms ${SHEET_EASE}`;
+    card.style.transform = `translateY(${Math.max(0, card.offsetHeight - peek)}px)`;
+    snapTimerRef.current = window.setTimeout(() => {
+      snapTimerRef.current = null;
+      if (cardRef.current) {
+        cardRef.current.style.transition = "none";
+        cardRef.current.style.transform = "";
+      }
+      setExpanded(false);
+      closeRafRef.current = window.requestAnimationFrame(() => {
+        closeRafRef.current = null;
+        if (cardRef.current) {
+          cardRef.current.style.transition = "";
+        }
+      });
+    }, SHEET_CLOSE_MS);
+  }, [clearSnapTimers]);
+
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+
+    if (!isExpanded) {
+      collapsedHeightRef.current = card.offsetHeight;
+      fromTopRef.current = null;
+      return;
+    }
+
+    const fromTop = fromTopRef.current;
+    fromTopRef.current = null;
+    if (fromTop === null) return;
+
+    if (prefersReducedMotion()) {
+      card.style.transition = "";
+      card.style.transform = "";
+      return;
+    }
+
+    card.style.transition = "none";
+    card.style.transform = "";
+    const newTop = card.getBoundingClientRect().top;
+    const delta = fromTop - newTop;
+    if (delta <= 1) {
+      card.style.transition = "";
+      return;
+    }
+
+    card.style.transform = `translateY(${delta}px)`;
+    void card.offsetHeight;
+    card.style.transition = `transform ${SHEET_OPEN_MS}ms ${SHEET_EASE}`;
+    card.style.transform = "translateY(0px)";
+    clearSnapTimers();
+    snapTimerRef.current = window.setTimeout(() => {
+      snapTimerRef.current = null;
+      if (cardRef.current) {
+        cardRef.current.style.transition = "";
+        cardRef.current.style.transform = "";
+      }
+    }, SHEET_OPEN_MS + 20);
+  }, [clearSnapTimers, isExpanded]);
 
   const handleDragPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLElement>) => {
       if (asPanel || !collapsible || (!bodyCollapsible && Boolean(cardBody))) return;
       if (e.button !== 0 && e.pointerType === "mouse") return;
-      if (snapTimerRef.current !== null) {
-        window.clearTimeout(snapTimerRef.current);
-        snapTimerRef.current = null;
-      }
+      clearSnapTimers();
       e.currentTarget.setPointerCapture(e.pointerId);
       dragRef.current = {
         pointerId: e.pointerId,
@@ -463,7 +565,7 @@ export function RouteMap({
         cardRef.current.style.transition = "none";
       }
     },
-    [asPanel, bodyCollapsible, cardBody, collapsible, isExpanded],
+    [asPanel, bodyCollapsible, cardBody, clearSnapTimers, collapsible, isExpanded],
   );
 
   const handleDragPointerMove = useCallback((e: ReactPointerEvent<HTMLElement>) => {
@@ -475,57 +577,76 @@ export function RouteMap({
     const rawDy = e.clientY - d.startY;
     const dy = d.startExpanded
       ? Math.min(Math.max(0, card.offsetHeight - 56), Math.max(0, rawDy))
-      : Math.min(0, Math.max(-24, rawDy));
+      : rawDy >= 0
+        ? 0
+        : -(Math.min(-rawDy, SHEET_PULL_MAX) + Math.max(0, -rawDy - SHEET_PULL_MAX) * 0.25);
     card.style.transform = `translateY(${dy}px)`;
   }, []);
 
-  const handleDragPointerEnd = useCallback((e: ReactPointerEvent<HTMLElement>) => {
-    const d = dragRef.current;
-    if (!d || d.pointerId !== e.pointerId) return;
-    dragRef.current = null;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
+  const handleDragPointerEnd = useCallback(
+    (e: ReactPointerEvent<HTMLElement>) => {
+      const d = dragRef.current;
+      if (!d || d.pointerId !== e.pointerId) return;
+      dragRef.current = null;
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
 
-    const rawDy = e.clientY - d.startY;
-    const dt = Math.max(1, performance.now() - d.startTime);
-    const vy = rawDy / dt;
+      const rawDy = e.clientY - d.startY;
+      const dt = Math.max(1, performance.now() - d.startTime);
+      const vy = rawDy / dt;
 
-    const card = cardRef.current;
-    if (card) {
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      card.style.transition = reduced ? "" : "transform 200ms ease-out";
-      card.style.transform = reduced ? "" : "translateY(0px)";
-      if (!reduced) {
-        snapTimerRef.current = window.setTimeout(() => {
-          snapTimerRef.current = null;
-          if (cardRef.current) {
-            cardRef.current.style.transition = "";
-            cardRef.current.style.transform = "";
+      if (e.type === "pointerup") {
+        handledPointerTapRef.current = true;
+        if (Math.abs(rawDy) < 6) {
+          if (d.startExpanded) {
+            collapseSmoothly();
+          } else {
+            openSmoothly();
           }
-        }, 210);
+          return;
+        }
+        if (d.startExpanded && (rawDy > 60 || vy > 0.5)) {
+          collapseSmoothly();
+          return;
+        }
+        if (!d.startExpanded && (rawDy < -24 || -vy > 0.5)) {
+          openSmoothly();
+          return;
+        }
       }
-    }
 
-    if (e.type === "pointerup") {
-      handledPointerTapRef.current = true;
-      if (Math.abs(rawDy) < 6) {
-        setExpanded((prev) => !prev);
-      } else if (d.startExpanded && (rawDy > 60 || vy > 0.5)) {
-        setExpanded(false);
-      } else if (!d.startExpanded && (rawDy < -24 || -vy > 0.5)) {
-        setExpanded(true);
+      const card = cardRef.current;
+      if (card) {
+        const reduced = prefersReducedMotion();
+        card.style.transition = reduced ? "" : "transform 200ms ease-out";
+        card.style.transform = reduced ? "" : "translateY(0px)";
+        if (!reduced) {
+          clearSnapTimers();
+          snapTimerRef.current = window.setTimeout(() => {
+            snapTimerRef.current = null;
+            if (cardRef.current) {
+              cardRef.current.style.transition = "";
+              cardRef.current.style.transform = "";
+            }
+          }, 210);
+        }
       }
-    }
-  }, []);
+    },
+    [clearSnapTimers, collapseSmoothly, openSmoothly],
+  );
 
   const handleDragClick = useCallback(() => {
     if (handledPointerTapRef.current) {
       handledPointerTapRef.current = false;
       return;
     }
-    setExpanded((prev) => !prev);
-  }, []);
+    if (isExpanded) {
+      collapseSmoothly();
+    } else {
+      openSmoothly();
+    }
+  }, [collapseSmoothly, isExpanded, openSmoothly]);
 
   const clientFracToMap = useCallback(
     (fx: number, fy: number) => {
@@ -578,7 +699,7 @@ export function RouteMap({
     [clientFracToMap],
   );
 
-  const { view, gesturing, adjusted, reset } = useMapGestures({
+  const { view, adjusted, reset, centerOn } = useMapGestures({
     viewportRef,
     layerRef,
     base: baseView,
@@ -588,11 +709,20 @@ export function RouteMap({
     onTap: handleTap,
   });
 
-  useEffect(() => {
-    if (focusKey !== null) {
+  const handledFocusKeyRef = useRef<string | number | null>(null);
+  useLayoutEffect(() => {
+    if (focusKey === null) {
+      handledFocusKeyRef.current = null;
+      return;
+    }
+    if (handledFocusKeyRef.current === focusKey) return;
+    handledFocusKeyRef.current = focusKey;
+    if (focus && focus.radiusM === undefined && focusView) {
+      centerOn(focus.x, focus.y, focusView.scale);
+    } else {
       reset();
     }
-  }, [focusKey, reset]);
+  }, [centerOn, focus, focusKey, focusView, reset]);
 
   useEffect(() => {
     viewRef.current = view;
@@ -614,7 +744,7 @@ export function RouteMap({
   const minutes = path ? pathWalkMinutes(dist) : 0;
   const collapsedBadge = hotColdBadgeFor(dist);
 
-  const showingOverview = overview && focusPoint === null;
+  const showingOverview = overview && focusPoint === null && !adjusted;
   const showHandle = collapsible && (bodyCollapsible || !cardBody) && !asPanel;
   // A place has no row of its own at the top: its name goes there, beside the close button.
   const titleInHeader = !cardTop && !cardBody && target !== null;
@@ -634,22 +764,22 @@ export function RouteMap({
       className={cn(
         "relative w-full touch-none overflow-hidden bg-surface select-none",
         fill ? "h-full" : "rounded-xl border border-card-border",
-        gesturing ? "cursor-grabbing" : "cursor-grab",
+        "cursor-grab active:cursor-grabbing",
         className,
       )}
       style={fill ? undefined : { aspectRatio: viewportAspect }}
     >
       <div
         ref={layerRef}
-        className={cn(
-          "absolute",
-          !gesturing && "transition-[left,top,width] duration-500 ease-out-quart",
-        )}
-        style={{
-          width: `${view.scale * 100}%`,
-          left: `${view.left}%`,
-          top: `${view.top}%`,
-        }}
+        className="absolute will-change-transform transition-[left,top,width] duration-500 ease-out-quart"
+        style={
+          {
+            width: `${view.scale * 100}%`,
+            left: `${view.left}%`,
+            top: `${view.top}%`,
+            "--pin-scale": pinScaleFor(view.scale, viewportSize.width),
+          } as CSSProperties
+        }
       >
         <MapBase className="rounded-none" quiet={quietMap}>
           {path && path.points.length >= 2 && (
@@ -741,9 +871,7 @@ export function RouteMap({
             aria-label="Centrează"
             onClick={(e) => {
               e.stopPropagation();
-              setFocusPoint({ x: from.x, y: from.y, radiusM: 120 });
-              setOverview(false);
-              reset();
+              centerOn(from.x, from.y, Math.max(1, MAP_ASPECT / effectiveAspect));
             }}
             className="size-11 px-0 md:h-9 md:w-auto md:px-4"
           >
