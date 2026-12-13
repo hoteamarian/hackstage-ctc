@@ -13,7 +13,7 @@ export function SiteFooter() {
     <footer className="bg-footer text-footer-foreground print:hidden">
       <div className="mx-auto grid max-w-[1200px] gap-10 px-4 pt-12 pb-[calc(2.5rem+var(--tabbar-h))] sm:px-5 md:grid-cols-[1.4fr_1fr_1fr] md:pb-12">
         <div>
-          <Logo brand="fan-pass" href={FAN_ROUTES.home} tone="inverse" className="-ml-1" />
+          <Logo brand="fan-pass" href={FAN_ROUTES.map} tone="inverse" className="-ml-1" />
           <p className="mt-3 max-w-xs text-sm text-footer-foreground/70">Categoria Live &amp; Festivals la HACKSTAGE 2026</p>
         </div>
         <FooterColumn title="Joacă" links={MAIN_NAV} />

@@ -10,7 +10,8 @@ import {
   type MissionStatus,
 } from "@/components/pass/pass-store";
 import { Button } from "@/components/ui/button";
-import { VALIDATION_LABEL, sponsorOf, type Mission, type Sponsor } from "@/data/missions";
+import { sponsorOf } from "@/components/catalog/catalog-store";
+import { VALIDATION_LABEL, type Mission, type Sponsor } from "@/data/missions";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MissionValidation } from "./MissionValidation";

@@ -101,3 +101,10 @@
 - Fix Claude: la profilul prietenilor XP = festivaluri × 1.250 (ca la fan, XP doar din bilete), nivel = levelOf(xp); test nou de coerență. 193/193.
 - Push pe sebi: 094ee68 (T-037…T-050 + fix-urile Claude). reports/ și research_notes/ rămân necomise (decizia lui Sebi).
 - Fix Claude (cerut de Sebi): mărci în stil GTA, apropiate de piață dar fictive: Kosmo Cola, RevoPay, Mango Mobile, Chipo, Push&Bear, Lemonella, Moonbucks, Frozzy, Pizza Shack (KC, RP, MM, CH, PB, LE, MB, FZ, PS). zones.ts și map-catalog.ts: doar cele 3 nume de standuri. 193/193. Necomis.
+- T-051 (catalog editabil, sursă unică) și T-052 (pagina Misiuni și hunt în Organizator) scrise. În ordine la Gemini.
+- T-051 și T-052 REVIEW OK. Fix Claude: toast la salvarea hunt-ului = Hunt-ul a fost introdus. T-053 scris (sugestii de misiuni din ocupare și rezultate, „!” în meniu și pe pagină, Arată/Nu arăta).
+- Fix Claude: pe telefon, în bara organizatorului, „Misiuni și hunt” se rupea pe 2 rânduri și intra sub ceas. nav.tsx: eticheta scurtă „Misiuni” sub sm, whitespace-nowrap pe link-uri.
+- T-053 REVIEW OK (sugestii de misiuni). Local, fără push.
+- Fix Claude (cerut de Sebi): scos ecranul Acasă; /app redirecționează la /app/harta, logo-ul din header și footer duce la hartă, HomeScreen.tsx șters. 204/204.
+- Fix Claude: „!” din meniul organizatorului deschide mereu panoul de sugestii (cerere în suggestions-store, consumată de SuggestionsButton), butonul de pe pagină are textul Sugestii. Numele aplicației de fan: MY NIBIRU (logo, titluri de pagină, descriere); pagina Pass are titlul Pass. 204/204.
+- Sugestiile (T-053) scoase la cererea lui Sebi: le va face agentul. Șterse suggestions.ts, suggestions-store.ts, SuggestionsButton.tsx, test/suggestions.test.ts; ContentAdmin, MissionsTable și nav.tsx fără sugestii (eticheta scurtă de telefon rămâne). 198/198.

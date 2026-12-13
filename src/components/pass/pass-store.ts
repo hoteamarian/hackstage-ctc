@@ -2,9 +2,9 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { FESTIVALS, type Festival } from "@/data/festivals";
-import { HUNT } from "@/data/hunt";
 import { MAP_CATALOG } from "@/data/map-catalog";
-import { MISSIONS, sponsorOf, type Mission } from "@/data/missions";
+import type { Mission } from "@/data/missions";
+import { getCatalog, sponsorOf } from "@/components/catalog/catalog-store";
 import {
   PASS_REWARDS,
   levelOf,
@@ -508,7 +508,7 @@ export function scanNextTicket(): {
 
 export function startMission(id: string, mission?: Mission): void {
   ensureInitialized();
-  const resolved = mission ?? MISSIONS.find((m) => m.id === id);
+  const resolved = mission ?? getCatalog().missions.find((m) => m.id === id);
   if (!resolved) return;
 
   const base = readFromStorage();
@@ -525,7 +525,7 @@ export function completeMission(
   opts?: { mission?: Mission; coins?: number },
 ): { coins: number; voucher: string | null } {
   ensureInitialized();
-  const mission = opts?.mission ?? MISSIONS.find((m) => m.id === id);
+  const mission = opts?.mission ?? getCatalog().missions.find((m) => m.id === id);
   if (!mission) return { coins: 0, voucher: null };
 
   const base = readFromStorage();
@@ -589,17 +589,35 @@ export function startHunt(): void {
   });
 }
 
+export function resetHuntProgress(): void {
+  ensureInitialized();
+  const base = readFromStorage();
+  if (
+    !base.hunt.started &&
+    base.hunt.step === 0 &&
+    !base.hunt.hint &&
+    !base.hunt.finished
+  ) {
+    return;
+  }
+  writeState({
+    ...base,
+    hunt: INITIAL_HUNT,
+  });
+}
+
 export function buyHuntHint(): boolean {
   ensureInitialized();
   const base = readFromStorage();
+  const hunt = getCatalog().hunt;
   if (!base.hunt.started || base.hunt.finished || base.hunt.hint) return false;
-  if (sumCoins(base.entries) < HUNT.hintCost) return false;
+  if (sumCoins(base.entries) < hunt.hintCost) return false;
 
   writeState({
     ...base,
     hunt: { ...base.hunt, hint: true },
   });
-  addPoints("clue", -HUNT.hintCost, "Treasure hunt: indiciu extra");
+  addPoints("clue", -hunt.hintCost, "Treasure hunt: indiciu extra");
   return true;
 }
 
@@ -610,17 +628,18 @@ export function advanceHunt(): { finished: boolean; coins: number; voucher: stri
     return { finished: base.hunt.finished, coins: 0, voucher: null };
   }
 
+  const hunt = getCatalog().hunt;
   const nextStep = base.hunt.step + 1;
-  if (nextStep >= HUNT.steps.length) {
-    const sponsor = sponsorOf(HUNT.sponsorId);
+  if (nextStep >= hunt.steps.length) {
+    const sponsor = sponsorOf(hunt.sponsorId);
     const now = Date.now();
     entryCounter += 1;
     const voucherOrder: Order = {
       id: `order-${now}-${entryCounter}`,
-      itemId: `hunt:${HUNT.id}`,
+      itemId: `hunt:${hunt.id}`,
       kind: "voucher",
-      sponsorId: HUNT.sponsorId,
-      name: HUNT.voucher,
+      sponsorId: hunt.sponsorId,
+      name: hunt.voucher,
       price: 0,
       pickup: placeNameOf(sponsor.standPlaceId ?? "sponsor-3"),
       code: generateCode("NB-", 4),
@@ -631,14 +650,14 @@ export function advanceHunt(): { finished: boolean; coins: number; voucher: stri
       ...base,
       hunt: {
         started: true,
-        step: HUNT.steps.length,
+        step: hunt.steps.length,
         hint: false,
         finished: true,
       },
       orders: [...base.orders, voucherOrder],
     });
-    addPoints("quest", HUNT.coins, `Treasure hunt: ${HUNT.title}`);
-    return { finished: true, coins: HUNT.coins, voucher: HUNT.voucher };
+    addPoints("quest", hunt.coins, `Treasure hunt: ${hunt.title}`);
+    return { finished: true, coins: hunt.coins, voucher: hunt.voucher };
   }
 
   writeState({

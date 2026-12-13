@@ -1,7 +1,8 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { sponsorOf, type Mission } from "@/data/missions";
+import { sponsorOf } from "@/components/catalog/catalog-store";
+import { type Mission } from "@/data/missions";
 import { cn } from "@/lib/utils";
 import type { LoadState } from "./live-missions";
 

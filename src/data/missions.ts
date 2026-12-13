@@ -350,7 +350,7 @@ export const QUIZ: { q: string; options: string[]; correct: number }[] = [
     correct: 1,
   },
   {
-    q: "Ce îți aduce XP în Fan Pass?",
+    q: "Ce îți aduce XP în Pass?",
     options: ["Biletele scanate la festivaluri", "Misiunile", "Cumpărăturile din shop"],
     correct: 0,
   },

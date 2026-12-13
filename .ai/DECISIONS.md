@@ -43,3 +43,6 @@ Decizii de arhitectură, una pe rând: data, decizia, motivul. Au prioritate fa�
 
 ## 2026-12-13: Fallback la crypto.randomUUID în festival-channel
 Pe telefon, prin http://192.168.x (context nesigur), crypto.randomUUID lipsește și pagina organizatorului crapă. Linia din src/sync/festival-channel.ts (fișierul lui Marian) folosește un id aleator când funcția lipsește. Modificat de Claude cu acordul lui Sebi; de anunțat Marian.
+
+## 2026-12-13: Catalogul de misiuni, sponsori și hunt e editabil, în browser
+Organizatorul editează misiunile, sponsorii și treasure hunt-ul dintr-o pagină nouă (Misiuni și hunt). Fără backend: catalogul stă în localStorage (fanpass:catalog:v1), pornit din src/data (datele demo), citit prin catalog-store (useCatalog / getCatalog). Schimbările ajung în aplicația de fan din același browser (Fan alături), prin evenimentul storage; un telefon separat vede doar datele demo. Salvarea hunt-ului resetează progresul fanilor la hunt. Intrarea nouă din nav.tsx (Marian) e cu acordul lui Sebi.

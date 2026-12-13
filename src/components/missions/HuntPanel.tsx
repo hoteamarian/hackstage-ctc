@@ -20,8 +20,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { HUNT } from "@/data/hunt";
-import { GPS_RADIUS_M, VALIDATION_LABEL, sponsorOf } from "@/data/missions";
+import { sponsorOf, useCatalog } from "@/components/catalog/catalog-store";
+import { GPS_RADIUS_M, VALIDATION_LABEL } from "@/data/missions";
 import { count, num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MissionValidation } from "./MissionValidation";
@@ -60,9 +60,10 @@ export function HuntPanel({
     setValidating(false);
   }
 
-  const sponsor = sponsorOf(HUNT.sponsorId);
+  const { hunt: catalogHunt } = useCatalog();
+  const sponsor = sponsorOf(catalogHunt.sponsorId);
   const currentStep =
-    hunt.started && !hunt.finished ? (HUNT.steps[hunt.step] ?? null) : null;
+    hunt.started && !hunt.finished ? (catalogHunt.steps[hunt.step] ?? null) : null;
   const inRange = Math.round(distanceM) <= GPS_RADIUS_M;
 
   const handleStepDone = () => {
@@ -103,12 +104,12 @@ export function HuntPanel({
       {!hunt.started ? (
         <div className="flex flex-col gap-2.5">
           <div>
-            <h2 className="text-h3">{HUNT.title}</h2>
+            <h2 className="text-h3">{catalogHunt.title}</h2>
             <p className="mt-1 text-small text-muted-foreground">
-              Găsești {count(HUNT.steps.length, "loc", "locuri")} după indicii. Primești{" "}
-              {num(HUNT.coins)} Beach, Coins! și o{" "}
-              {HUNT.voucher.charAt(0).toLowerCase()}
-              {HUNT.voucher.slice(1)}.
+              Găsești {count(catalogHunt.steps.length, "loc", "locuri")} după indicii. Primești{" "}
+              {num(catalogHunt.coins)} Beach, Coins! și o{" "}
+              {catalogHunt.voucher.charAt(0).toLowerCase()}
+              {catalogHunt.voucher.slice(1)}.
             </p>
           </div>
           <Button type="button" variant="default" className="w-full" onClick={startHunt}>
@@ -124,7 +125,7 @@ export function HuntPanel({
           <div className="flex flex-col gap-3">
             <div className="rounded-xl bg-foreground p-4 text-background">
               <p className="text-xs opacity-75 tabular-nums">
-                Indiciul {hunt.step + 1} din {HUNT.steps.length}
+                Indiciul {hunt.step + 1} din {catalogHunt.steps.length}
               </p>
               <p className="mt-1 text-sm font-medium leading-snug">„{currentStep.clue}”</p>
               <p className="mt-2 text-xs opacity-70">Indiciu oferit de {sponsor.name}</p>
@@ -167,23 +168,23 @@ export function HuntPanel({
               type="button"
               variant="secondary"
               className="w-full"
-              disabled={hunt.hint || coins < HUNT.hintCost}
+              disabled={hunt.hint || coins < catalogHunt.hintCost}
               onClick={() => {
                 if (buyHuntHint()) {
-                  toast(`Indiciu extra (−${num(HUNT.hintCost)} Beach, Coins!)`);
+                  toast(`Indiciu extra (−${num(catalogHunt.hintCost)} Beach, Coins!)`);
                 }
               }}
             >
               {hunt.hint
                 ? "Indiciu extra activat"
-                : `Cumpără un indiciu (${num(HUNT.hintCost)} Beach, Coins!)`}
+                : `Cumpără un indiciu (${num(catalogHunt.hintCost)} Beach, Coins!)`}
             </Button>
           </div>
         )
       )}
 
       <div className="flex flex-col gap-1.5 border-t border-separator pt-2.5">
-        {HUNT.steps.map((step, idx) => {
+        {catalogHunt.steps.map((step, idx) => {
           const isDone = hunt.finished || (hunt.started && idx < hunt.step);
           const isCurrent = hunt.started && !hunt.finished && idx === hunt.step;
           const locName = getLocation(step.placeId)?.name ?? step.placeId;

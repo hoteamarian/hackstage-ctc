@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-/** The two wordmarks: NIBIRU for the organizer's pages, Fan Pass in the fan's app. */
+/** The two wordmarks: NIBIRU for the organizer's pages, MY NIBIRU in the fan's app. */
 const WORDMARKS = {
   nibiru: { text: "NIBIRU", tracking: "tracking-[0.04em]" },
-  "fan-pass": { text: "Fan Pass", tracking: "tracking-[0.02em]" },
+  "fan-pass": { text: "MY NIBIRU", tracking: "tracking-[0.02em]" },
 } as const;
 
 /** Typographic wordmark. Placeholder until an approved logo file exists; do not draw a logo in CSS. */

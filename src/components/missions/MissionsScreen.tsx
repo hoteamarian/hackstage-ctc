@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { HUNT, huntZone } from "@/data/hunt";
+import { huntZone } from "@/data/hunt";
 import { distanceM } from "@/data/map";
-import { MISSIONS, sponsorOf, type Sponsor } from "@/data/missions";
+import type { Sponsor } from "@/data/missions";
+import { sponsorOf, useCatalog } from "@/components/catalog/catalog-store";
 import { getLocation } from "@/components/map/locations";
 import { RouteMap, type RouteTarget } from "@/components/map/RouteMap";
 import { useChaseWalk } from "@/components/map/use-chase-walk";
@@ -35,8 +36,12 @@ export function MissionsScreen({
   initialMode?: ScreenMode;
 } = {}) {
   const { missions, adult, hunt, coins } = usePass();
+  const { missions: catalogMissions, hunt: catalogHunt } = useCatalog();
   const { liveMissions, liveInfo, loadStates } = useLiveMissions();
-  const allMissions = useMemo(() => [...liveMissions, ...MISSIONS], [liveMissions]);
+  const allMissions = useMemo(
+    () => [...liveMissions, ...catalogMissions],
+    [catalogMissions, liveMissions],
+  );
 
   const initialStart = useMemo<MapPoint>(() => {
     const loc = getLocation("intrare-nord");
@@ -91,7 +96,7 @@ export function MissionsScreen({
 
   const currentHuntStep =
     mode === "hunt" && hunt.started && !hunt.finished
-      ? (HUNT.steps[hunt.step] ?? null)
+      ? (catalogHunt.steps[hunt.step] ?? null)
       : null;
 
   const currentZone = useMemo(
@@ -197,14 +202,14 @@ export function MissionsScreen({
     };
   }, [adult, liveInfo, loadStates, missions, mode, selectMission, selectedLoc, selectedMission]);
 
-  const foundCount = hunt.finished ? HUNT.steps.length : hunt.started ? hunt.step : 0;
+  const foundCount = hunt.finished ? catalogHunt.steps.length : hunt.started ? hunt.step : 0;
 
   const extraMarkers = useMemo(() => {
     if (mode === "hunt") {
       return (
         <>
           {currentZone && <HuntZone zone={currentZone} stepIndex={hunt.step} />}
-          {HUNT.steps.slice(0, foundCount).map((step, idx) => {
+          {catalogHunt.steps.slice(0, foundCount).map((step, idx) => {
             const loc = getLocation(step.placeId);
             if (!loc) return null;
             return (
@@ -244,6 +249,7 @@ export function MissionsScreen({
   }, [
     adult,
     allMissions,
+    catalogHunt.steps,
     currentZone,
     foundCount,
     hunt.step,
@@ -289,9 +295,9 @@ export function MissionsScreen({
         walk={{ walking: walk.walking, begin: walk.begin, stop: walk.stop }}
         onFinished={(earned, voucher) =>
           setReward({
-            title: HUNT.title,
+            title: catalogHunt.title,
             coins: earned,
-            sponsor: sponsorOf(HUNT.sponsorId),
+            sponsor: sponsorOf(catalogHunt.sponsorId),
             voucher,
           })
         }
@@ -310,7 +316,7 @@ export function MissionsScreen({
       />
     ) : (
       <MissionList
-        missions={MISSIONS}
+        missions={catalogMissions}
         liveMissions={liveMissions}
         liveInfo={liveInfo}
         loadStates={loadStates}
@@ -328,16 +334,26 @@ export function MissionsScreen({
 
   const collapsedLabel = useMemo(() => {
     if (mode === "hunt") {
-      if (!hunt.started) return `Treasure hunt: ${HUNT.title}`;
-      if (hunt.finished) return `${HUNT.title} e găsită`;
-      return `Indiciul ${hunt.step + 1} din ${HUNT.steps.length}`;
+      if (!hunt.started) return `Treasure hunt: ${catalogHunt.title}`;
+      if (hunt.finished) return `${catalogHunt.title} e găsită`;
+      return `Indiciul ${hunt.step + 1} din ${catalogHunt.steps.length}`;
     }
     const done = allMissions.filter((m) => missions[m.id] === "done").length;
     const available = allMissions.filter(
       (m) => missions[m.id] !== "done" && !(m.adultOnly && !adult),
     ).length;
     return `Misiuni: ${available} disponibile și ${done} făcute`;
-  }, [adult, allMissions, hunt.finished, hunt.started, hunt.step, missions, mode]);
+  }, [
+    adult,
+    allMissions,
+    catalogHunt.steps.length,
+    catalogHunt.title,
+    hunt.finished,
+    hunt.started,
+    hunt.step,
+    missions,
+    mode,
+  ]);
 
   return (
     <div

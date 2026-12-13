@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { MissionsScreen } from "@/components/missions/MissionsScreen";
 
 export const metadata: Metadata = {
-  title: "Treasure hunt · Fan Pass · NIBIRU",
+  title: "Treasure hunt · MY NIBIRU",
 };
 
 export default function HuntsPage() {

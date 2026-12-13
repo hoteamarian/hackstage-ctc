@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useRef } from "react";
-import { MISSIONS, SPONSORS, type Mission } from "@/data/missions";
+import type { Mission, Sponsor } from "@/data/missions";
+import { getCatalog, useCatalog } from "@/components/catalog/catalog-store";
 import { useFestival, type FestivalState, type Intervention, type ZoneState } from "@/store/festival";
 
 export type LoadState = "bonus" | "normal" | "full";
@@ -37,7 +38,10 @@ export function toCoins(text: string): string {
 }
 
 /** O intervenție activă de tip quest cu destinație devine misiune. */
-export function liveMissionOf(i: Intervention): Mission | null {
+export function liveMissionOf(
+  i: Intervention,
+  sponsors: Sponsor[] = getCatalog().sponsors,
+): Mission | null {
   if (i.status !== "active" || i.to === null || i.kind !== "quest") {
     return null;
   }
@@ -45,8 +49,9 @@ export function liveMissionOf(i: Intervention): Mission | null {
   return {
     id: `live-${i.id}`,
     sponsorId:
-      SPONSORS.find((s) => s.standPlaceId === dest && s.standPlaceId.startsWith("sponsor-"))?.id ??
-      "nibiru",
+      sponsors.find(
+        (s) => s.standPlaceId === dest && s.standPlaceId.startsWith("sponsor-"),
+      )?.id ?? "nibiru",
     title: toCoins(i.title),
     placeId: dest,
     validation: "gps",
@@ -91,17 +96,21 @@ export function useLiveMissions(): {
   liveInfo: Record<string, LiveInfo>;
   loadStates: Record<string, LoadState>;
 } {
+  const { missions: catalogMissions, sponsors: catalogSponsors } = useCatalog();
   const prevStatesRef = useRef<Record<string, LoadState>>({});
 
-  const selector = useCallback((s: FestivalState) => {
-    const zones = s.zones as Record<string, ZoneState | undefined>;
-    const prevStates = prevStatesRef.current;
+  const selector = useCallback(
+    (s: FestivalState) => {
+      const zones = s.zones as Record<string, ZoneState | undefined>;
+      const prevStates = prevStatesRef.current;
 
-    const loadSig = MISSIONS.map((m) => {
-      const next = nextLoadState(prevStates[m.id] ?? "normal", zones[m.placeId]?.load);
-      prevStates[m.id] = next;
-      return `${m.id}:${next}`;
-    }).join("|");
+      const loadSig = catalogMissions
+        .map((m) => {
+          const next = nextLoadState(prevStates[m.id] ?? "normal", zones[m.placeId]?.load);
+          prevStates[m.id] = next;
+          return `${m.id}:${next}`;
+        })
+        .join("|");
 
     const liveSig = s.interventions
       .filter((i) => i.status === "active" && i.to !== null && i.kind === "quest")
@@ -114,7 +123,7 @@ export function useLiveMissions(): {
       .join("|");
 
     return `${loadSig}||${liveSig}`;
-  }, []);
+  }, [catalogMissions]);
 
   const signature = useFestival(selector);
 
@@ -142,7 +151,7 @@ export function useLiveMissions(): {
     const liveMissions: Mission[] = [];
     const liveInfo: Record<string, LiveInfo> = {};
     for (const i of active) {
-      const m = liveMissionOf(i);
+      const m = liveMissionOf(i, catalogSponsors);
       if (!m || !i.to) continue;
       liveMissions.push(m);
       liveInfo[m.id] = {
@@ -155,5 +164,5 @@ export function useLiveMissions(): {
     }
 
     return { liveMissions, liveInfo, loadStates };
-  }, [signature]);
+  }, [catalogSponsors, signature]);
 }

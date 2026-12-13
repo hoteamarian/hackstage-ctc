@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { FriendProfileScreen } from "@/components/profile/FriendProfileScreen";
 
 export const metadata: Metadata = {
-  title: "Prieten · Fan Pass · NIBIRU",
+  title: "Prieten · MY NIBIRU",
 };
 
 export default async function FriendPage({

@@ -23,7 +23,7 @@ export function PassScreen({ className }: { className?: string } = {}) {
 
   return (
     <PageShell className={className}>
-      <PageTitle title="Fan Pass" />
+      <PageTitle title="Pass" />
 
       <div className="mt-6 flex flex-col gap-6 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-8">
         <div className="contents lg:sticky lg:top-24 lg:flex lg:flex-col lg:gap-6">

@@ -10,7 +10,7 @@ export interface HuntStep {
   offsetM: { dx: number; dy: number };
 }
 
-export const HUNT: {
+export interface Hunt {
   id: string;
   title: string;
   sponsorId: string;
@@ -18,7 +18,9 @@ export const HUNT: {
   hintCost: number;
   voucher: string;
   steps: HuntStep[];
-} = {
+}
+
+export const HUNT: Hunt = {
   id: "comoara-planetelor",
   title: "Comoara planetelor",
   sponsorId: "lunar",

@@ -26,7 +26,7 @@ export function SiteHeader() {
     <>
       <header className="sticky top-0 z-40 border-b border-separator bg-background/72 backdrop-blur-md print:hidden">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 sm:px-5">
-          <Logo brand="fan-pass" href={FAN_ROUTES.home} />
+          <Logo brand="fan-pass" href={FAN_ROUTES.map} />
           <nav aria-label="Principal" className="ml-auto hidden items-center gap-1 md:flex">
             {MAIN_NAV.map((d) => {
               const active = d.match(path);

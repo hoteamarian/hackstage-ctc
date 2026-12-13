@@ -7,7 +7,8 @@ import { findPath } from "@/components/map/pathfinding";
 import type { MapPoint } from "@/components/map/use-simulated-walk";
 import type { MissionStatus } from "@/components/pass/pass-store";
 import { Segmented } from "@/components/ui/segmented";
-import { SPONSORS, type Mission } from "@/data/missions";
+import { useCatalog } from "@/components/catalog/catalog-store";
+import type { Mission } from "@/data/missions";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SponsorBadge } from "./SponsorBadge";
@@ -56,6 +57,8 @@ export function MissionList({
   onFocusStand,
   onAdultChange,
 }: MissionListProps) {
+  const { sponsors } = useCatalog();
+
   const { liveItems, groups, availableCount, doneCount } = useMemo(() => {
     const mappedLive = liveMissions.map((mission) => {
       const loc = getLocation(mission.placeId);
@@ -83,7 +86,7 @@ export function MissionList({
       mapped.filter((r) => !r.done && !r.locked).length +
       mappedLive.filter((r) => !r.done).length;
 
-    const grouped = SPONSORS.map((sponsor) => {
+    const grouped = sponsors.map((sponsor) => {
       const items = mapped
         .filter((r) => r.mission.sponsorId === sponsor.id)
         .sort((a, b) => a.rank - b.rank || a.distM - b.distM);
@@ -97,7 +100,7 @@ export function MissionList({
       availableCount: nextAvailable,
       doneCount: nextDone,
     };
-  }, [adult, from, liveInfo, liveMissions, loadStates, missions, statuses]);
+  }, [adult, from, liveInfo, liveMissions, loadStates, missions, sponsors, statuses]);
 
   return (
     <div className="flex min-h-0 flex-col gap-3">

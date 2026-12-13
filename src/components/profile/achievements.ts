@@ -11,7 +11,7 @@ import {
   Trophy,
   type LucideIcon,
 } from "lucide-react";
-import { MISSIONS } from "@/data/missions";
+import { getCatalog } from "@/components/catalog/catalog-store";
 import type {
   HuntProgress,
   MissionStatus,
@@ -140,7 +140,7 @@ export function metricsFrom(state: {
   }
 
   const visitedSponsors = new Set<string>();
-  for (const m of MISSIONS) {
+  for (const m of getCatalog().missions) {
     if (state.missions[m.id] === "done") {
       visitedSponsors.add(m.sponsorId);
     }
