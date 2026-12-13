@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Hourglass, Layers, Users } from "lucide-react";
 import { getLocation } from "@/components/map/locations";
+import { MapToggle } from "@/components/map/MapToggle";
 import type { PinShown, PinTone } from "@/components/map/PinMarker";
-import { Button } from "@/components/ui/button";
 import { MAP_CATALOG } from "@/data/map-catalog";
 import { MAP_WIDTH_M } from "@/data/map";
 import { hasQueueSensor, ZONES, type ZoneId } from "@/data/zones";
@@ -62,26 +62,16 @@ export function useCrowdVisible(): [boolean, (on: boolean) => void] {
  * the last summary shows beside it.
  */
 export function CrowdToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return <MapToggle icon={Layers} label="Aglomerație" on={on} onChange={onChange} />;
+}
+
+/** When the queues on the map were last updated, beside the switches while "Aglomerație" is on. */
+export function CrowdUpdated() {
   const minute = useFestival((s) => s.minute);
   return (
-    <span className="flex items-center gap-2">
-      <Button
-        type="button"
-        variant="secondary"
-        size="sm"
-        aria-pressed={on}
-        onClick={() => onChange(!on)}
-        className={cn("h-11 md:h-9", on && "border-foreground bg-foreground text-background ui-hover:bg-foreground/90")}
-      >
-        <Layers className="size-4" aria-hidden />
-        Aglomerație
-      </Button>
-      {on && (
-        <p className="rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium whitespace-nowrap tabular-nums shadow-sm ring-1 ring-black/10">
-          Actualizat la {festivalClock(minute)}
-        </p>
-      )}
-    </span>
+    <p className="rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium whitespace-nowrap tabular-nums shadow-sm ring-1 ring-black/10">
+      Actualizat la {festivalClock(minute)}
+    </p>
   );
 }
 

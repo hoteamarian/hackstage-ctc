@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BellRing, Check, Expand, MapPin, MapPinPlus, Shrink } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { BellRing, Check, Expand, MapPin, MapPinPlus, Shrink, Target, Users } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { distanceM } from "@/data/map";
+import { useMissionsLayer, type MissionsMode } from "@/components/missions/use-missions-layer";
+import { FAN_ROUTES, MAP_MODES } from "@/components/nav";
 import { PingAlert } from "@/components/ping/PingAlert";
 import { ME_ID, sendPing, type Ping } from "@/components/ping/ping-store";
 import { usePingInbox } from "@/components/ping/use-ping-inbox";
@@ -13,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { FRIENDS, type FriendPosition } from "./friends";
 import { getLocation, getLocations } from "./locations";
 import { MapLegend } from "./MapLegend";
+import { MapToggle } from "./MapToggle";
 import { PinMarker, type PinShown } from "./PinMarker";
 import { RouteMap } from "./RouteMap";
 import { useChaseWalk } from "./use-chase-walk";
@@ -24,9 +28,29 @@ import { saveYou, useStoredYou } from "./you-position";
 
 type MapFocus = "friend" | "meetup" | "place";
 
+/** What the map shows besides the places, each with its panel: the friends or the missions (and the hunt). */
+type MapLayer = "friends" | "missions";
+
+interface LayerRequest {
+  layer: MapLayer | null;
+  missionsMode: MissionsMode | null;
+}
+
+/** `?mod=` and `?friend=` (a ping's "Arată pe hartă") in the map's address. */
+function layerFromUrl(mod: string | null, friend: string | null): LayerRequest {
+  if (friend || mod === MAP_MODES.friends) return { layer: "friends", missionsMode: null };
+  if (mod === MAP_MODES.missions) return { layer: "missions", missionsMode: "missions" };
+  if (mod === MAP_MODES.hunt) return { layer: "missions", missionsMode: "hunt" };
+  return { layer: null, missionsMode: null };
+}
+
+function urlFor(layer: MapLayer | null, missionsMode: MissionsMode): string {
+  if (layer === "friends") return FAN_ROUTES.friends;
+  if (layer === "missions") return missionsMode === "hunt" ? FAN_ROUTES.hunt : FAN_ROUTES.missions;
+  return FAN_ROUTES.map;
+}
+
 interface MapScreenProps {
-  /** Opens the map on this friend (a ping's "Arată pe hartă"). */
-  initialFriendId?: string;
   /** Sizes the screen from outside. */
   className?: string;
   /**
@@ -38,11 +62,18 @@ interface MapScreenProps {
   layers?: ReactNode;
   /** Shows the map without its details, so what is drawn over it reads first. */
   quietMap?: boolean;
-  /** More controls, in a second row under the ones at the top left (the crowd switch). */
-  controls?: ReactNode;
+  /** More switches, after Prieteni and Misiuni in the second row at the top left (Aglomerație). */
+  toggles?: ReactNode;
+  /** Beside the switches, on a line of its own when the row is full (when the queues were updated). */
+  togglesNote?: ReactNode;
 }
 
-export function MapScreen({ initialFriendId, className, pins, layers, quietMap = false, controls }: MapScreenProps = {}) {
+/**
+ * The fan's map: the places, the fan's position and the walk, always; with a switch on it, the friends (with the
+ * meeting point) or the missions (with the hunt), each with its panel: a sheet at the bottom on a phone, a panel on the
+ * left on a wide screen. The map stays put when the fan switches; the address keeps the choice (`?mod=`).
+ */
+export function MapScreen({ className, pins, layers, quietMap = false, toggles, togglesNote }: MapScreenProps = {}) {
   const reduceMotion = useReducedMotion();
   const locations = useMemo(() => getLocations(), []);
 
@@ -62,6 +93,15 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
     setStart(initialStart);
   }
   const [focus, setFocus] = useState<MapFocus>("friend");
+  const searchParams = useSearchParams();
+  const urlMod = searchParams.get("mod");
+  const urlFriend = searchParams.get("friend");
+  const [layer, setLayerState] = useState<MapLayer | null>(() => layerFromUrl(urlMod, urlFriend).layer);
+  const [missionsMode, setMissionsMode] = useState<MissionsMode>(
+    () => layerFromUrl(urlMod, urlFriend).missionsMode ?? "missions",
+  );
+  const friendsOn = layer === "friends";
+  const missionsOn = layer === "missions";
   const [viewScale, setViewScale] = useState(1);
   const [fullscreen, setFullscreen] = useState(false);
   const [chaseTarget, setChaseTarget] = useState<MapPoint | null>(null);
@@ -77,6 +117,10 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
       const key = prev.seq + 1;
       return { seq: key, req: { key, x: p.x, y: p.y, radiusM } };
     });
+  }, []);
+
+  const clearFocus = useCallback(() => {
+    setFocusState((prev) => (prev.req ? { seq: prev.seq, req: null } : prev));
   }, []);
 
   const shakeRef = useRef<HTMLDivElement>(null);
@@ -113,6 +157,33 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
 
   const walk = useChaseWalk(start, chaseTarget);
   const you = useMemo(() => ({ pos: walk.pos, stop: walk.stop }), [walk.pos, walk.stop]);
+
+  /** Stops the walk where the fan is, before the place to walk to changes. */
+  const retarget = useCallback(() => {
+    if (walk.walking) walk.stop();
+    setStart(walk.pos);
+  }, [walk]);
+
+  const handleMissionsMode = useCallback(
+    (next: MissionsMode) => {
+      retarget();
+      clearFocus();
+      setMissionsMode(next);
+      window.history.replaceState(null, "", urlFor("missions", next));
+    },
+    [clearFocus, retarget],
+  );
+
+  const missionsLayer = useMissionsLayer({
+    active: missionsOn,
+    mode: missionsMode,
+    onModeChange: handleMissionsMode,
+    pos: walk.pos,
+    walk: { walking: walk.walking, begin: walk.begin, stop: walk.stop },
+    retarget,
+    focusOn,
+    clearFocus,
+  });
 
   const latestPosRef = useRef(walk.pos);
   useEffect(() => {
@@ -196,16 +267,27 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
   }, [friendFinder.positions]);
 
   const desiredTarget = useMemo<MapPoint | null>(() => {
+    if (missionsOn) return missionsLayer.chaseTarget;
+    if (focus === "place") {
+      return placeTarget.target ? { x: placeTarget.target.x, y: placeTarget.target.y } : null;
+    }
+    if (!friendsOn) return null;
     if (focus === "meetup") {
       return meetup.mode === "active" && meetup.meetup
         ? { x: meetup.meetup.x, y: meetup.meetup.y }
         : null;
     }
-    if (focus === "place") {
-      return placeTarget.target ? { x: placeTarget.target.x, y: placeTarget.target.y } : null;
-    }
     return friendFinder.target ? { x: friendFinder.target.x, y: friendFinder.target.y } : null;
-  }, [focus, friendFinder.target, meetup.meetup, meetup.mode, placeTarget.target]);
+  }, [
+    focus,
+    friendFinder.target,
+    friendsOn,
+    meetup.meetup,
+    meetup.mode,
+    missionsLayer.chaseTarget,
+    missionsOn,
+    placeTarget.target,
+  ]);
 
   const targetChanged =
     (desiredTarget === null) !== (chaseTarget === null) ||
@@ -233,8 +315,44 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
     switchFocusRef.current = switchFocus;
   }, [switchFocus]);
 
+  /**
+   * Turns a switch: the friends, the missions or neither. The panel of the other one closes, a place the fan had
+   * picked too, and an unsent meeting point is dropped; the address follows, so a reload keeps the choice.
+   */
+  const { cancel: cancelMeetup } = meetup;
+  const meetupDraft = meetup.mode === "composing" || meetup.mode === "picking";
+  const setLayer = useCallback(
+    (next: MapLayer | null, nextMissionsMode: MissionsMode = missionsMode) => {
+      switchFocus("friend");
+      clearFocus();
+      if (meetupDraft) cancelMeetup();
+      setLayerState(next);
+      setMissionsMode(nextMissionsMode);
+      window.history.replaceState(null, "", urlFor(next, nextMissionsMode));
+    },
+    [cancelMeetup, clearFocus, meetupDraft, missionsMode, switchFocus],
+  );
+
+  // An address asked for from outside (a link to the hunt, the friends, a friend) opens its panel.
+  const urlKey = `${urlMod ?? ""}|${urlFriend ?? ""}`;
+  const [seenUrlKey, setSeenUrlKey] = useState(urlKey);
+  if (urlKey !== seenUrlKey) {
+    setSeenUrlKey(urlKey);
+    const asked = layerFromUrl(urlMod, urlFriend);
+    const askedMode = asked.missionsMode ?? missionsMode;
+    if (asked.layer !== layer || (asked.layer === "missions" && askedMode !== missionsMode)) {
+      setStart(walk.pos);
+      setPlaceId(null);
+      setFocus("friend");
+      setFocusState((prev) => (prev.req ? { seq: prev.seq, req: null } : prev));
+      setLayerState(asked.layer);
+      setMissionsMode(askedMode);
+    }
+  }
+
   const selectPlace = useCallback(
     (id: string) => {
+      if (missionsOn) setLayer(null);
       setPlaceId(id);
       switchFocus("place");
       const loc = locations.find((l) => l.id === id);
@@ -242,35 +360,46 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
         focusOn(loc);
       }
     },
-    [focusOn, locations, setPlaceId, switchFocus],
+    [focusOn, locations, missionsOn, setLayer, setPlaceId, switchFocus],
   );
+
+  const closePlace = useCallback(() => {
+    switchFocus("friend");
+    clearFocus();
+  }, [clearFocus, switchFocus]);
 
   const { selectFriend } = friendFinder;
   const handleShowPingSender = useCallback(
     (fromId: string) => {
       const friend = FRIENDS.find((f) => f.id === fromId);
       if (!friend || !friend.sharing) return;
+      if (!friendsOn) setLayer("friends");
       selectFriend(friend.id);
     },
-    [selectFriend],
+    [friendsOn, selectFriend, setLayer],
   );
 
-  const didInitFriendRef = useRef(false);
+  // `?friend=` (a ping's "Arată pe hartă" on another page) shows that friend, once per link.
+  const shownFriendRef = useRef<string | null>(null);
   useEffect(() => {
-    // Rulează o singură dată la montare când URL-ul are ?friend=...
-    if (didInitFriendRef.current) return;
-    didInitFriendRef.current = true;
-    if (initialFriendId) {
-      handleShowPingSender(initialFriendId);
+    if (!urlFriend) {
+      shownFriendRef.current = null;
+      return;
     }
-  }, [handleShowPingSender, initialFriendId]);
+    if (shownFriendRef.current === urlFriend) return;
+    shownFriendRef.current = urlFriend;
+    handleShowPingSender(urlFriend);
+  }, [handleShowPingSender, urlFriend]);
 
-  const activeTarget =
-    meetup.mode === "composing" || isMeetupFocused
+  const activeTarget = missionsOn
+    ? missionsLayer.target
+    : friendsOn && (meetup.mode === "composing" || isMeetupFocused)
       ? meetup.target
       : focus === "place"
         ? placeTarget.target
-        : friendFinder.target;
+        : friendsOn
+          ? friendFinder.target
+          : null;
 
   const pinMarkers = useMemo(
     () =>
@@ -301,10 +430,14 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
   const extraMarkers = (
     <>
       {layers}
-      {pinMarkers}
-      {meetup.mode === "active" && !isMeetupFocused ? meetup.marker : null}
-      {(meetup.mode === "composing" || focus !== "friend") && friendFinder.target?.marker}
-      {friendFinder.extraMarkers}
+      {missionsOn ? missionsLayer.extraMarkers : pinMarkers}
+      {friendsOn && (
+        <>
+          {meetup.mode === "active" && !isMeetupFocused ? meetup.marker : null}
+          {(meetup.mode === "composing" || focus !== "friend") && friendFinder.target?.marker}
+          {friendFinder.extraMarkers}
+        </>
+      )}
     </>
   );
 
@@ -350,9 +483,10 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
   }, [meetup, switchFocus]);
 
   const handleStartPicking = useCallback(() => {
+    if (!friendsOn) setLayer("friends");
     switchFocus("friend");
     meetup.startPicking();
-  }, [meetup, switchFocus]);
+  }, [friendsOn, meetup, setLayer, switchFocus]);
 
   const handleMeetupArrive = useCallback(() => {
     walk.stop();
@@ -498,21 +632,44 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
       friendWalkRow
     );
 
-  const cardTop = meetup.mode === "composing" ? undefined : friendFinder.cardTop;
-  const cardBody =
-    meetup.mode === "composing"
-      ? meetup.composerBody
-      : everyoneHereBody
-        ? everyoneHereBody
-        : focus === "friend"
-          ? friendFinder.cardBody
-          : undefined;
+  // The card shows one thing: the missions, a place the fan picked, or the friends.
+  const placeOpen = !missionsOn && focus === "place" && placeTarget.target !== null;
+  const cardOpen = missionsOn || placeOpen || friendsOn;
+  const cardKey = missionsOn
+    ? `missions:${missionsLayer.cardKey}`
+    : placeOpen
+      ? `place:${placeTarget.placeId}`
+      : friendsOn
+        ? "friends"
+        : null;
+  const cardTop = missionsOn
+    ? missionsLayer.cardTop
+    : placeOpen || meetup.mode === "composing"
+      ? undefined
+      : friendFinder.cardTop;
+  const cardBody = missionsOn
+    ? missionsLayer.cardBody
+    : placeOpen
+      ? undefined
+      : meetup.mode === "composing"
+        ? meetup.composerBody
+        : everyoneHereBody
+          ? everyoneHereBody
+          : focus === "friend"
+            ? friendFinder.cardBody
+            : undefined;
+  // The meeting point being written has its own "Anulează".
+  const onCardClose = placeOpen
+    ? closePlace
+    : missionsOn || (friendsOn && meetup.mode !== "composing")
+      ? () => setLayer(null)
+      : undefined;
 
   let primaryAction: (() => void) | undefined;
   let primaryActionLabel: string | undefined;
   let primaryActionDisabled = false;
 
-  if (meetup.mode !== "composing" && !everyoneHereBody) {
+  if (!missionsOn && meetup.mode !== "composing" && !everyoneHereBody) {
     if (isMeetupFocused) {
       primaryAction = walk.walking ? walk.stop : walk.begin;
       primaryActionLabel = walk.walking ? "Oprește" : "Mergi spre punct";
@@ -550,17 +707,20 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
   );
 
   const handleArrive = useMemo(() => {
-    if (meetup.mode === "composing" || meetup.mode === "picking") return undefined;
-    if (isMeetupFocused) return handleMeetupArrive;
+    if (missionsOn) return undefined;
     if (focus === "place") return handlePlaceArrive;
+    if (!friendsOn || meetup.mode === "composing" || meetup.mode === "picking") return undefined;
+    if (isMeetupFocused) return handleMeetupArrive;
     return friendFinder.onArrive;
   }, [
     focus,
     friendFinder.onArrive,
+    friendsOn,
     handleMeetupArrive,
     handlePlaceArrive,
     isMeetupFocused,
     meetup.mode,
+    missionsOn,
   ]);
 
   useEffect(() => {
@@ -616,6 +776,12 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
         quietMap={quietMap}
         initialView="map"
         collapsible
+        bodyCollapsible={missionsOn}
+        collapsedLabel={missionsOn ? missionsLayer.collapsedLabel : undefined}
+        sidePanel
+        cardOpen={cardOpen}
+        cardKey={cardKey}
+        onCardClose={onCardClose}
         focus={focusState.req}
         onViewScale={setViewScale}
         onPrimaryAction={primaryAction}
@@ -642,13 +808,24 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
             </>
           ) : undefined
         }
-        topLeftBelow={meetup.mode !== "picking" ? controls : undefined}
+        topLeftBelow={
+          meetup.mode !== "picking" ? (
+            // On a phone the switches scroll sideways if they do not fit, and the note goes under them.
+            <div className="flex max-w-full min-w-0 flex-col items-start gap-2 md:flex-row md:items-center">
+              <div className="no-scrollbar -m-1 flex max-w-[calc(100%_+_0.5rem)] touch-pan-x gap-1.5 overflow-x-auto p-1 md:gap-2">
+                <MapToggle icon={Users} label="Prieteni" on={friendsOn} onChange={(on) => setLayer(on ? "friends" : null)} />
+                <MapToggle icon={Target} label="Misiuni" on={missionsOn} onChange={(on) => setLayer(on ? "missions" : null)} />
+                {toggles}
+              </div>
+              {togglesNote}
+            </div>
+          ) : undefined
+        }
         topRightExtra={fullscreenBtn}
         extraMarkers={extraMarkers}
         cardTop={cardTop}
         cardBody={cardBody}
-        cardActions={cardActions}
-        cardClassName="md:inset-x-auto md:left-4 md:bottom-4 md:w-[380px]"
+        cardActions={missionsOn ? undefined : cardActions}
         onMoveFrom={meetup.mode === "picking" ? undefined : handleMoveFrom}
         onMapClick={handleMapClick}
         onArrive={handleArrive}
@@ -665,6 +842,8 @@ export function MapScreen({ initialFriendId, className, pins, layers, quietMap =
           </Button>
         </div>
       )}
+
+      {missionsLayer.overlay}
 
       <PingAlert
         ping={activePing}

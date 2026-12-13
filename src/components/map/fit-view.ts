@@ -16,24 +16,32 @@ export interface ViewTransform {
   top: number;
 }
 
+/**
+ * Keeps the map in the viewport. `bottomInsetPct` is the part of the height under a card at the bottom (a phone's
+ * sheet), `leftInsetPct` the part of the width under a panel on the left (the side panel on a wide screen): the map
+ * may move that far further, so what lies under the panel can still be brought beside it.
+ */
 export function clampTransform(
   scale: number,
   left: number,
   top: number,
   viewportAspect: number,
   bottomInsetPct = 0,
+  leftInsetPct = 0,
 ): ViewTransform {
   const MA = MAP_ASPECT;
   const Av = viewportAspect;
   const clampedScale = Math.min(8, Math.max(1, scale));
   const safeInset = Math.min(90, Math.max(0, bottomInsetPct));
   const avail = 100 - safeInset;
+  const safeLeft = Math.min(90, Math.max(0, leftInsetPct));
+  const availW = 100 - safeLeft;
 
   const wPct = 100 * clampedScale;
   const clampedLeft =
-    wPct <= 100
-      ? (100 - wPct) / 2
-      : Math.min(0, Math.max(100 - wPct, left));
+    wPct <= availW
+      ? safeLeft + (availW - wPct) / 2
+      : Math.min(safeLeft, Math.max(100 - wPct, left));
 
   const hPct = 100 * clampedScale * (Av / MA);
   const clampedTop =
@@ -44,24 +52,27 @@ export function clampTransform(
   return { scale: clampedScale, left: clampedLeft, top: clampedTop };
 }
 
+/** Centres (cx, cy) horizontally in the part of the viewport beside a left panel, vertically in the whole viewport. */
 function clampView(
   scale: number,
   cx: number,
   cy: number,
   viewportAspect: number,
   bottomInsetPct = 0,
+  leftInsetPct = 0,
 ): ViewTransform {
   return clampTransform(
     scale,
-    50 - scale * cx,
+    50 + leftInsetPct / 2 - scale * cx,
     50 - scale * (viewportAspect / MAP_ASPECT) * cy,
     viewportAspect,
     bottomInsetPct,
+    leftInsetPct,
   );
 }
 
-export function fullMapView(viewportAspect: number, bottomInsetPct = 0): ViewTransform {
-  return clampView(1, 50, 50, viewportAspect, bottomInsetPct);
+export function fullMapView(viewportAspect: number, bottomInsetPct = 0, leftInsetPct = 0): ViewTransform {
+  return clampView(1, 50, 50, viewportAspect, bottomInsetPct, leftInsetPct);
 }
 
 /** Fills the whole viewport, with no empty bands: the map is as tall as the viewport, centred on (cx, cy) in map %. */
@@ -70,11 +81,61 @@ export function coverView(
   cx: number,
   cy: number,
   bottomInsetPct = 0,
+  leftInsetPct = 0,
 ): ViewTransform {
   const scale = Math.max(1, MAP_ASPECT / viewportAspect);
-  const v = clampView(scale, cx, cy, viewportAspect, bottomInsetPct);
-  // Never leave an empty band under the map, not even behind the card.
-  return { ...v, top: Math.max(v.top, 100 - 100 * scale * (viewportAspect / MAP_ASPECT)) };
+  const v = clampView(scale, cx, cy, viewportAspect, bottomInsetPct, leftInsetPct);
+  // Never leave an empty band under the map or at its left, not even behind the card or the side panel.
+  return {
+    ...v,
+    left: Math.min(v.left, 0),
+    top: Math.max(v.top, 100 - 100 * scale * (viewportAspect / MAP_ASPECT)),
+  };
+}
+
+/**
+ * What hides the viewport, in px: a sheet at the bottom or a side panel on the left (the map may be moved from under
+ * them), and the controls over the top of the map.
+ */
+export interface ViewReserve {
+  bottom: number;
+  left: number;
+  top: number;
+}
+
+/** A reserve in px as a percent of the viewport's size in that direction, at most 85. */
+export function insetPct(reservePx: number, sizePx: number): number {
+  return sizePx > 0 ? Math.min(85, Math.max(0, (reservePx / sizePx) * 100)) : 0;
+}
+
+/**
+ * Fits the points above a sheet at the bottom and beside a panel on the left. The controls at the top only move the
+ * centre down, midway between them and the sheet: they are small and the map shows between them, so the zoom does not
+ * shrink for them (on a phone with a tall sheet that would leave the whole map in a strip). `widthPx` and `heightPx`
+ * are the viewport's size.
+ */
+export function fitInFrame(
+  points: FitPoint[],
+  viewportAspect: number,
+  widthPx: number,
+  heightPx: number,
+  reserve: ViewReserve,
+  opts?: FitViewOpts,
+): ViewTransform {
+  const availW = Math.max(80, widthPx - reserve.left);
+  const availH = Math.max(80, heightPx - reserve.bottom);
+  const kx = availW / widthPx;
+  const ky = availH / heightPx;
+  const shiftDown = Math.max(0, Math.min(reserve.top, availH)) / 2;
+  const v = fitView(points, availW / availH, opts);
+  return clampTransform(
+    v.scale * kx,
+    (reserve.left / widthPx) * 100 + v.left * kx,
+    (shiftDown / heightPx) * 100 + v.top * ky,
+    viewportAspect,
+    insetPct(reserve.bottom, heightPx),
+    insetPct(reserve.left, widthPx),
+  );
 }
 
 export function fitView(

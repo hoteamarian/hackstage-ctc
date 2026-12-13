@@ -61,7 +61,7 @@ export function MissionList({
   }, [adult, from, missions, statuses]);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-col gap-3">
       <div>
         <h2 className="text-section">Misiuni</h2>
         <p className="text-small text-muted-foreground tabular-nums">
@@ -69,7 +69,7 @@ export function MissionList({
         </p>
       </div>
 
-      <div className="flex max-h-[38dvh] flex-col gap-4 overflow-y-auto overscroll-contain pr-0.5">
+      <div className="flex max-h-[38dvh] flex-col gap-4 overflow-y-auto overscroll-contain pr-0.5 md:max-h-none md:overflow-visible">
         {groups.map(({ sponsor, items, maxCoins }) => (
           <section key={sponsor.id} className="flex flex-col gap-1">
             <div className="flex items-start gap-2.5 pb-1">

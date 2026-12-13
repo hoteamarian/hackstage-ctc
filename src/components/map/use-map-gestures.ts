@@ -10,6 +10,8 @@ interface UseMapGesturesOpts {
   base: ViewTransform;
   viewportAspect: number;
   bottomInsetPct?: number;
+  /** The part of the width under a side panel on the left (clampTransform). */
+  leftInsetPct?: number;
   onTap?: (fx: number, fy: number) => void;
 }
 
@@ -52,16 +54,18 @@ export function useMapGestures({
   base,
   viewportAspect,
   bottomInsetPct = 0,
+  leftInsetPct = 0,
   onTap,
 }: UseMapGesturesOpts) {
   const [userView, setUserView] = useState<ViewTransform | null>(null);
   const [gesturing, setGesturing] = useState(false);
 
   const [prevBase, setPrevBase] = useState(base);
-  const [prevInset, setPrevInset] = useState(bottomInsetPct);
+  const [prevInset, setPrevInset] = useState({ bottom: bottomInsetPct, left: leftInsetPct });
 
-  if (prevInset !== bottomInsetPct) {
-    setPrevInset(bottomInsetPct);
+  // A card or panel that opens, closes or changes size keeps the fan's own view, only clamped to the new frame.
+  if (prevInset.bottom !== bottomInsetPct || prevInset.left !== leftInsetPct) {
+    setPrevInset({ bottom: bottomInsetPct, left: leftInsetPct });
     setPrevBase(base);
     if (userView) {
       setUserView(
@@ -71,6 +75,7 @@ export function useMapGestures({
           userView.top,
           viewportAspect,
           bottomInsetPct,
+          leftInsetPct,
         ),
       );
     }
@@ -88,6 +93,7 @@ export function useMapGestures({
   const latestViewRef = useRef<ViewTransform>(view);
   const latestAspectRef = useRef(viewportAspect);
   const latestBottomInsetRef = useRef(bottomInsetPct);
+  const latestLeftInsetRef = useRef(leftInsetPct);
   const latestOnTapRef = useRef(onTap);
   const latestBaseRef = useRef(base);
   const gesturingRef = useRef(gesturing);
@@ -127,6 +133,7 @@ export function useMapGestures({
   useEffect(() => {
     latestAspectRef.current = viewportAspect;
     latestBottomInsetRef.current = bottomInsetPct;
+    latestLeftInsetRef.current = leftInsetPct;
     latestOnTapRef.current = onTap;
     latestBaseRef.current = base;
     gesturingRef.current = gesturing;
@@ -172,7 +179,14 @@ export function useMapGestures({
       const verticalRatio = Av / MAP_ASPECT;
       const nextLeft = fx * 100 - sClamped * mx;
       const nextTop = fy * 100 - sClamped * verticalRatio * my;
-      return clampTransform(sClamped, nextLeft, nextTop, Av, latestBottomInsetRef.current);
+      return clampTransform(
+        sClamped,
+        nextLeft,
+        nextTop,
+        Av,
+        latestBottomInsetRef.current,
+        latestLeftInsetRef.current,
+      );
     };
 
     const stepAnim = (now: number) => {
@@ -192,6 +206,7 @@ export function useMapGestures({
           curr.top + (tgt.top - curr.top) * alpha,
           latestAspectRef.current,
           latestBottomInsetRef.current,
+          latestLeftInsetRef.current,
         );
 
         if (
@@ -228,6 +243,7 @@ export function useMapGestures({
           rawTop,
           latestAspectRef.current,
           latestBottomInsetRef.current,
+          latestLeftInsetRef.current,
         );
 
         if (Math.abs(clamped.left - rawLeft) > 0.001) {
@@ -374,6 +390,7 @@ export function useMapGestures({
           v.top + (dy / rect.height) * 100,
           latestAspectRef.current,
           latestBottomInsetRef.current,
+          latestLeftInsetRef.current,
         );
         applyView(next);
       }

@@ -53,7 +53,7 @@ export function MissionDetail({
   const minutes = path ? pathWalkMinutes(path.lengthM) : 1;
 
   return (
-    <div className="flex max-h-[38dvh] flex-col gap-3 overflow-y-auto overscroll-contain pr-0.5">
+    <div className="flex max-h-[38dvh] flex-col gap-3 overflow-y-auto overscroll-contain pr-0.5 md:max-h-none md:overflow-visible">
       <button
         type="button"
         onClick={onBack}

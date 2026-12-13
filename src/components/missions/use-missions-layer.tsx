@@ -1,17 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { HUNT, huntZone } from "@/data/hunt";
 import { distanceM } from "@/data/map";
 import { MISSIONS, sponsorOf, type Sponsor } from "@/data/missions";
 import { getLocation } from "@/components/map/locations";
-import { RouteMap, type RouteTarget } from "@/components/map/RouteMap";
-import { useChaseWalk } from "@/components/map/use-chase-walk";
+import type { RouteTarget } from "@/components/map/RouteMap";
 import type { MapPoint } from "@/components/map/use-simulated-walk";
-import { saveYou, useStoredYou } from "@/components/map/you-position";
 import { setAdult, usePass } from "@/components/pass/pass-store";
 import { Segmented } from "@/components/ui/segmented";
-import { cn } from "@/lib/utils";
 import { HuntPanel } from "./HuntPanel";
 import { HuntZone } from "./HuntZone";
 import { MissionDetail } from "./MissionDetail";
@@ -19,63 +16,65 @@ import { MissionList } from "./MissionList";
 import { MissionPin } from "./MissionPin";
 import { RewardDialog } from "./RewardDialog";
 
-type ScreenMode = "missions" | "hunt";
+export type MissionsMode = "missions" | "hunt";
 
-const MODE_OPTIONS: { value: ScreenMode; label: string }[] = [
+const MODE_OPTIONS: { value: MissionsMode; label: string }[] = [
   { value: "missions", label: "Misiuni" },
   { value: "hunt", label: "Treasure hunt" },
 ];
 
-export function MissionsScreen({
-  className,
-  initialMode = "missions",
+interface Walk {
+  walking: boolean;
+  begin: () => void;
+  stop: () => void;
+}
+
+interface Reward {
+  title: string;
+  coins: number;
+  sponsor: Sponsor | null;
+  voucher: string | null;
+}
+
+/**
+ * Misiuni and Treasure hunt as a layer of the fan's map: their pins, the place to walk to and the card. The map, the
+ * fan's position and the walk stay the map's (MapScreen): `retarget` stops the walk before the target changes,
+ * `focusOn` and `clearFocus` move the map. Off (`active` false), the layer shows and asks for nothing.
+ */
+export function useMissionsLayer({
+  active,
+  mode,
+  onModeChange,
+  pos,
+  walk,
+  retarget,
+  focusOn,
+  clearFocus,
 }: {
-  className?: string;
-  initialMode?: ScreenMode;
-} = {}) {
+  active: boolean;
+  mode: MissionsMode;
+  onModeChange: (next: MissionsMode) => void;
+  pos: MapPoint;
+  walk: Walk;
+  retarget: () => void;
+  focusOn: (p: MapPoint, radiusM?: number) => void;
+  clearFocus: () => void;
+}) {
   const { missions, adult, hunt, coins } = usePass();
-
-  const initialStart = useMemo<MapPoint>(() => {
-    const loc = getLocation("intrare-nord");
-    return loc ? { x: loc.x, y: loc.y } : { x: 50, y: 50 };
-  }, []);
-
-  const [mode, setMode] = useState<ScreenMode>(initialMode);
-  const [start, setStart] = useState<MapPoint>(initialStart);
-  const stored = useStoredYou();
-  const [appliedStored, setAppliedStored] = useState(false);
-  if (!appliedStored && stored) {
-    setAppliedStored(true);
-    setStart(stored);
-  } else if (appliedStored && !stored) {
-    setAppliedStored(false);
-    setStart(initialStart);
-  }
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [reward, setReward] = useState<{
-    title: string;
-    coins: number;
-    sponsor: Sponsor | null;
-    voucher: string | null;
-  } | null>(null);
-  const [focusState, setFocusState] = useState<{
-    seq: number;
-    req: { key: number; x: number; y: number; radiusM?: number } | null;
-  }>({ seq: 0, req: null });
+  const [reward, setReward] = useState<Reward | null>(null);
 
-  const focusOn = useCallback((p: MapPoint, radiusM?: number) => {
-    setFocusState((prev) => {
-      const key = prev.seq + 1;
-      return { seq: key, req: { key, x: p.x, y: p.y, radiusM } };
-    });
-  }, []);
+  // Off the map, the open mission is forgotten: the list comes back first.
+  if (!active && selectedId !== null) {
+    setSelectedId(null);
+  }
 
   const selectedMission = useMemo(
     () =>
-      mode === "missions" && selectedId
+      active && mode === "missions" && selectedId
         ? (MISSIONS.find((m) => m.id === selectedId) ?? null)
         : null,
-    [mode, selectedId],
+    [active, mode, selectedId],
   );
   const selectedLoc = useMemo(
     () => (selectedMission ? getLocation(selectedMission.placeId) : null),
@@ -83,7 +82,7 @@ export function MissionsScreen({
   );
 
   const currentHuntStep =
-    mode === "hunt" && hunt.started && !hunt.finished
+    active && mode === "hunt" && hunt.started && !hunt.finished
       ? (HUNT.steps[hunt.step] ?? null)
       : null;
 
@@ -93,63 +92,39 @@ export function MissionsScreen({
   );
 
   const chaseTarget = useMemo<MapPoint | null>(() => {
+    if (!active) return null;
     if (mode === "hunt") {
       return currentZone ? { x: currentZone.x, y: currentZone.y } : null;
     }
     return selectedLoc ? { x: selectedLoc.x, y: selectedLoc.y } : null;
-  }, [currentZone, mode, selectedLoc]);
+  }, [active, currentZone, mode, selectedLoc]);
 
-  const walk = useChaseWalk(start, chaseTarget);
-
-  const latestPosRef = useRef(walk.pos);
-  useEffect(() => {
-    latestPosRef.current = walk.pos;
-    const timer = window.setTimeout(() => {
-      setAppliedStored(true);
-      saveYou(walk.pos);
-    }, 300);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [walk.pos]);
-
-  useEffect(() => {
-    return () => {
-      saveYou(latestPosRef.current);
-    };
-  }, []);
-
+  // Each new clue (and its hint) frames its zone.
   const huntKey =
-    mode === "hunt" && hunt.started && !hunt.finished && currentHuntStep && currentZone
-      ? `${hunt.started}-${hunt.step}-${hunt.hint}`
-      : null;
+    currentHuntStep && currentZone ? `${hunt.started}-${hunt.step}-${hunt.hint}` : null;
   const [prevHuntKey, setPrevHuntKey] = useState<string | null>(null);
   if (huntKey !== prevHuntKey) {
     setPrevHuntKey(huntKey);
     if (huntKey && currentHuntStep && currentZone) {
       const radiusM = currentHuntStep.radiusM * (hunt.hint ? 0.5 : 1) * 1.3;
       focusOn({ x: currentZone.x, y: currentZone.y }, radiusM);
-    } else if (!huntKey && mode === "hunt") {
-      setFocusState((prev) => (prev.req ? { seq: prev.seq, req: null } : prev));
+    } else if (!huntKey && active && mode === "hunt") {
+      clearFocus();
     }
   }
 
-  const handleModeChange = useCallback(
-    (next: ScreenMode) => {
+  const changeMode = useCallback(
+    (next: MissionsMode) => {
       if (next === mode) return;
-      if (walk.walking) walk.stop();
-      setStart(walk.pos);
       setSelectedId(null);
-      setFocusState((prev) => (prev.req ? { seq: prev.seq, req: null } : prev));
-      setMode(next);
+      onModeChange(next);
     },
-    [mode, walk],
+    [mode, onModeChange],
   );
 
   const selectMission = useCallback(
     (id: string) => {
-      if (walk.walking) walk.stop();
-      setStart(walk.pos);
+      retarget();
       setSelectedId(id);
       const mission = MISSIONS.find((item) => item.id === id);
       const loc = mission ? getLocation(mission.placeId) : null;
@@ -157,15 +132,14 @@ export function MissionsScreen({
         focusOn(loc);
       }
     },
-    [focusOn, walk],
+    [focusOn, retarget],
   );
 
   const handleBack = useCallback(() => {
-    if (walk.walking) walk.stop();
-    setStart(walk.pos);
+    retarget();
     setSelectedId(null);
-    setFocusState((prev) => (prev.req ? { seq: prev.seq, req: null } : prev));
-  }, [walk]);
+    clearFocus();
+  }, [clearFocus, retarget]);
 
   const target: RouteTarget | null = useMemo(() => {
     if (mode === "hunt") return null;
@@ -192,6 +166,7 @@ export function MissionsScreen({
   const foundCount = hunt.finished ? HUNT.steps.length : hunt.started ? hunt.step : 0;
 
   const extraMarkers = useMemo(() => {
+    if (!active) return null;
     if (mode === "hunt") {
       return (
         <>
@@ -230,12 +205,12 @@ export function MissionsScreen({
         />
       );
     });
-  }, [adult, currentZone, foundCount, hunt.step, missions, mode, selectMission, selectedId]);
+  }, [active, adult, currentZone, foundCount, hunt.step, missions, mode, selectMission, selectedId]);
 
-  const missionDistM = selectedLoc ? distanceM(walk.pos, selectedLoc) : Infinity;
+  const missionDistM = selectedLoc ? distanceM(pos, selectedLoc) : Infinity;
 
   const huntHiddenLoc = currentHuntStep ? getLocation(currentHuntStep.placeId) : null;
-  const huntDistM = huntHiddenLoc ? distanceM(walk.pos, huntHiddenLoc) : Infinity;
+  const huntDistM = huntHiddenLoc ? distanceM(pos, huntHiddenLoc) : Infinity;
 
   const detailStatus = selectedMission
     ? missions[selectedMission.id] === "done"
@@ -251,7 +226,7 @@ export function MissionsScreen({
     <Segmented
       options={MODE_OPTIONS}
       value={mode}
-      onChange={handleModeChange}
+      onChange={changeMode}
       label="Mod"
       className="mx-0 px-0"
     />
@@ -263,7 +238,7 @@ export function MissionsScreen({
         hunt={hunt}
         coins={coins}
         distanceM={huntDistM}
-        walk={{ walking: walk.walking, begin: walk.begin, stop: walk.stop }}
+        walk={walk}
         onFinished={(earned, voucher) =>
           setReward({
             title: HUNT.title,
@@ -276,8 +251,8 @@ export function MissionsScreen({
     ) : selectedMission && detailStatus ? (
       <MissionDetail
         mission={selectedMission}
-        from={walk.pos}
-        walk={{ walking: walk.walking, begin: walk.begin, stop: walk.stop }}
+        from={pos}
+        walk={walk}
         distanceM={missionDistM}
         status={detailStatus}
         onBack={handleBack}
@@ -288,7 +263,7 @@ export function MissionsScreen({
         missions={MISSIONS}
         statuses={missions}
         adult={adult}
-        from={walk.pos}
+        from={pos}
         onSelect={selectMission}
         onFocusStand={(placeId) => {
           const loc = getLocation(placeId);
@@ -311,38 +286,25 @@ export function MissionsScreen({
     return `Misiuni: ${available} disponibile și ${done} făcute`;
   }, [adult, hunt.finished, hunt.started, hunt.step, missions, mode]);
 
-  return (
-    <div
-      className={cn(
-        "relative h-[calc(100dvh-var(--demo-band-h)-4rem-var(--tabbar-h))] w-full",
-        className,
-      )}
-    >
-      <RouteMap
-        from={walk.pos}
-        target={target}
-        fill
-        initialView="map"
-        collapsible
-        bodyCollapsible
-        collapsedLabel={collapsedLabel}
-        focus={focusState.req}
-        extraMarkers={extraMarkers}
-        cardTop={cardTop}
-        cardBody={cardBody}
-        cardClassName="md:inset-x-auto md:left-4 md:bottom-4 md:w-[380px]"
-        onMoveFrom={(p) => {
-          if (walk.walking) walk.stop();
-          setStart(p);
-        }}
-      />
-
-      <RewardDialog
-        reward={reward ? { title: reward.title, coins: reward.coins } : null}
-        sponsor={reward?.sponsor ?? null}
-        voucher={reward?.voucher ?? null}
-        onClose={() => setReward(null)}
-      />
-    </div>
+  // Outside the layer: a reward won just before the fan closed it still shows.
+  const overlay = (
+    <RewardDialog
+      reward={reward ? { title: reward.title, coins: reward.coins } : null}
+      sponsor={reward?.sponsor ?? null}
+      voucher={reward?.voucher ?? null}
+      onClose={() => setReward(null)}
+    />
   );
+
+  return {
+    chaseTarget,
+    target,
+    extraMarkers,
+    cardTop,
+    cardBody,
+    collapsedLabel,
+    /** What the card shows: a new mission, the list or the hunt opens the card again on a phone. */
+    cardKey: mode === "hunt" ? "hunt" : (selectedMission?.id ?? "missions"),
+    overlay,
+  };
 }

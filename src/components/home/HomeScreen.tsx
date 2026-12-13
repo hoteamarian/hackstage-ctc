@@ -96,7 +96,7 @@ export function HomeScreen() {
       subtitle: `Ai ${num(coins)} Beach, Coins!`,
     },
     {
-      href: FAN_ROUTES.map,
+      href: FAN_ROUTES.friends,
       icon: Users,
       title: "Prietenii pe hartă",
       subtitle: "Găsește-i și stabilește un punct de întâlnire",

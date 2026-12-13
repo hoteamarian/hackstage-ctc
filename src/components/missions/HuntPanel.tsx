@@ -83,7 +83,7 @@ export function HuntPanel({
   };
 
   return (
-    <div className="flex max-h-[38dvh] flex-col gap-3 overflow-y-auto overscroll-contain pr-0.5">
+    <div className="flex max-h-[38dvh] flex-col gap-3 overflow-y-auto overscroll-contain pr-0.5 md:max-h-none md:overflow-visible">
       <div
         className={cn(
           "flex shrink-0 items-center gap-3 rounded-lg p-3",
